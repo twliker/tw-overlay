@@ -5,18 +5,20 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.2.2-violet.svg)
+![Version](https://img.shields.io/badge/version-2.3.0-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.2.2 (2026.08.08)
-이번 업데이트는 창 위치 저장 안정성을 강화하고 숙제 체크리스트 자동 복원 및 루미나의 회랑 ELSO 추가 획득 감지를 반영한 **v2.2.2**입니다.
+## 🚀 최신 버전: v2.3.0 (2026.08.13)
+이번 업데이트는 원하는 사용자와 내 대화만 카카오톡 형태로 모아보는 집중 대화방을 추가하고, 설정 이동 및 숙제 체크리스트 복원 안정성을 개선한 **v2.3.0**입니다.
 
-- **📍 서브2 및 숙제 체크리스트 창 위치 복원 및 이탈 방지 개선**
-- **📋 숙제 체크리스트 열림 상태 기억 및 게임 시작 시 자동 복원 옵션 추가**
-- **💎 루미나의 회랑 ELSO 획득량 증가 효과 추가 포인트 자동 파싱 및 DB 누적**
+- **💬 내 닉네임과 여러 대화 상대를 분리해 보는 카카오톡형 집중 대화방 추가**
+- **⌨️ 감지 닉네임 자동완성, 키보드 선택 강조 및 직접 입력 지원**
+- **🪟 설정 영역 접기와 창 크기 조절을 지원하는 집중 대화방 UI**
+- **🛠️ 채팅 설정 바로가기와 숙제 체크리스트 복원 위치 오류 수정**
+- **🔒 Electron 런타임 및 패키지 보안 버전 적용**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -35,6 +37,7 @@
 - **[사기꾼 탐지 AI (BETA)](./docs/scam-detector.md)**: 1:1 메신저 대화를 Gemma 4 E2B 로컬 LLM으로 실시간 분석하여 사기 패턴 감지 및 경보
 
 ### 🔔 알림 및 실시간 모니터링
+- **[집중 대화방](./docs/focused-chat.md)**: 지정한 여러 닉네임과 내 대화만 카카오톡형 말풍선으로 모아보기
 - **[지정 단어 알림 설정](./docs/word-alarm.md)**: 특정 키워드 감지 시 사운드 경보 및 전후 10분 대화 DB 기록
 - **[외치기 히스토리](./docs/shout-history.md)**: 실시간 외치기 수집 및 검색, 닉네임 원클릭 복사
 - **[필드보스 알림 설정](./docs/boss-settings.md)**: 주요 보스 출현 시간 관리 및 알림 수신 설정
@@ -67,7 +70,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.2.1.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.3.0.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 

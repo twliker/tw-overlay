@@ -7,6 +7,19 @@ import { app, BrowserWindow } from 'electron';
 const projectRoot = path.resolve(__dirname, '..');
 const testUserDataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-overlay-renderer-test-'));
 
+function checkNativeModuleCompatibility(): void {
+  const Database = require('better-sqlite3') as new (path: string) => {
+    exec(sql: string): void;
+    close(): void;
+  };
+  const database = new Database(':memory:');
+  database.exec('CREATE TABLE native_abi_check (id INTEGER PRIMARY KEY)');
+  database.close();
+
+  const koffi = require('koffi') as { version?: string };
+  assert.ok(koffi && typeof koffi === 'object', 'koffi 네이티브 모듈을 불러오지 못했습니다.');
+}
+
 async function waitForSelector(
   window: BrowserWindow,
   selector: string,
@@ -381,10 +394,162 @@ async function checkCoefficientDropdown(window: BrowserWindow): Promise<void> {
   assert.deepEqual(result, { initiallyHidden: true, opened: true, closed: true });
 }
 
+async function checkFocusedChat(window: BrowserWindow): Promise<void> {
+  const html = fs.readFileSync(path.join(projectRoot, 'dist', 'focused-chat.html'), 'utf8')
+    .replace('<script src="focusedChatRenderer.js"></script>', '');
+  await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+
+  const rendererCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'focusedChatRenderer.js'),
+    'utf8',
+  );
+  const target = '친구"><img id="injected-focused-target">';
+  const initialState = {
+    selfNickname: '내캐릭터',
+    targets: [target],
+    knownNicknames: ['내캐릭터', target, '자동완성친구']
+  };
+  const initialHistory = [
+    { id: 'remote', type: 'general', timestamp: '오후 3시 04분', sender: target, message: '<img id="injected-focused-message">안녕', color: '#ffffff', level: 310, characterCode: null },
+    { id: 'self', type: 'club', timestamp: '오후 3시 05분', sender: '내캐릭터', message: '반가워', color: '#94ddfa', level: null, characterCode: null },
+    { id: 'other', type: 'general', timestamp: '오후 3시 06분', sender: '다른사람', message: '제외', color: '#ffffff', level: null, characterCode: null },
+    { id: 'system', type: 'system', timestamp: '오후 3시 07분', sender: '시스템', message: '제외', color: '#a8a8a8', level: null, characterCode: null },
+  ];
+
+  const script = `
+    (() => {
+      try {
+      window.lucide = { createIcons() {} };
+      window.__focusedSavedTargets = [];
+      window.__focusedSavedSelf = [];
+      window.__focusedResizeCalls = [];
+      window.electronAPI = {
+        getFocusedChatState: async () => (${JSON.stringify(initialState)}),
+        getFocusedChatHistory: async () => ${JSON.stringify(initialHistory)},
+        setFocusedChatSelfNickname: value => window.__focusedSavedSelf.push(value),
+        setFocusedChatTargets: value => window.__focusedSavedTargets.push(value),
+        setFocusedChatSize: (width, height) => window.__focusedResizeCalls.push([width, height]),
+        onChatUpdated: callback => { window.__focusedChatCallback = callback; },
+        onChatHistoryCleared: callback => { window.__focusedClearCallback = callback; },
+        cleanupAllListeners() {}
+      };
+      eval(${JSON.stringify(rendererCode)});
+      return { ok: true };
+      } catch (error) {
+        return { ok: false, error: error && (error.stack || error.message || String(error)) };
+      }
+    })()
+  `;
+  const setupResult = await window.webContents.executeJavaScript(script) as { ok: boolean; error?: string };
+  assert.equal(setupResult.ok, true, setupResult.error);
+  await waitForSelector(window, '.message-row.self');
+
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      const selfInput = document.getElementById('selfNicknameInput');
+      selfInput.focus();
+      selfInput.value = '자동';
+      selfInput.dispatchEvent(new Event('input', { bubbles: true }));
+      selfInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      const activeOption = document.querySelector('#selfNicknameSuggestions .autocomplete-option.active');
+      const keyboardSelection = {
+        text: activeOption?.textContent,
+        background: activeOption ? getComputedStyle(activeOption).backgroundColor : ''
+      };
+      selfInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const keyboardSelectedValue = selfInput.value;
+      selfInput.value = '내캐릭터';
+      document.getElementById('selfForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      const directInput = document.getElementById('nicknameInput');
+      directInput.value = '직접입력친구';
+      document.getElementById('targetForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      const expectedResize = [Math.max(360, window.outerWidth + 40), Math.max(360, window.outerHeight + 50)];
+      document.getElementById('resizeHandle').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, screenX: 100, screenY: 100 }));
+      window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, screenX: 140, screenY: 150 }));
+      window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, screenX: 140, screenY: 150 }));
+      const panelToggle = document.getElementById('panelToggleButton');
+      panelToggle.click();
+      const collapsedPanel = {
+        hidden: getComputedStyle(document.getElementById('nicknameSettingsPanel')).display === 'none',
+        expanded: panelToggle.getAttribute('aria-expanded'),
+        label: panelToggle.getAttribute('aria-label')
+      };
+      panelToggle.click();
+      return {
+      messages: Array.from(document.querySelectorAll('.bubble')).map(node => node.textContent),
+      senders: Array.from(document.querySelectorAll('.sender')).map(node => node.textContent),
+      selfCount: document.querySelectorAll('.message-row.self').length,
+      injectedCount: document.querySelectorAll('#injected-focused-target, #injected-focused-message').length,
+      status: document.getElementById('roomStatus')?.textContent,
+      selfNickname: document.getElementById('selfNicknameInput')?.value,
+      suggestions: Array.from(document.querySelectorAll('#targetNicknameSuggestions .autocomplete-option')).map(option => option.textContent),
+      savedTargets: window.__focusedSavedTargets,
+      savedSelf: window.__focusedSavedSelf,
+      etaBadges: Array.from(document.querySelectorAll('.eta-badge')).map(node => node.textContent),
+      resizeCalls: window.__focusedResizeCalls,
+      expectedResize,
+      collapsedPanel,
+      keyboardSelection,
+      keyboardSelectedValue,
+      windowBounds: (() => {
+        const rect = document.querySelector('.chat-window').getBoundingClientRect();
+        return {
+          left: rect.left,
+          top: rect.top,
+          rightGap: window.innerWidth - rect.right,
+          bottomGap: window.innerHeight - rect.bottom
+        };
+      })()
+      };
+    })()
+  `) as {
+    messages: string[];
+    senders: string[];
+    selfCount: number;
+    injectedCount: number;
+    status: string;
+    selfNickname: string;
+    suggestions: string[];
+    savedTargets: string[][];
+    savedSelf: string[];
+    etaBadges: string[];
+    resizeCalls: number[][];
+    expectedResize: number[];
+    collapsedPanel: { hidden: boolean; expanded: string | null; label: string | null };
+    keyboardSelection: { text?: string; background: string };
+    keyboardSelectedValue: string;
+    windowBounds: { left: number; top: number; rightGap: number; bottomGap: number };
+  };
+
+  assert.deepEqual(result.messages, ['<img id="injected-focused-message">안녕', '반가워']);
+  assert.deepEqual(result.senders, [target, '내캐릭터']);
+  assert.equal(result.selfCount, 1);
+  assert.equal(result.injectedCount, 0);
+  assert.equal(result.status, '내캐릭터 기준 · 상대 2명');
+  assert.equal(result.selfNickname, '내캐릭터');
+  assert.ok(result.suggestions.includes('자동완성친구'));
+  assert.deepEqual(result.savedTargets.at(-1), [target, '직접입력친구']);
+  assert.deepEqual(result.savedSelf, ['내캐릭터']);
+  assert.deepEqual(result.etaBadges, ['에타 310']);
+  assert.deepEqual(result.resizeCalls.at(-1), result.expectedResize);
+  assert.deepEqual(result.collapsedPanel, {
+    hidden: true,
+    expanded: 'false',
+    label: '닉네임 설정 펼치기'
+  });
+  assert.deepEqual(result.keyboardSelection, {
+    text: '자동완성친구',
+    background: 'rgb(124, 58, 237)'
+  });
+  assert.equal(result.keyboardSelectedValue, '자동완성친구');
+  assert.deepEqual(result.windowBounds, { left: 0, top: 0, rightGap: 0, bottomGap: 0 });
+}
+
 async function main(): Promise<void> {
   app.commandLine.appendSwitch('disable-gpu');
   app.setPath('userData', testUserDataDirectory);
   await app.whenReady();
+  checkNativeModuleCompatibility();
   await checkLifecycleStartIsIdempotent();
   await checkBuffRefreshPolicy();
   await checkContentsOrderingPersistence();
@@ -401,15 +566,16 @@ async function main(): Promise<void> {
     await checkContentsChecklist(window);
     await checkRendererHelpers(window);
     await checkCoefficientDropdown(window);
+    await checkFocusedChat(window);
     console.log('Renderer behavior checks passed.');
   } finally {
     if (!window.isDestroyed()) window.destroy();
-    app.quit();
     try {
       fs.rmSync(testUserDataDirectory, { recursive: true, force: true });
     } catch {
       // Windows에서 SQLite 핸들이 종료 직전까지 유지되는 경우는 다음 임시 폴더 정리에 맡깁니다.
     }
+    app.quit();
   }
 }
 

@@ -42,7 +42,8 @@ const DEFAULT_CONFIG: AppConfig = {
     contentsChecker: { offsetX: -320, offsetY: 40 },
     chatOverlay: { offsetX: -460, offsetY: 450 },
     chatOverlaySub: { offsetX: -460, offsetY: 240 },
-    chatOverlaySub2: { offsetX: -460, offsetY: 40 }
+    chatOverlaySub2: { offsetX: -460, offsetY: 40 },
+    focusedChat: { offsetX: -470, offsetY: 40 }
   },
   tradeServer: 'RyXp',
   tradeKeywords: [],
@@ -137,6 +138,8 @@ const DEFAULT_CONFIG: AppConfig = {
   etaDataUrl: '',
   chatOverlayWidth: 450,
   chatOverlayHeight: 400,
+  focusedChatWidth: 460,
+  focusedChatHeight: 720,
   chatOverlaySelectedChannels: ['general', 'whisper', 'team', 'club', 'shout', 'system'],
   chatOverlaySubWidth: 450,
   chatOverlaySubHeight: 400,
@@ -160,6 +163,7 @@ const DEFAULT_CONFIG: AppConfig = {
   chatOverlayNicknameColorTeam: '#94a3b8',
   chatOverlayNicknameColorClub: '#94a3b8',
   chatOverlayNicknameColorShout: '#94a3b8',
+  focusedChatSelfNickname: '',
   forgeQuestHudPos: { left: 50, bottom: 215 },
 };
 
@@ -316,8 +320,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   // 채팅 오버레이
   toggleChatOverlay: () => ipcRenderer.send('toggle-chat-overlay'),
+  toggleFocusedChat: () => ipcRenderer.send('toggle-focused-chat'),
   toggleChatOverlaySub: (subNum: 1 | 2) => ipcRenderer.send('toggle-chat-overlay-sub', subNum),
   getChatHistory: (category: string) => ipcRenderer.invoke('chat-get-history', category),
+  getFocusedChatHistory: () => ipcRenderer.invoke('focused-chat-get-history'),
+  getFocusedChatState: () => ipcRenderer.invoke('focused-chat-get-state'),
+  setFocusedChatSelfNickname: (nickname: string) => ipcRenderer.send('focused-chat-set-self', nickname),
+  setFocusedChatTargets: (nicknames: string[]) => ipcRenderer.send('focused-chat-set-targets', nicknames),
+  setFocusedChatSize: (width: number, height: number) => ipcRenderer.send('set-focused-chat-size', width, height),
   getMoreChatHistory: (category: string) => ipcRenderer.invoke('chat-get-more-history', category),
   openTodayLog: () => ipcRenderer.send('chat-open-today-log'),
   fetchEtaRankings: () => ipcRenderer.invoke('chat-fetch-eta-rankings'),

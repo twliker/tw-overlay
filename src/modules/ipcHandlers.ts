@@ -151,6 +151,10 @@ export function register(): void {
     wm.setChatOverlaySize(mode, width, height);
   });
 
+  ipcMain.on('set-focused-chat-size', (_e, width: number, height: number) => {
+    wm.setFocusedChatSize(width, height);
+  });
+
   ipcMain.on('navigate', (_e, url: string) => {
     let t = url.trim();
     if (!t.startsWith('http://') && !t.startsWith('https://')) t = 'https://' + t;
@@ -237,6 +241,7 @@ export function register(): void {
     'toggle-word-alarm': wm.toggleWordAlarmWindow,
     'toggle-discord-alarm': wm.toggleDiscordAlarmWindow,
     'toggle-chat-overlay': wm.toggleChatOverlayWindow,
+    'toggle-focused-chat': wm.toggleFocusedChatWindow,
     'toggle-hunting-path-simulator': wm.toggleHuntingPathSimulatorWindow,
     'toggle-welcome-guide': wm.toggleWelcomeGuideWindow,
     'toggle-shout-history': wm.toggleShoutHistoryWindow,
@@ -694,6 +699,27 @@ export function register(): void {
     const { chatLogManager } = await import('./chatLogManager');
     chatLogManager.resetLastReadIndex(category);
     return chatLogProcessor.getChatHistory(category);
+  });
+
+  ipcMain.handle('focused-chat-get-history', async () => {
+    const { chatLogProcessor } = await import('./chatLogProcessor');
+    return chatLogProcessor.getChatHistory('Basic');
+  });
+
+  ipcMain.handle('focused-chat-get-state', async () => {
+    const { chatLogProcessor } = await import('./chatLogProcessor');
+    chatLogProcessor.startFocusedChatSession();
+    return chatLogProcessor.getFocusedChatState();
+  });
+
+  ipcMain.on('focused-chat-set-self', async (_event, nickname: string) => {
+    const { chatLogProcessor } = await import('./chatLogProcessor');
+    chatLogProcessor.setFocusedChatSelfNickname(nickname);
+  });
+
+  ipcMain.on('focused-chat-set-targets', async (_event, nicknames: string[]) => {
+    const { chatLogProcessor } = await import('./chatLogProcessor');
+    chatLogProcessor.setFocusedChatTargets(nicknames);
   });
 
   ipcMain.handle('chat-get-more-history', async (_e, category: string) => {

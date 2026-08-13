@@ -123,6 +123,13 @@ export interface ChatItem {
     color: string;
     level: number | null;
     characterCode: number | null;
+    isSelf?: boolean;
+}
+
+export interface FocusedChatState {
+    selfNickname: string;
+    targets: string[];
+    knownNicknames: string[];
 }
 
 export interface EquipmentDictionaryItem {
@@ -342,6 +349,7 @@ export interface AppConfig {
         chatOverlay?: WindowPosition;
         chatOverlaySub?: WindowPosition;
         chatOverlaySub2?: WindowPosition;
+        focusedChat?: WindowPosition;
         stopwatch?: WindowPosition;
       };
     tradeServer?: string;
@@ -443,6 +451,8 @@ export interface AppConfig {
     etaDataUrl?: string;
     chatOverlayWidth?: number;
     chatOverlayHeight?: number;
+    focusedChatWidth?: number;
+    focusedChatHeight?: number;
     contentsCheckerWidth?: number;
     contentsCheckerHeight?: number;
     followGameWindow?: boolean;
@@ -469,6 +479,7 @@ export interface AppConfig {
     chatOverlayNicknameColorTeam?: string;
     chatOverlayNicknameColorClub?: string;
     chatOverlayNicknameColorShout?: string;
+    focusedChatSelfNickname?: string;
     forgeQuestHudPos?: { left: number; bottom: number };
     showSidebarToastOnOverlay?: boolean;
 }

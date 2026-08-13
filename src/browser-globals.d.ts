@@ -1,5 +1,6 @@
 type BrowserAppConfig = import('./shared/types').AppConfig;
 type BrowserChatItem = import('./shared/types').ChatItem;
+type BrowserFocusedChatState = import('./shared/types').FocusedChatState;
 
 interface SoundListItem {
   name: string;

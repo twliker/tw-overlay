@@ -58,6 +58,7 @@ function buildMenuTemplate(): any[] {
         'toggleOverlay': wm.toggleOverlay,
         'toggleClickThrough': wm.toggleClickThrough,
         'toggleChatOverlay': wm.toggleChatOverlayWindow,
+        'toggleFocusedChat': wm.toggleFocusedChatWindow,
         'toggleWelcomeGuide': wm.toggleWelcomeGuideWindow,
         'toggleStopwatch': wm.toggleStopwatchWindow
       };

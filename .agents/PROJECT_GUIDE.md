@@ -10,6 +10,7 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 
 - 게임 창 추적 및 사이드바·오버레이 배치
 - 채팅 로그 실시간 분석과 경험치·버프·숙제·알림 처리
+- 원하는 사용자와 내 대화를 분리해 표시하는 집중 대화방
 - 숙제 체크리스트와 모험 일지·통계
 - 보스, 거래, 갤러리, 사용자 정의 조건 알림
 - 계산기, 시뮬레이터, 사전과 편의 도구
@@ -25,6 +26,7 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 - 로그 감시: `tail`
 - 로컬 LLM: `llama-server`와 GGUF 모델
 - 패키징: `electron-builder`, NSIS
+- 네이티브 모듈 ABI 동기화: `npm ci` 후 `electron-builder install-app-deps` 자동 실행
 - 자동 배포: GitHub Actions의 Windows runner
 
 브라우저에서 직접 로드되는 일부 HTML 화면에는 화면 전용 JavaScript가 남아 있습니다. 메인 프로세스, preload, 공통 모듈, 분리된 렌더러 모듈과 빌드·테스트 도구의 원본은 TypeScript를 사용합니다.
@@ -79,6 +81,7 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 - `chatLogManager.ts`는 로그 파일의 변경과 교체를 감시하고 스트림을 복구합니다.
 - `chatParser.ts`는 로그 문자열을 정규화하고 `src/shared/types.ts`에 정의된 이벤트 데이터로 변환합니다.
 - `chatLogProcessor.ts`는 파서 이벤트를 숙제 카운팅, 모험 일지, 경험치 추적, 오버레이와 알림에 연결합니다.
+- 집중 대화방은 `chatLogProcessor.ts`의 현재 세션 채팅을 공유하며, 내 닉네임만 일반 설정에 저장하고 상대 및 자동완성 후보는 창이 열린 동안 메모리에만 유지합니다.
 - 여러 소비자가 함께 쓰는 채팅 상수는 `src/shared/chatConstants.ts`에서 관리합니다.
 - 큰 수치는 문자열의 정수 형식을 안전하게 파싱한 뒤 JavaScript `Number` 범위 안에서 처리합니다.
 

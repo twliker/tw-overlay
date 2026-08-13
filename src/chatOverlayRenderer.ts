@@ -4,7 +4,13 @@ interface Window {
     toggleChatOverlay: () => void;
     toggleChatOverlaySub: (subNum: 1 | 2) => void;
     getChatHistory: (category: string) => Promise<BrowserChatItem[]>;
+    getFocusedChatHistory: () => Promise<BrowserChatItem[]>;
+    getFocusedChatState: () => Promise<BrowserFocusedChatState>;
+    setFocusedChatSelfNickname: (nickname: string) => void;
+    setFocusedChatTargets: (nicknames: string[]) => void;
+    setFocusedChatSize: (width: number, height: number) => void;
     getMoreChatHistory: (category: string) => Promise<BrowserChatItem[]>;
+    getConfig: () => Promise<BrowserAppConfig>;
     openTodayLog: () => void;
     fetchEtaRankings: () => Promise<boolean>;
     onChatUpdated: (callback: (chatItem: BrowserChatItem) => void) => void;

@@ -31,6 +31,15 @@
     "category": "monitoring"
   },
   {
+    "id": "focused-chat-btn",
+    "label": "집중 대화방",
+    "icon": "messages-square",
+    "tooltip": "선택한 닉네임과 내 대화만 모아보기",
+    "color": "emerald-400",
+    "api": "toggleFocusedChat",
+    "category": "monitoring"
+  },
+  {
     "id": "word-alarm-btn",
     "label": "지정 단어 알림",
     "icon": "bell-ring",

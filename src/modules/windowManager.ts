@@ -22,6 +22,7 @@ import { getStandardOptions, isValidCoordinate } from './windowOptions';
 let activeWindowsStack: BrowserWindow[] = [];
 let pendingCoefficientItem: EquipmentDictionaryItem | null = null;
 let pendingEvolutionItem: EquipmentDictionaryItem | null = null;
+let pendingSettingsTab: string | null = null;
 
 function pushToStack(win: BrowserWindow | null): void {
   if (!win || win.isDestroyed()) return;
@@ -168,6 +169,10 @@ const windowRegistry: Record<string, ManagedWindow> = {
     onClose: () => {
       broadcastConfig();
     }
+  },
+  focusedChat: {
+    ref: null, pos: { offsetX: -470, offsetY: 40 }, key: 'focusedChat', html: 'focused-chat.html', width: 460, height: 720,
+    onClose: () => { void import('./chatLogProcessor').then(mod => mod.chatLogProcessor.clearFocusedChatSession()); }
   },
   evolutionCalculator: { ref: null, pos: { offsetX: -580, offsetY: 40 }, key: 'evolutionCalculator', html: 'evolution-calculator.html', width: 600, height: 720 },
   thesisCoreCalculator: { ref: null, pos: { offsetX: -850, offsetY: 40 }, key: 'thesisCoreCalculator', html: 'thesis-core-calculator.html', width: 850, height: 880 },
@@ -607,6 +612,10 @@ function createToggleableWindow(key: string, callbacks?: {
     const cfg = config.load();
     if (cfg.chatOverlaySub2Width) finalW = cfg.chatOverlaySub2Width;
     if (cfg.chatOverlaySub2Height) finalH = cfg.chatOverlaySub2Height;
+  } else if (key === 'focusedChat') {
+    const cfg = config.load();
+    if (cfg.focusedChatWidth) finalW = cfg.focusedChatWidth;
+    if (cfg.focusedChatHeight) finalH = cfg.focusedChatHeight;
   } else if (key === 'contentsChecker') {
     const cfg = config.load();
     if (cfg.contentsCheckerWidth) finalW = cfg.contentsCheckerWidth;
@@ -614,7 +623,7 @@ function createToggleableWindow(key: string, callbacks?: {
   }
   finalH = Math.min(finalH, maxH - 40); // 상단 여백 등 고려하여 약간의 여유(40px) 둠
 
-  const isResizable = ['chatOverlay', 'chatOverlaySub', 'chatOverlaySub2', 'contentsChecker'].includes(key);
+  const isResizable = ['chatOverlay', 'chatOverlaySub', 'chatOverlaySub2', 'focusedChat', 'contentsChecker'].includes(key);
   // Electron frameless + transparent 창은 Windows에서 네이티브 테두리 리사이즈 핸들이 작동하지 않음
   // contentsChecker는 불투명 창이므로 transparent: false로 두어 네이티브 리사이즈 활성화
   // chatOverlay 계열은 HTML 내 자체 드래그 핸들러를 사용하므로 투명도(transparent: true)를 강제 유지
@@ -625,8 +634,8 @@ function createToggleableWindow(key: string, callbacks?: {
     skipTaskbar: !!winCfg.skipTaskbar,
     resizable: isResizable,
     thickFrame: isResizable,
-    minWidth: isResizable ? 200 : undefined,
-    minHeight: isResizable ? 200 : undefined,
+    minWidth: key === 'focusedChat' ? 360 : (isResizable ? 200 : undefined),
+    minHeight: key === 'focusedChat' ? 360 : (isResizable ? 200 : undefined),
     transparent: needsTransparent,
     backgroundColor: needsTransparent ? undefined : '#0f0e1a'
   }));
@@ -656,6 +665,9 @@ function createToggleableWindow(key: string, callbacks?: {
     } else if (key === 'chatOverlaySub2') {
       cfg.chatOverlaySub2Width = b.width;
       cfg.chatOverlaySub2Height = b.height;
+    } else if (key === 'focusedChat') {
+      cfg.focusedChatWidth = b.width;
+      cfg.focusedChatHeight = b.height;
     } else if (key === 'contentsChecker') {
       cfg.contentsCheckerWidth = b.width;
       cfg.contentsCheckerHeight = b.height;
@@ -746,6 +758,7 @@ function createToggleableWindow(key: string, callbacks?: {
     // 다음 오픈 시 잘못 자동 선택될 수 있으므로 정리한다.
     if (key === 'coefficientCalculator') pendingCoefficientItem = null;
     if (key === 'evolutionCalculator') pendingEvolutionItem = null;
+    if (key === 'settings') pendingSettingsTab = null;
 
     // 창이 닫힐 때(사용자가 X를 누르거나, ESC로 닫거나 등) 게임으로 포커스 복구
     // 3단계 방어: isQuitting(앱 종료) → suppressFocusRestore(hideAll) → gameRect(게임 미추적)
@@ -767,9 +780,17 @@ export function toggleSettingsWindow(tabId?: string): void {
   if (winCfg && winCfg.ref && !winCfg.ref.isDestroyed()) {
     winCfg.ref.show();
     winCfg.ref.focus();
-    if (tabId) winCfg.ref.webContents.send('open-settings-tab', tabId);
+    if (tabId) {
+      if (winCfg.ref.webContents.isLoadingMainFrame()) {
+        pendingSettingsTab = tabId;
+      } else {
+        winCfg.ref.webContents.send('open-settings-tab', tabId);
+        pendingSettingsTab = null;
+      }
+    }
     return;
   }
+  pendingSettingsTab = tabId || null;
   createToggleableWindow('settings', {
     onReady: (win) => {
       import('./updater').then(mod => {
@@ -778,13 +799,6 @@ export function toggleSettingsWindow(tabId?: string): void {
           win.webContents.send('update-status', info);
         }
       });
-      if (tabId) {
-        setTimeout(() => {
-          if (win && !win.isDestroyed()) {
-            win.webContents.send('open-settings-tab', tabId);
-          }
-        }, 100);
-      }
     }
   });
 }
@@ -859,8 +873,12 @@ export function handleRendererReady(windowKey: string, webContents: WebContents)
   } else if (windowKey === 'evolutionCalculator' && pendingEvolutionItem) {
     winCfg.ref.webContents.send('auto-select-evolution', pendingEvolutionItem);
     pendingEvolutionItem = null;
+  } else if (windowKey === 'settings' && pendingSettingsTab) {
+    winCfg.ref.webContents.send('open-settings-tab', pendingSettingsTab);
+    pendingSettingsTab = null;
   }
 }
+export function toggleFocusedChatWindow(): boolean { return createToggleableWindow('focusedChat'); }
 export function toggleEvolutionCalculatorWindow(): boolean { return createToggleableWindow('evolutionCalculator'); }
 export function openEvolutionCalculatorWindow(): void {
   if (!showExistingManagedWindow('evolutionCalculator')) createToggleableWindow('evolutionCalculator');
@@ -1295,6 +1313,11 @@ export function syncOverlay(currentRect: GameRect): void {
       height: finalHeight
     });
     const gX = dipRect.x, gY = dipRect.y, gW = dipRect.width, gH = dipRect.height;
+    const scaledGameRect = { x: gX, y: gY, width: gW, height: gH, isForeground: currentRect.isForeground };
+
+    // 최소화 중 hideAll()이 gameRect를 비운 뒤 복원되는 첫 동기화에서도
+    // 자동 복원 창이 저장 오프셋을 기준으로 배치되도록 최신 좌표를 먼저 게시한다.
+    gameRect = scaledGameRect;
 
     // 게임 창이 올라가 있는 디스플레이 전체을 차지하는지 확인 (전체 화면 / Alt + Enter 대응)
     const display = screen.getDisplayMatching(dipRect);
@@ -1408,7 +1431,6 @@ export function syncOverlay(currentRect: GameRect): void {
     if (sidebarPos === 'dock' || sidebarPos === 'dock-top') {
       const dockCfg = windowRegistry['dock'];
       if (isDockVisible) {
-        const scaledGameRect = { x: gX, y: gY, width: gW, height: gH, isForeground: currentRect.isForeground };
         const { x, y } = dockCfg.calcPosition!(scaledGameRect, dockCfg.pos);
         if (!dockCfg.ref || dockCfg.ref.isDestroyed()) {
           createToggleableWindow('dock');
@@ -1450,7 +1472,6 @@ export function syncOverlay(currentRect: GameRect): void {
       const winCfg = windowRegistry[key];
       if (winCfg.ref && !winCfg.ref.isDestroyed() && winCfg.ref.isVisible()) {
         // 스케일링된 좌표(gX, y 등)를 기반으로 위치 계산
-        const scaledGameRect = { x: gX, y: gY, width: gW, height: gH, isForeground: currentRect.isForeground };
         const { x, y } = (winCfg.calcPosition)
           ? winCfg.calcPosition(scaledGameRect, winCfg.pos)
           : { x: Math.round(gX + gW + winCfg.pos.offsetX), y: Math.round(gY + winCfg.pos.offsetY) };
@@ -1465,7 +1486,6 @@ export function syncOverlay(currentRect: GameRect): void {
         }
       }
     });
-    gameRect = { x: gX, y: gY, width: gW, height: gH, isForeground: currentRect.isForeground };
     closeSplashWindow();
     sendActiveWindowsStatus();
   } else {
@@ -1829,6 +1849,18 @@ export function setChatOverlaySize(mode: 'main' | 'sub1' | 'sub2', width: number
     const b = winCfg.ref.getBounds();
     winCfg.ref.setBounds({ x: b.x, y: b.y, width, height });
   }
+}
+
+export function setFocusedChatSize(width: number, height: number): void {
+  const win = windowRegistry.focusedChat.ref;
+  if (!win || win.isDestroyed()) return;
+  const bounds = win.getBounds();
+  win.setBounds({
+    x: bounds.x,
+    y: bounds.y,
+    width: Math.max(360, Math.round(width)),
+    height: Math.max(360, Math.round(height))
+  });
 }
 
 export function sendPlaySound(data: {

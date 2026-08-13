@@ -8,10 +8,17 @@ import { BrowserWindow, WebContents } from 'electron';
 function safeSend(window: BrowserWindow, channel: string, ...args: unknown[]): boolean {
   if (window.isDestroyed() || window.webContents.isDestroyed()) return false;
   try {
-    window.webContents.send(channel, ...args);
+    // Electron 42에서는 창 닫힘 중 WebContents보다 mainFrame이 먼저 폐기될 수 있다.
+    // webContents.send()는 이 짧은 구간에 내부 오류를 출력하므로 프레임 상태를 직접 확인한다.
+    const frame = window.webContents.mainFrame;
+    if (frame.isDestroyed() || frame.detached) return false;
+    frame.send(channel, ...args);
     return true;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('Render frame was disposed')) {
+    if (error instanceof Error && (
+      error.message.includes('Render frame was disposed')
+      || error.message.includes('WebFrameMain could be accessed')
+    )) {
       return false;
     }
     throw error;

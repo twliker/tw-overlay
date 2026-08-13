@@ -91,6 +91,7 @@ export const DEFAULT_CONFIG: AppConfig = {
       chatOverlay: { offsetX: -460, offsetY: 450 },
       chatOverlaySub: { offsetX: -460, offsetY: 240 },
       chatOverlaySub2: { offsetX: -460, offsetY: 40 },
+      focusedChat: { offsetX: -470, offsetY: 40 },
       stopwatch: { offsetX: -870, offsetY: 40 }
     },
   tradeServer: 'RyXp',
@@ -188,6 +189,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   etaDataUrl: '',
   chatOverlayWidth: 450,
   chatOverlayHeight: 400,
+  focusedChatWidth: 460,
+  focusedChatHeight: 720,
   chatOverlaySelectedChannels: ['general', 'whisper', 'team', 'club', 'shout', 'system'],
   chatOverlaySubWidth: 450,
   chatOverlaySubHeight: 400,
@@ -211,6 +214,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   chatOverlayNicknameColorTeam: '#94a3b8',
   chatOverlayNicknameColorClub: '#94a3b8',
   chatOverlayNicknameColorShout: '#94a3b8',
+  focusedChatSelfNickname: '',
   forgeQuestHudPos: { left: 50, bottom: 215 },
 };
 

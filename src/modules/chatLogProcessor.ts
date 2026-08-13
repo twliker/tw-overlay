@@ -13,7 +13,7 @@ import {
   sendToAllWindowsByPage,
   sendToFirstWindowByPage,
 } from './windowMessaging';
-import type { ChatChannel, ChatItem } from '../shared/types';
+import type { ChatChannel, ChatItem, FocusedChatState } from '../shared/types';
 import type { ChatParserEventMap } from '../shared/types';
 import { showSupportedDesktopNotification } from './desktopNotification';
 
@@ -39,6 +39,76 @@ class ChatLogProcessor {
     System: []
   };
   private readonly _maxHistoryCount = 150;
+  private readonly _maxKnownNicknameCount = 300;
+  private _knownNicknames = new Map<string, string>();
+  private _focusedChatTargets: string[] = [];
+  private _isFocusedChatCollecting = false;
+
+  private normalizeNickname(value: string): string {
+    return value.normalize('NFC').trim().toLocaleLowerCase('ko-KR');
+  }
+
+  private rememberNickname(sender: string): void {
+    if (!this._isFocusedChatCollecting) return;
+    const nickname = sender.normalize('NFC').trim();
+    const excluded = new Set(['나', '시스템', '시스템 공지', '시스템 알림', '귓속말', '팀 알림', '클럽 알림', '클럽 공지']);
+    if (!nickname || nickname.length > 40 || excluded.has(nickname)) return;
+
+    const known = this._knownNicknames;
+    const normalized = this.normalizeNickname(nickname);
+    if (known.has(normalized)) return;
+    known.set(normalized, nickname);
+
+    while (known.size > this._maxKnownNicknameCount) {
+      const oldest = known.keys().next().value as string | undefined;
+      if (!oldest) break;
+      known.delete(oldest);
+    }
+  }
+
+  public getKnownNicknames(): string[] {
+    return [...this._knownNicknames.values()].sort((left, right) => left.localeCompare(right, 'ko'));
+  }
+
+  public getFocusedChatState(): FocusedChatState {
+    return {
+      selfNickname: config.load().focusedChatSelfNickname || '',
+      targets: [...this._focusedChatTargets],
+      knownNicknames: this.getKnownNicknames()
+    };
+  }
+
+  public setFocusedChatSelfNickname(nickname: string): void {
+    const normalized = typeof nickname === 'string' ? nickname.normalize('NFC').trim().slice(0, 40) : '';
+    config.save({ focusedChatSelfNickname: normalized });
+  }
+
+  public setFocusedChatTargets(nicknames: string[]): void {
+    const unique = new Map<string, string>();
+    if (Array.isArray(nicknames)) {
+      nicknames.forEach(value => {
+        if (typeof value !== 'string') return;
+        const nickname = value.normalize('NFC').trim().slice(0, 40);
+        if (nickname) unique.set(this.normalizeNickname(nickname), nickname);
+      });
+    }
+    this._focusedChatTargets = [...unique.values()];
+  }
+
+  public startFocusedChatSession(): void {
+    this._isFocusedChatCollecting = true;
+    this._knownNicknames.clear();
+    const recentChats = this._chatHistoryStore.Basic || [];
+    recentChats.forEach(item => {
+      if (item.type !== 'system') this.rememberNickname(item.sender);
+    });
+  }
+
+  public clearFocusedChatSession(): void {
+    this._isFocusedChatCollecting = false;
+    this._focusedChatTargets = [];
+    this._knownNicknames.clear();
+  }
 
   private addChatToHistory(tab: string, chat: ChatItem): void {
     const list = this._chatHistoryStore[tab];
@@ -51,6 +121,7 @@ class ChatLogProcessor {
 
   private broadcastChatUpdate(chatItem: ChatItem): void {
     sendToAllWindowsByPage('chat-overlay.html', 'chat-updated', chatItem);
+    sendToAllWindowsByPage('focused-chat.html', 'chat-updated', chatItem);
   }
 
   /** 게임 오버레이가 열려 있을 때만 렌더러 이벤트를 전달합니다. */
@@ -95,7 +166,8 @@ class ChatLogProcessor {
       id: `chat-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
       ...options,
       level: options.level ?? null,
-      characterCode: options.characterCode ?? null
+      characterCode: options.characterCode ?? null,
+      isSelf: options.color === '#c8ffc8'
     };
   }
 
@@ -130,6 +202,7 @@ class ChatLogProcessor {
    */
   public broadcastHistoryCleared(): void {
     sendToAllWindowsByPage('chat-overlay.html', 'chat-history-cleared');
+    sendToAllWindowsByPage('focused-chat.html', 'chat-history-cleared');
     log('[CHAT_PROCESSOR] 모든 채팅 오버레이 창에 히스토리 갱신 이벤트를 전송했습니다.');
   }
 
@@ -168,8 +241,11 @@ class ChatLogProcessor {
       message: data.message,
       color: data.color || '#a8a8a8',
       level,
-      characterCode
+      characterCode,
+      isSelf: data.color === '#c8ffc8'
     };
+
+    if (chatItem.type !== 'system') this.rememberNickname(chatItem.sender);
 
     this.addChatToHistory(targetTab, chatItem);
   }
@@ -283,6 +359,7 @@ class ChatLogProcessor {
 
     // 3. 외치기 처리
     chatParser.on('TRADE_SHOUT', (data) => {
+      this.rememberNickname(data.sender);
       diaryDb.addShoutLog(data.sender, data.message);
       sendToFirstWindowByPage('shout-history.html', 'shout-history-updated');
       const cfg = config.load();
@@ -360,6 +437,8 @@ class ChatLogProcessor {
 
       // 시스템 탭으로 분류되는 로그 또는 시스템 발신인의 메시지는 시스템 로그로 판단
       const isSystemLog = type === 'system' || data.sender === '시스템' || data.sender === '시스템 공지' || data.sender === '시스템 알림';
+
+      if (!isSystemLog) this.rememberNickname(data.sender);
 
       // 2. 대화 캐시 적재 및 5분 만료 처리 (시스템 로그는 제외)
       if (!isSystemLog) {

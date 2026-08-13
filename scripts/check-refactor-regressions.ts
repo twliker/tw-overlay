@@ -462,7 +462,107 @@ function checkContentsChecklistOrdering(): void {
   );
 }
 
+function checkWindowRestoreAndSettingsNavigationContracts(): void {
+  const manager = read('src/modules/windowManager.ts');
+  const settings = read('src/settings.html');
+
+  assert.match(
+    manager,
+    /let pendingSettingsTab: string \| null = null;/,
+    '설정창 초기 탭 요청을 보존하는 상태가 없습니다.',
+  );
+  assert.match(
+    manager,
+    /windowKey === 'settings' && pendingSettingsTab[\s\S]*?send\('open-settings-tab', pendingSettingsTab\)/,
+    '설정 렌더러 준비 후 초기 탭을 전달하는 연결이 없습니다.',
+  );
+  assert.match(
+    settings,
+    /onOpenSettingsTab\([\s\S]*?sendRendererReady\('settings'\)/,
+    '설정 탭 리스너 등록 후 renderer-ready 신호를 보내지 않습니다.',
+  );
+
+  const currentRectPublish = manager.indexOf('gameRect = scaledGameRect;');
+  const contentsRestore = manager.indexOf('// --- 숙제 체크리스트 자동 동기화 및 띄우기 ---');
+  assert.ok(currentRectPublish >= 0 && currentRectPublish < contentsRestore,
+    '게임 복원 좌표가 숙제 체크리스트 자동 생성보다 먼저 게시되어야 합니다.');
+}
+
+function checkDependencyOverrideContracts(): void {
+  const packageSource = read('package.json');
+  const packageData = JSON.parse(packageSource);
+
+  assert.equal(
+    (packageSource.match(/"overrides"\s*:/g) || []).length,
+    1,
+    'package.json에 overrides 키가 중복되어 앞쪽 보안 고정값이 무시될 수 있습니다.',
+  );
+  assert.match(packageData.overrides?.['js-yaml'] || '', /^\^4\.3\.1$/,
+    '취약한 js-yaml 버전이 다시 설치될 수 있습니다.');
+  assert.equal(packageData.scripts?.postinstall, 'electron-builder install-app-deps',
+    'npm ci 후 Electron용 네이티브 모듈 ABI 재빌드가 실행되지 않습니다.');
+}
+
+function checkFocusedChatContracts(): void {
+  const menuData = JSON.parse(read('src/assets/data/sidebar_menus.json'));
+  const focusedMenu = menuData.find((item: { id?: string }) => item.id === 'focused-chat-btn');
+  assert.ok(focusedMenu, '집중 대화방 런처 메뉴가 없습니다.');
+  assert.equal(focusedMenu.api, 'toggleFocusedChat');
+
+  const processor = read('src/modules/chatLogProcessor.ts');
+  assert.match(processor, /sendToAllWindowsByPage\('focused-chat\.html', 'chat-updated', chatItem\)/,
+    '새 채팅이 집중 대화방으로 전달되지 않습니다.');
+  assert.match(processor, /isSelf: options\.color === '#c8ffc8'/,
+    '본인 일반 채팅 판별 정보가 채팅 항목에 보존되지 않습니다.');
+  assert.match(processor, /config\.save\(\{ focusedChatSelfNickname: normalized \}\)/,
+    '집중 대화방의 내 닉네임이 설정에 저장되지 않습니다.');
+  assert.match(processor, /clearFocusedChatSession\(\)[\s\S]*?this\._focusedChatTargets = \[\];[\s\S]*?this\._knownNicknames\.clear\(\)/,
+    '집중 대화방을 닫을 때 상대 및 자동완성 닉네임이 메모리에서 제거되지 않습니다.');
+
+  const renderer = read('src/focusedChatRenderer.ts');
+  assert.match(renderer, /visibleChannels = new Set\(\['general', 'team', 'club', 'whisper'\]\)/,
+    '집중 대화방의 대화 채널 필터가 변경되었습니다.');
+  assert.match(renderer, /targets\.some\(target => normalizeNickname\(target\) === sender\)/,
+    '집중 대화방이 닉네임 정확 일치 방식으로 필터링되지 않습니다.');
+  assert.doesNotMatch(renderer, /innerHTML\s*=/,
+    '집중 대화방의 사용자 닉네임 또는 메시지가 innerHTML로 렌더링될 수 있습니다.');
+  assert.match(renderer, /etaBadge\.textContent = `에타 \$\{item\.level\}`/,
+    '집중 대화방 메시지에 에타 배지가 표시되지 않습니다.');
+  assert.match(renderer, /setFocusedChatSize\(width, height\)/,
+    '집중 대화방의 드래그 리사이즈 연결이 없습니다.');
+
+  const windowManager = read('src/modules/windowManager.ts');
+  assert.match(windowManager, /cfg\.focusedChatWidth = b\.width;[\s\S]*?cfg\.focusedChatHeight = b\.height;/,
+    '집중 대화방에서 조절한 창 크기가 저장되지 않습니다.');
+  assert.match(windowManager, /minWidth: key === 'focusedChat' \? 360/,
+    '집중 대화방의 최소 너비 제한이 없습니다.');
+  assert.match(renderer, /setFocusedChatTargets\(\[\.\.\.targets\]\)/,
+    '집중 대화방의 상대 닉네임이 임시 세션 상태로 전달되지 않습니다.');
+  assert.doesNotMatch(renderer, /applySettings|onConfigData/,
+    '집중 대화방의 임시 상대 또는 자동완성 데이터가 앱 설정과 연결될 수 있습니다.');
+
+  const appConfig = read('src/shared/types.ts');
+  const defaults = `${read('src/modules/constants.ts')}\n${read('src/preload.ts')}`;
+  assert.doesNotMatch(appConfig, /focusedChat(?:Nicknames|KnownNicknames)/,
+    '임시 상대 또는 자동완성 닉네임이 AppConfig에 선언되어 있습니다.');
+  assert.doesNotMatch(defaults, /focusedChat(?:Nicknames|KnownNicknames)/,
+    '임시 상대 또는 자동완성 닉네임이 기본 설정에 포함되어 있습니다.');
+
+  const ipcHandlers = read('src/modules/ipcHandlers.ts');
+  assert.match(ipcHandlers, /focused-chat-get-history[\s\S]*?getChatHistory\('Basic'\)/,
+    '집중 대화방의 최근 기록 조회 IPC가 없습니다.');
+  assert.doesNotMatch(
+    ipcHandlers.match(/ipcMain\.handle\('focused-chat-get-history'[\s\S]*?\n  \}\);/)?.[0] || '',
+    /resetLastReadIndex/,
+    '집중 대화방을 열 때 기존 채팅 오버레이의 페이지 읽기 상태가 초기화될 수 있습니다.',
+  );
+}
+
 function checkLifecycleAndIpcSafetyContracts(): void {
+  const frameSafeMessaging = read('src/modules/windowMessaging.ts');
+  assert.match(frameSafeMessaging, /mainFrame[\s\S]*?frame\.isDestroyed\(\) \|\| frame\.detached/,
+    '닫히는 렌더 프레임으로 IPC를 보내는 경쟁 상태 방어가 없습니다.');
+
   [
     'src/modules/chatLogProcessor.ts',
     'src/modules/xpTracker.ts',
@@ -726,7 +826,7 @@ function checkPreloadDefaultConfigCompatibility() {
     .digest('hex');
   assert.equal(
     compatibilityHash,
-    '36ec6568a8530d01331841fd68d381bfafa5a452a209aa5e91d03e17213ec3b6',
+    '46df262d3f1d64ba7339d8c7362bae8a52af8ff69f9703eea94a647aa98f233d',
     'preload DEFAULT_CONFIG의 기존 값 또는 열거 순서가 변경되었습니다.',
   );
 
@@ -1040,6 +1140,9 @@ checkRendererResources();
 checkCoefficientCalculatorVisibilityContract();
 checkHuntingPathArrowSizing();
 checkContentsChecklistOrdering();
+checkWindowRestoreAndSettingsNavigationContracts();
+checkDependencyOverrideContracts();
+checkFocusedChatContracts();
 checkLifecycleAndIpcSafetyContracts();
 checkExtractedPureModules();
 checkCoreInternalTypesStayStrict();
