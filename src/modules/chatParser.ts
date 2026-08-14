@@ -5,6 +5,7 @@ import * as path from 'path';
 import type { ChatTrigger, ChatPatternType, ChatParserEventMap } from '../shared/types';
 
 const { isNpcSender } = require('../shared/chatConstants') as ChatConstants;
+const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
 
 /**
  * 테일즈위버 채팅 로그 파싱 결과 타입 정의
@@ -674,7 +675,7 @@ class ChatParser extends EventEmitter {
     }
 
     // D. 외치기
-    if (rawLine.includes('color="#c896c8"') && cleanMsg.includes('외치기 :')) {
+    if (rawLine.includes(`color="${CHAT_COLORS.shout}"`) && cleanMsg.includes('외치기 :')) {
         const shoutContent = cleanMsg.replace('외치기 :', '').trim();
         const userShoutSuffixRegex = /\[([^\]]+)\]$/;
         const userMatch = shoutContent.match(userShoutSuffixRegex);
@@ -689,14 +690,14 @@ class ChatParser extends EventEmitter {
 
     // 일반 대화 색상(#ffffff)으로 기록되며 닉네임 형식을 취하는 보스/NPC 예외 목록
     // D-2. 색상 최우선 기반 카테고리 분류 적용
-    let color = '#a8a8a8';
+    let color = CHAT_COLORS.system;
     const colorMatch = rawLine.match(/color=["']?(#[0-9a-fA-F]{6})["']?/);
     if (colorMatch) {
         color = colorMatch[1].toLowerCase();
     }
 
     // 색상에 따른 분류 처리
-    if (color === '#94ddfa') { // 1. 클럽 메시지 (클럽 대화, 클럽 공지, 클럽 접속 알림 등)
+    if (color === CHAT_COLORS.club) { // 1. 클럽 메시지 (클럽 대화, 클럽 공지, 클럽 접속 알림 등)
         const chatMatch = cleanMsg.match(/^(.+?)\s*:\s*(.*)$/);
         let sender = '클럽 알림';
         let message = cleanMsg;
@@ -706,10 +707,10 @@ class ChatParser extends EventEmitter {
         } else if (cleanMsg.includes('[클럽 공지]')) {
             sender = '클럽 공지';
         }
-        this.emit('NORMAL_CHAT', { date: this._currentDate, timestamp, sender, message, color: '#94ddfa' });
+        this.emit('NORMAL_CHAT', { date: this._currentDate, timestamp, sender, message, color: CHAT_COLORS.club });
         return;
     } 
-    else if (color === '#f7b73c') { // 2. 팀 메시지
+    else if (color === CHAT_COLORS.team) { // 2. 팀 메시지
         const chatMatch = cleanMsg.match(/^(.+?)\s*:\s*(.*)$/);
         let sender = '팀 알림';
         let message = cleanMsg;
@@ -717,10 +718,10 @@ class ChatParser extends EventEmitter {
             sender = chatMatch[1].trim();
             message = chatMatch[2].trim();
         }
-        this.emit('NORMAL_CHAT', { date: this._currentDate, timestamp, sender, message, color: '#f7b73c' });
+        this.emit('NORMAL_CHAT', { date: this._currentDate, timestamp, sender, message, color: CHAT_COLORS.team });
         return;
     } 
-    else if (color === '#64ff64') { // 3. 귓속말
+    else if (color === CHAT_COLORS.whisper) { // 3. 귓속말
         const chatMatch = cleanMsg.match(/^(.+?)\s*:\s*(.*)$/);
         let sender = '귓속말';
         let message = cleanMsg;
@@ -728,10 +729,10 @@ class ChatParser extends EventEmitter {
             sender = chatMatch[1].trim();
             message = chatMatch[2].trim();
         }
-        this.emit('NORMAL_CHAT', { date: this._currentDate, timestamp, sender, message, color: '#64ff64' });
+        this.emit('NORMAL_CHAT', { date: this._currentDate, timestamp, sender, message, color: CHAT_COLORS.whisper });
         return;
     } 
-    else if (color === '#ffffff' || color === '#c8ffc8') { // 4. 일반 메시지 후보
+    else if (color === CHAT_COLORS.general || color === CHAT_COLORS.selfGeneral) { // 4. 일반 메시지 후보
         const chatMatch = cleanMsg.match(/^(.+?)\s*:\s*(.*)$/);
         if (chatMatch) {
             const sender = chatMatch[1].trim();

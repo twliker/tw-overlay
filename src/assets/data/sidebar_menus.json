@@ -1,9 +1,5 @@
 [
   {
-    "_comment": "⚠️ 주의: 메뉴를 새로 추가하거나 삭제/수정할 경우, 반드시 src/modules/tray.ts 파일 내의 'apiMapping' 객체에도 해당 API 함수 매핑을 동기화해야 트레이 우클릭 메뉴가 정상 동작합니다.",
-    "isComment": true
-  },
-  {
     "id": "gallery-btn",
     "label": "갤러리 모니터",
     "icon": "bell",

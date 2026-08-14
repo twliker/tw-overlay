@@ -96,6 +96,9 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 - sandbox preload의 창·HUD 기본 위치는 메인 프로세스가 제공하는 단일 기본 설정 원본을 동기 조회합니다.
 - 브라우저 렌더러는 CommonJS 런타임에 의존하지 않아야 합니다.
 - 공통 타입과 상수는 `src/shared`에 두고 메인, preload와 렌더러에 중복 선언하지 않습니다.
+- 기본 설정은 `src/modules/constants.ts`의 `DEFAULT_CONFIG`를 단일 원본으로 사용합니다. sandbox preload와 설정 화면은 이 값을 노출받아 기본값 복원과 입력 보정에 사용합니다.
+- 채팅 채널 목록·색상·시간 표시는 `src/shared/chatChannels.ts`, 사이드바 카테고리 표시 순서는 `src/shared/sidebarCategories.ts`를 사용합니다.
+- 런처 메뉴 메타데이터는 `src/assets/data/sidebar_menus.json`을 단일 원본으로 사용하며, `src/shared/sidebarMenus.ts`가 형식과 동작 이름을 검증합니다. 트레이의 실제 동작 연결은 `src/modules/trayMenuActions.ts`에서 타입 완전성을 검사합니다.
 
 ### 데이터와 하위 호환성
 
@@ -111,12 +114,20 @@ DB 스키마나 저장 형식을 바꿀 때는 기존 사용자 데이터를 직
 ### 윈도우와 UI
 
 - `windowManager.ts`가 사이드바, 오버레이와 보조 창의 생성·배치·가시성을 관리합니다.
+- 일반 보조 창의 정적 크기·HTML 정의는 `managedWindowRegistry.ts`, 저장 크기와 리사이즈 정책은 `managedWindowSizing.ts`에서 관리합니다. 런타임 창 참조와 기능별 열기·닫기 콜백은 `windowManager.ts`가 연결합니다.
+- 멀티 모니터 교차 판정과 작업 영역 중앙 좌표 계산은 부수 효과가 없는 `windowPlacement.ts`에서 관리하며, 복구 위치 저장은 `windowManager.ts`가 담당합니다.
+- 활성 창 순서, 네이티브 Z-Order용 핸들 배열, 개발자 도구 방어와 게임 포커스 복구 타이머는 `windowFocusController.ts`가 관리합니다.
+- 프로그램이 요청한 창 이동과 빠른 사용자 드래그를 구분하는 상태는 `programmaticMoveTracker.ts`가 관리합니다.
+- 제복 색상·검 강화처럼 외부 페이지를 포함하는 도구의 `WebContentsView` 생성, 콘텐츠 영역 배치와 정리는 `embeddedWebTool.ts`가 담당합니다.
+- 브라우저 오버레이 툴바의 마우스 진입·이탈 상태와 자동 숨김 타이머는 `overlayToolbarController.ts`가 관리합니다.
+- 게임 해상도 캐시, 전체화면 판정, 오버레이·보조 창·사이드바의 목표 좌표와 크기 계산은 `windowLayout.ts`가 담당하며, Electron 창 조작은 `windowManager.ts`에 남깁니다.
 - 게임 창 좌표는 멀티 모니터와 DPI 배율을 고려해 Electron DIP 좌표로 변환합니다.
 - 게임이 최소화되거나 종료된 경우 관련 창의 표시 상태를 함께 조정합니다.
 - 창·HUD 기본 위치는 `src/shared/windowPositions.ts`에서 관리하며, 사용자가 실제 저장한 위치와 기본값을 구분합니다.
 - 보조 창은 어느 화면과도 전혀 겹치지 않을 때만 현재 게임 디스플레이 중앙으로 복구합니다.
 - 공통 창 옵션과 메시징은 `windowOptions.ts`, `windowMessaging.ts` 등 전용 모듈을 우선 사용합니다.
 - UI를 변경할 때는 `DESIGN_TOKENS.md`와 기존 DOM 계약을 유지합니다.
+- 설정 화면의 저장 입력 수집, 수신 설정의 DOM 입력 반영, 전역 단축키 녹화·기본값 복원, 사이드바 메뉴 표시와 알림음·볼륨 제어처럼 독립 가능한 로직은 `src/renderer/settings`의 TypeScript 모듈로 분리하며, `settings.html`은 기존 마크업과 초기화 오케스트레이션을 유지합니다.
 
 ## 빌드와 검증
 

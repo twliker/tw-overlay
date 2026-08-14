@@ -332,6 +332,11 @@ function checkRendererResources() {
     'src/renderer/game-overlay/devtools.ts',
     'src/renderer/settings/sound-preview.ts',
     'src/renderer/settings/list-rendering.ts',
+    'src/renderer/settings/form-collection.ts',
+    'src/renderer/settings/shortcuts.ts',
+    'src/renderer/settings/menu-management.ts',
+    'src/renderer/settings/audio-controls.ts',
+    'src/renderer/settings/config-binding.ts',
     'src/renderer/contents-checker/audio-feedback.ts',
     'src/renderer/contents-checker/dom-rendering.ts',
     'src/renderer/diary/log-utils.ts',
@@ -351,6 +356,77 @@ function checkRendererResources() {
   );
 
   const gameOverlay = read('src/game-overlay.html');
+  const settingsPage = read('src/settings.html');
+  assert.ok(
+    settingsPage.indexOf('renderer/settings/form-collection.js') < settingsPage.indexOf('let currentSlots = []'),
+    '설정 폼 수집 모듈이 인라인 설정 초기화보다 늦게 로드됩니다.',
+  );
+  assert.ok(
+    settingsPage.indexOf('renderer/settings/shortcuts.js') < settingsPage.indexOf('let currentSlots = []'),
+    '설정 단축키 모듈이 인라인 설정 초기화보다 늦게 로드됩니다.',
+  );
+  assert.ok(
+    settingsPage.indexOf('renderer/settings/menu-management.js') < settingsPage.indexOf('let currentSlots = []'),
+    '설정 메뉴 관리 모듈이 인라인 설정 초기화보다 늦게 로드됩니다.',
+  );
+  assert.ok(
+    settingsPage.indexOf('renderer/settings/audio-controls.js') < settingsPage.indexOf('let currentSlots = []'),
+    '설정 사운드 제어 모듈이 인라인 설정 초기화보다 늦게 로드됩니다.',
+  );
+  assert.ok(
+    settingsPage.indexOf('renderer/settings/config-binding.js') < settingsPage.indexOf('let currentSlots = []'),
+    '설정 입력 바인딩 모듈이 인라인 설정 초기화보다 늦게 로드됩니다.',
+  );
+  assert.doesNotMatch(settingsPage, /function collectChatOverlayDisplaySettings|function collectChatAlertSettings/,
+    '설정 폼 수집 로직이 settings.html에 다시 중복되었습니다.');
+  assert.doesNotMatch(
+    settingsPage,
+    /recordingShortcutKey|currentShortcuts|function recordShortcut|function resetShortcut|function handleShortcutKeyDown/,
+    '설정 단축키 상태 또는 녹화 로직이 settings.html에 다시 중복되었습니다.',
+  );
+  assert.doesNotMatch(
+    settingsPage,
+    /loadedMenus|function initDynamicMenuManagement|function applyMenuCheckboxes/,
+    '설정 메뉴 관리 상태 또는 렌더링 로직이 settings.html에 다시 중복되었습니다.',
+  );
+  assert.doesNotMatch(
+    settingsPage,
+    /prevVolumes|ALERT_SOUND_SELECT_IDS|function buildAlertSoundOptionsHtml|function toggleMute|function updateMuteButtonState|function refreshAllSoundSelects/,
+    '설정 사운드 상태 또는 제어 로직이 settings.html에 다시 중복되었습니다.',
+  );
+  assert.doesNotMatch(
+    settingsPage,
+    /ethosVolumeEl|abyssVolumeEl|lokagosVolumeEl|waveVolumeEl|overlayFontSizeEl|overlayOpacityEl|selectedChannels|forgeHudPos/,
+    '독립 설정 입력 바인딩 로직이 settings.html에 다시 중복되었습니다.',
+  );
+  assert.match(settingsPage, /settingsFormCollection\.collectChatOverlayDisplaySettings\(\)/);
+  assert.match(settingsPage, /settingsFormCollection\.collectChatAlertSettings\(lootKeywordsList, shoutKeywordsList\)/);
+  assert.match(settingsPage, /settingsShortcuts\.mergeShortcuts\(config\.shortcuts\)/);
+  assert.match(settingsPage, /shortcuts:\s*window\.settingsShortcuts\.getShortcuts\(\)/);
+  assert.match(settingsPage, /settingsShortcuts\.handleKeyDown\(e\)/);
+  assert.match(
+    settingsPage,
+    /await window\.settingsMenuManagement\.initialize\(\);\s*if \(lastConfig\) window\.settingsMenuManagement\.applyConfig\(lastConfig\);/,
+    '메뉴 로드 도중 도착한 최신 설정을 로드 완료 후 다시 적용하지 않습니다.',
+  );
+  assert.match(settingsPage, /settingsMenuManagement\.applyConfig\(config\)/);
+  assert.match(settingsPage, /settingsMenuManagement\.collectHiddenMenuIds\(\)/);
+  assert.match(
+    settingsPage,
+    /await window\.settingsAudioControls\.initializeAlertSoundSelects\(\);\s*if \(lastConfig\) window\.settingsAudioControls\.applyAlertSoundConfig\(lastConfig\);/,
+    '사운드 목록 로드 도중 도착한 최신 설정을 로드 완료 후 다시 적용하지 않습니다.',
+  );
+  assert.match(settingsPage, /settingsAudioControls\.bindVolumeControl\('contents-checker', volContents\)/);
+  assert.match(settingsPage, /settingsAudioControls\.bindVolumeControl\('calculators', volCalc\)/);
+  assert.equal(
+    (settingsPage.match(/settingsAudioControls\.refreshAlertSoundSelects\(\)/g) || []).length,
+    3,
+    '커스텀 사운드 추가·이름 변경·삭제 후 선택 목록 갱신 연결이 누락되었습니다.',
+  );
+  assert.match(settingsPage, /settingsConfigBinding\.applyGeneralSettings\(config, window\.electronAPI\.DEFAULT_CONFIG\)/);
+  assert.match(settingsPage, /settingsConfigBinding\.applyChatAndAlertSettings\(/);
+  assert.match(settingsPage, /settingsConfigBinding\.applyOverlayDisplayOptions\(/);
+  assert.match(settingsPage, /settingsConfigBinding\.applyRadioSettings\(config, window\.electronAPI\.DEFAULT_CONFIG\)/);
   const guideCount = (
     read('src/renderer/game-overlay/devtools.ts').match(/\[TW-Overlay 테스트 가이드\]/g)
     || []
@@ -362,6 +438,7 @@ function checkRendererResources() {
     .concat([
       'dist/assets/ui-utils.js',
       'dist/shared/chatConstants.js',
+      'dist/shared/chatChannels.js',
       'dist/shared/buffConstants.js',
       'dist/shared/sidebarCategories.js',
     ])
@@ -464,6 +541,10 @@ function checkContentsChecklistOrdering(): void {
 
 function checkWindowRestoreAndSettingsNavigationContracts(): void {
   const manager = read('src/modules/windowManager.ts');
+  const placementSource = read('src/modules/windowPlacement.ts');
+  const registrySource = read('src/modules/managedWindowRegistry.ts');
+  const moveTrackerSource = read('src/modules/programmaticMoveTracker.ts');
+  const layoutSource = read('src/modules/windowLayout.ts');
   const settings = read('src/settings.html');
   const configSource = read('src/modules/config.ts');
   const sharedTypes = read('src/shared/types.ts');
@@ -495,17 +576,17 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
     '프로그램 이동 판별이 다시 고정 시간 추정에 의존하고 있습니다.',
   );
   assert.match(
-    manager,
-    /reachedTarget[\s\S]*?delete programmaticMoves\[key\]/,
+    moveTrackerSource,
+    /reachedTarget[\s\S]*?delete this\.moves\[key\]/,
     '프로그램이 명령한 목표 좌표를 실제 move 좌표와 대조하는 방어가 없습니다.',
   );
   assert.match(
-    manager,
-    /fromX: bounds\.x[\s\S]*?fromY: bounds\.y[\s\S]*?isNativeIntermediateMove[\s\S]*?&& isNativeIntermediateMove/,
+    moveTrackerSource,
+    /fromX: current\.x[\s\S]*?fromY: current\.y[\s\S]*?isNativeIntermediateMove[\s\S]*?&& isNativeIntermediateMove/,
     '프로그램 이동 경로 밖의 빠른 사용자 드래그까지 시간 기준으로 무시할 수 있습니다.',
   );
   assert.doesNotMatch(
-    manager,
+    moveTrackerSource,
     /if \(Date\.now\(\) <= pending\.ignoreMismatchUntil\) return true;/,
     '목표와 다른 모든 이동을 일정 시간 무조건 무시하는 판별이 남아 있습니다.',
   );
@@ -530,8 +611,8 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
     '화면에 일부 걸친 창을 화면 밖으로 오인하는 최소 노출 면적 기준이 다시 추가되었습니다.',
   );
   assert.match(
-    manager,
-    /function isVisibleOnScreens[\s\S]*?return overlapArea > 0;/,
+    placementSource,
+    /isWindowVisibleOnDisplays[\s\S]*?getOverlapArea\(bounds, display\.bounds\) > 0/,
     '창이 모든 화면에서 완전히 사라진 경우만 감지하는 교차 면적 검사가 없습니다.',
   );
   assert.match(
@@ -602,8 +683,144 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
 
   const sharedPositionSource = read('src/shared/windowPositions.ts');
   assert.match(sharedPositionSource, /export const DEFAULT_WINDOW_POSITIONS/);
-  assert.match(manager, /copyDefaultWindowPosition\('settings'\)/);
+  assert.match(registrySource, /copyDefaultWindowPosition\(definition\.key\)/);
   assert.match(read('src/modules/constants.ts'), /positions: \{ \.\.\.DEFAULT_WINDOW_POSITIONS \}/);
+
+  const placement = require(path.join(projectRoot, 'dist', 'modules', 'windowPlacement.js')) as {
+    isWindowVisibleOnDisplays: (bounds: object, displays: object[]) => boolean;
+    centerWindowInWorkArea: (width: number, height: number, workArea: object) => { x: number; y: number };
+  };
+  const displays = [{ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }];
+  assert.equal(placement.isWindowVisibleOnDisplays({ x: 1919, y: 1079, width: 20, height: 20 }, displays), true);
+  assert.equal(placement.isWindowVisibleOnDisplays({ x: 1920, y: 0, width: 20, height: 20 }, displays), false);
+  assert.deepEqual(placement.centerWindowInWorkArea(400, 300, { x: 100, y: 50, width: 1200, height: 800 }), {
+    x: 500,
+    y: 300,
+  });
+
+  const registryModule = require(path.join(projectRoot, 'dist', 'modules', 'managedWindowRegistry.js')) as {
+    createManagedWindowRegistry: () => Record<string, { key: string; html: string; width: number; height: number; ref: unknown }>;
+    MANAGED_WINDOW_COUNT: number;
+  };
+  const registry = registryModule.createManagedWindowRegistry();
+  assert.equal(Object.keys(registry).length, registryModule.MANAGED_WINDOW_COUNT);
+  const defaultPositions = require(path.join(projectRoot, 'dist', 'shared', 'windowPositions.js')) as {
+    DEFAULT_WINDOW_POSITIONS: Record<string, object>;
+  };
+  assert.deepEqual(
+    Object.keys(registry).sort(),
+    Object.keys(defaultPositions.DEFAULT_WINDOW_POSITIONS).filter(key => key !== 'overlay').sort(),
+    '관리 창 레지스트리와 공통 기본 위치 키가 일치하지 않습니다.',
+  );
+  assert.deepEqual(
+    { key: registry.settings.key, html: registry.settings.html, width: registry.settings.width, height: registry.settings.height, ref: registry.settings.ref },
+    { key: 'settings', html: 'settings.html', width: 1100, height: 720, ref: null },
+  );
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(registry).map(([key, value]) => [key, [value.html, value.width, value.height, !!(value as { skipTaskbar?: boolean }).skipTaskbar]])),
+    {
+      settings: ['settings.html', 1100, 720, false], gallery: ['gallery.html', 450, 600, false],
+      abbreviation: ['abbreviation.html', 540, 720, false], equipmentDic: ['equipment-dic.html', 1120, 800, false],
+      buffs: ['buffs.html', 1080, 740, false], bossSettings: ['boss-settings.html', 460, 780, false],
+      etaRanking: ['eta-ranking.html', 400, 600, false], trade: ['trade.html', 450, 600, false],
+      coefficientCalculator: ['coefficient-calculator.html', 1420, 860, false], contentsChecker: ['contents-checker.html', 400, 1200, false],
+      focusedChat: ['focused-chat.html', 460, 720, false], evolutionCalculator: ['evolution-calculator.html', 600, 720, false],
+      thesisCoreCalculator: ['thesis-core-calculator.html', 850, 880, false], magicStoneCalculator: ['magic-stone-calculator.html', 400, 800, false],
+      customAlert: ['custom-alert.html', 580, 640, false], diary: ['diary.html', 1400, 920, false],
+      uniformColor: ['uniform-color.html', 360, 800, false], swordEnhance: ['sword-enhance.html', 1300, 850, false],
+      shoutHistory: ['shout-history.html', 450, 600, false], gameOverlay: ['game-overlay.html', 0, 0, false],
+      buffTimer: ['buff-timer.html', 900, 850, false], xpHud: ['xp-hud.html', 420, 1050, false],
+      scamDetector: ['scam-detector.html', 480, 780, false], sienaAura: ['siena-aura.html', 1230, 930, false],
+      wordAlarm: ['word-alarm.html', 450, 950, false], discordAlarm: ['discord-alarm.html', 450, 950, false],
+      huntingPathSimulator: ['hunting-path-simulator.html', 860, 800, false], stopwatch: ['stopwatch.html', 870, 750, false],
+      chatOverlay: ['chat-overlay.html', 450, 400, true], chatOverlaySub: ['chat-overlay.html', 450, 400, true],
+      chatOverlaySub2: ['chat-overlay.html', 450, 400, true], dock: ['dock.html', 800, 380, false],
+    },
+    '관리 창의 HTML·기본 크기·작업 표시줄 정책이 변경되었습니다.',
+  );
+
+  const sizing = require(path.join(projectRoot, 'dist', 'modules', 'managedWindowSizing.js')) as {
+    resolveManagedWindowSizing: (key: string, width: number, height: number, config: Record<string, unknown>, workAreaHeight: number) => Record<string, unknown>;
+    applyManagedWindowSize: (key: string, config: Record<string, unknown>, width: number, height: number) => boolean;
+  };
+  assert.deepEqual(
+    sizing.resolveManagedWindowSizing('focusedChat', 460, 720, { focusedChatWidth: 520, focusedChatHeight: 760 }, 700),
+    { width: 520, height: 660, isResizable: true, isTransparent: true, minWidth: 360, minHeight: 360 },
+  );
+  assert.deepEqual(
+    sizing.resolveManagedWindowSizing('contentsChecker', 400, 1200, {}, 1080),
+    { width: 400, height: 1040, isResizable: true, isTransparent: false, minWidth: 200, minHeight: 200 },
+  );
+  const sizeConfig: Record<string, unknown> = {};
+  assert.equal(sizing.applyManagedWindowSize('chatOverlaySub2', sizeConfig, 510, 430), true);
+  assert.deepEqual(sizeConfig, { chatOverlaySub2Width: 510, chatOverlaySub2Height: 430 });
+  assert.equal(sizing.applyManagedWindowSize('settings', sizeConfig, 800, 600), false);
+
+  const moveModule = require(path.join(projectRoot, 'dist', 'modules', 'programmaticMoveTracker.js')) as {
+    ProgrammaticMoveTracker: new (threshold: number, windowMs: number, now: () => number) => {
+      record: (key: string, target: { x: number; y: number }, current: { x: number; y: number }) => void;
+      consume: (key: string, current?: { x: number; y: number }) => boolean;
+      clear: () => void;
+    };
+  };
+  let moveNow = 1_000;
+  const moveTracker = new moveModule.ProgrammaticMoveTracker(2, 1_000, () => moveNow);
+  moveTracker.record('window', { x: 100, y: 100 }, { x: 0, y: 0 });
+  assert.equal(moveTracker.consume('window', { x: 50, y: 100 }), true, '네이티브 중간 move 이벤트를 보존하지 않습니다.');
+  assert.equal(moveTracker.consume('window', { x: 180, y: 100 }), false, '이동 경로 밖의 사용자 드래그를 무시합니다.');
+  moveTracker.record('window', { x: 100, y: 100 }, { x: 0, y: 0 });
+  moveNow = 2_001;
+  assert.equal(moveTracker.consume('window', { x: 50, y: 100 }), false, '중간 move 허용 시간이 지난 이벤트를 무시합니다.');
+  moveTracker.record('window', { x: 100, y: 100 }, { x: 0, y: 0 });
+  moveNow = 5_000;
+  assert.equal(moveTracker.consume('window', { x: 100, y: 100 }), true, '최종 목표 좌표 도달을 시간과 무관하게 소비하지 않습니다.');
+
+  const layout = require(path.join(projectRoot, 'dist', 'modules', 'windowLayout.js')) as {
+    resolvePhysicalGameRect: (current: Record<string, unknown>, last: { width: number; height: number } | null) => any;
+    isFullscreenBounds: (game: object, display: object) => boolean;
+    calculateAttachedWindowPosition: (game: any, position: any) => { x: number; y: number };
+    calculateBrowserOverlayPosition: (game: any, position: any) => { x: number; y: number };
+    calculateSidebarBounds: (position: string, game: any, edgeX: number, current: any) => any;
+    calculateSidebarResizeBounds: (position: string, current: any, width: number) => any;
+    resizeBounds: (current: any, width?: number, height?: number) => any;
+    hasBoundsChanged: (current: any, target: any, threshold: number) => boolean;
+    hasPositionChanged: (current: any, target: any, threshold: number) => boolean;
+  };
+  const foregroundRect = { x: 100, y: 200, width: 1920, height: 1080, isForeground: true };
+  assert.deepEqual(layout.resolvePhysicalGameRect(foregroundRect, { width: 800, height: 600 }), {
+    physicalRect: foregroundRect,
+    foregroundSize: { width: 1920, height: 1080 },
+  });
+  assert.deepEqual(
+    layout.resolvePhysicalGameRect({ x: 100, y: 200, width: 1280, height: 720, isForeground: false }, { width: 1920, height: 1080 }).physicalRect,
+    { x: 100, y: 200, width: 1920, height: 1080, isForeground: false },
+    '비활성 게임 창의 축소된 해상도가 포그라운드 캐시를 덮어씁니다.',
+  );
+  assert.equal(layout.isFullscreenBounds({ x: 0, y: 0, width: 1920, height: 1080 }, { x: 0, y: 0, width: 1920, height: 1080 }), true);
+  assert.equal(layout.isFullscreenBounds({ x: 0, y: 0, width: 1919, height: 1080 }, { x: 0, y: 0, width: 1920, height: 1080 }), false);
+  const gameRect = { x: 100, y: 50, width: 1200, height: 800, isForeground: true };
+  assert.deepEqual(layout.calculateAttachedWindowPosition(gameRect, { offsetX: -450, offsetY: 40 }), { x: 850, y: 90 });
+  assert.deepEqual(layout.calculateBrowserOverlayPosition(gameRect, { offsetX: 10, offsetY: 20 }), { x: 110, y: 70 });
+  assert.deepEqual(layout.calculateSidebarBounds('left', gameRect, 100, { x: 0, y: 0, width: 400, height: 700 }), {
+    x: -300, y: 80, width: 400, height: 770,
+  });
+  assert.deepEqual(layout.calculateSidebarBounds('right', gameRect, 1300, { x: 0, y: 0, width: 400, height: 700 }), {
+    x: 1300, y: 80, width: 400, height: 770,
+  });
+  assert.deepEqual(layout.calculateSidebarResizeBounds('left', { x: -300, y: 80, width: 400, height: 770 }, 500), {
+    x: -400, y: 80, width: 500, height: 770,
+  });
+  assert.deepEqual(layout.resizeBounds({ x: 10, y: 20, width: 450, height: 400 }, undefined, 500), {
+    x: 10, y: 20, width: 450, height: 500,
+  });
+  assert.equal(layout.hasBoundsChanged({ x: 0, y: 0, width: 100, height: 100 }, { x: 2, y: 0, width: 100, height: 100 }, 2), false);
+  assert.equal(layout.hasPositionChanged({ x: 0, y: 0 }, { x: 3, y: 0 }, 2), true);
+  assert.match(manager, /resolvePhysicalGameRect\(currentRect, lastForegroundSize\)/,
+    '게임 해상도 캐시 계산이 공통 레이아웃 모듈과 연결되지 않았습니다.');
+  assert.match(manager, /calculateSidebarBounds\(sidebarPos, scaledGameRect, edgeDipX, currentSidebarB\)/,
+    '사이드바 좌우 배치가 공통 레이아웃 모듈과 연결되지 않았습니다.');
+  assert.match(layoutSource, /Math\.abs\(current\.x - target\.x\) > threshold/,
+    '좌표 변경 임계값 비교가 제거되었습니다.');
 
   const ipcHandlers = read('src/modules/ipcHandlers.ts');
   assert.match(
@@ -640,6 +857,138 @@ function checkDependencyOverrideContracts(): void {
     'npm ci 후 Electron용 네이티브 모듈 ABI 재빌드가 실행되지 않습니다.');
 }
 
+function checkSidebarMenuRegistryContracts(): void {
+  const registry = require(path.join(projectRoot, 'dist', 'shared', 'sidebarMenus.js')) as {
+    SIDEBAR_MENUS: Array<{ id: string; api?: string; action?: string }>;
+    SIDEBAR_MENU_ACTIONS: readonly string[];
+  };
+  const menuIds = registry.SIDEBAR_MENUS.map(menu => menu.id);
+  assert.equal(new Set(menuIds).size, menuIds.length, '사이드바 메뉴 ID가 중복되었습니다.');
+  assert.ok(
+    registry.SIDEBAR_MENUS.every(menu => registry.SIDEBAR_MENU_ACTIONS.includes(menu.api ?? menu.action ?? '')),
+    '사이드바 메뉴에 등록되지 않은 동작이 연결되었습니다.',
+  );
+
+  const traySource = read('src/modules/tray.ts');
+  const actionSource = read('src/modules/trayMenuActions.ts');
+  assert.match(traySource, /SIDEBAR_MENUS, getSidebarMenuAction/,
+    '트레이가 공통 사이드바 메뉴 레지스트리를 사용하지 않습니다.');
+  assert.doesNotMatch(traySource, /apiMapping|sidebar_menus\.json/,
+    '트레이에 메뉴 메타데이터 또는 동작 매핑이 다시 중복 선언되었습니다.');
+  assert.match(actionSource, /satisfies Record<TrayMenuAction, TrayMenuHandler>/,
+    '트레이 동작 구현의 타입 완전성 검사가 없습니다.');
+}
+
+function checkWindowFocusControllerContracts(): void {
+  const focusModule = require(path.join(projectRoot, 'dist', 'modules', 'windowFocusController.js')) as {
+    WindowFocusController: new (options: Record<string, unknown>) => {
+      attach: (win: any) => void;
+      getOrderedWindowHandles: (main: any, dock: any, overlay: any) => string[];
+      setRestoreSuppressed: (suppressed: boolean) => void;
+      cancelPendingRestore: () => void;
+      scheduleRestore: () => void;
+    };
+  };
+
+  function createFakeWindow(handleId: number) {
+    const listeners: Record<string, Array<() => void>> = {};
+    const webListeners: Record<string, Array<() => void>> = {};
+    const handle = Buffer.alloc(8);
+    handle.writeBigUInt64LE(BigInt(handleId));
+    let destroyed = false;
+    let visible = true;
+    let devtoolsCloseCount = 0;
+    return {
+      on(event: string, callback: () => void) { (listeners[event] ||= []).push(callback); },
+      emit(event: string) { listeners[event]?.forEach(callback => callback()); },
+      isDestroyed: () => destroyed,
+      isVisible: () => visible,
+      getNativeWindowHandle: () => handle,
+      webContents: {
+        on(event: string, callback: () => void) { (webListeners[event] ||= []).push(callback); },
+        closeDevTools() { devtoolsCloseCount += 1; },
+      },
+      emitWeb(event: string) { webListeners[event]?.forEach(callback => callback()); },
+      setDestroyed(value: boolean) { destroyed = value; },
+      setVisible(value: boolean) { visible = value; },
+      getDevtoolsCloseCount: () => devtoolsCloseCount,
+    };
+  }
+
+  const controller = new focusModule.WindowFocusController({
+    isDev: false,
+    focusDebounceMs: 50,
+    focusRestoreDelayMs: 50,
+    onWindowFocused: () => {},
+    canScheduleRestore: () => true,
+    canRestoreFocus: () => true,
+    restoreFocus: () => {},
+  });
+  const olderSub = createFakeWindow(11);
+  const newerSub = createFakeWindow(12);
+  const main = createFakeWindow(21);
+  const dock = createFakeWindow(22);
+  const overlay = createFakeWindow(23);
+  controller.attach(olderSub);
+  controller.attach(newerSub);
+  assert.deepEqual(controller.getOrderedWindowHandles(main, dock, overlay), ['12', '11', '21', '22', '23']);
+
+  olderSub.emitWeb('devtools-opened');
+  assert.equal(olderSub.getDevtoolsCloseCount(), 1, '프로덕션 창의 개발자 도구 방어가 연결되지 않았습니다.');
+  newerSub.emit('closed');
+  assert.deepEqual(controller.getOrderedWindowHandles(main, dock, overlay), ['11', '21', '22', '23']);
+
+  const manager = read('src/modules/windowManager.ts');
+  const controllerSource = read('src/modules/windowFocusController.ts');
+  assert.doesNotMatch(manager, /activeWindowsStack|focusRestoreTimer|suppressFocusRestore/,
+    'windowManager에 포커스 스택 또는 복구 타이머 상태가 다시 중복되었습니다.');
+  assert.match(manager, /focusController\.scheduleRestore\(\)/,
+    '창 종료와 공통 게임 포커스 복구 정책이 연결되지 않았습니다.');
+  assert.match(controllerSource, /restoreSuppressed \|\| !this\.options\.canScheduleRestore\(\)/,
+    '앱 종료 또는 일괄 숨김 중 포커스 복구를 차단하지 않습니다.');
+  controller.cancelPendingRestore();
+}
+
+function checkEmbeddedWebWindowContracts(): void {
+  const embeddedModule = require(path.join(projectRoot, 'dist', 'modules', 'embeddedWebTool.js')) as {
+    calculateEmbeddedWebToolBounds: (
+      bounds: { x: number; y: number; width: number; height: number },
+      headerHeight: number,
+      footerHeight: number,
+    ) => { x: number; y: number; width: number; height: number };
+  };
+  assert.deepEqual(
+    embeddedModule.calculateEmbeddedWebToolBounds({ x: 50, y: 80, width: 900, height: 700 }, 56, 28),
+    { x: 0, y: 56, width: 900, height: 616 },
+    '외부 웹 도구의 헤더·푸터 제외 영역이 변경되었습니다.',
+  );
+
+  const manager = read('src/modules/windowManager.ts');
+  const embeddedSource = read('src/modules/embeddedWebTool.ts');
+  const toolbarSource = read('src/modules/overlayToolbarController.ts');
+  assert.match(manager, /uniformColorTool = new EmbeddedWebTool[\s\S]*?followWindowResize: false/,
+    '제복 색상 도구의 기존 고정 view 배치 정책이 변경되었습니다.');
+  assert.match(manager, /swordEnhanceTool = new EmbeddedWebTool[\s\S]*?followWindowResize: true/,
+    '검 강화 도구의 창 리사이즈 연동이 없습니다.');
+  assert.match(manager, /https:\/\/twsnowflower\.github\.io\/uniform_color\/spin\.html/);
+  assert.match(manager, /https:\/\/twliker\.github\.io\/tw-sword-enhance\//);
+  assert.match(embeddedSource, /backgroundThrottling: false/,
+    '외부 웹 도구가 비활성 상태에서 제한될 수 있습니다.');
+  assert.match(embeddedSource, /if \(options\.followWindowResize\) window\.on\('resize', this\.updateBounds\)/,
+    '도구별 리사이즈 정책이 공통 생명주기에 반영되지 않습니다.');
+  assert.match(embeddedSource, /insertCSS\(options\.css!, \{ cssOrigin: 'user' \}\)/,
+    '제복 색상 외부 페이지 CSS 보정 경로가 없습니다.');
+
+  assert.match(manager, /hideDelayMs: 300/,
+    '브라우저 오버레이 툴바 자동 숨김 지연 시간이 변경되었습니다.');
+  assert.match(manager, /getCursorScreenPoint\(\)[\s\S]*?cursor\.x >= b\.x[\s\S]*?cursor\.y >= b\.y/,
+    '브라우저 오버레이 bounds 변경 시 실제 커서 위치 방어가 없습니다.');
+  assert.match(toolbarSource, /mouseInToolbar \|\| this\.mouseInContent/,
+    '툴바 또는 콘텐츠 위에 마우스가 있을 때 자동 숨김을 차단하지 않습니다.');
+  assert.match(manager, /overlay-wcv-mouse-enter[\s\S]*?enterContent\(\)[\s\S]*?toolbar-mouse-enter[\s\S]*?enterToolbar\(\)/,
+    '브라우저와 툴바 IPC가 공통 상태 컨트롤러에 연결되지 않았습니다.');
+}
+
 function checkFocusedChatContracts(): void {
   const menuData = JSON.parse(read('src/assets/data/sidebar_menus.json'));
   const focusedMenu = menuData.find((item: { id?: string }) => item.id === 'focused-chat-btn');
@@ -649,7 +998,7 @@ function checkFocusedChatContracts(): void {
   const processor = read('src/modules/chatLogProcessor.ts');
   assert.match(processor, /sendToAllWindowsByPage\('focused-chat\.html', 'chat-updated', chatItem\)/,
     '새 채팅이 집중 대화방으로 전달되지 않습니다.');
-  assert.match(processor, /isSelf: options\.color === '#c8ffc8'/,
+  assert.match(processor, /isSelf: options\.color === CHAT_COLORS\.selfGeneral/,
     '본인 일반 채팅 판별 정보가 채팅 항목에 보존되지 않습니다.');
   assert.match(processor, /config\.save\(\{ focusedChatSelfNickname: normalized \}\)/,
     '집중 대화방의 내 닉네임이 설정에 저장되지 않습니다.');
@@ -669,10 +1018,13 @@ function checkFocusedChatContracts(): void {
     '집중 대화방의 드래그 리사이즈 연결이 없습니다.');
 
   const windowManager = read('src/modules/windowManager.ts');
-  assert.match(windowManager, /cfg\.focusedChatWidth = b\.width;[\s\S]*?cfg\.focusedChatHeight = b\.height;/,
+  const sizingSource = read('src/modules/managedWindowSizing.ts');
+  assert.match(sizingSource, /focusedChat: \{ width: 'focusedChatWidth', height: 'focusedChatHeight' \}/,
     '집중 대화방에서 조절한 창 크기가 저장되지 않습니다.');
-  assert.match(windowManager, /minWidth: key === 'focusedChat' \? 360/,
+  assert.match(sizingSource, /key === 'focusedChat' \? 360/,
     '집중 대화방의 최소 너비 제한이 없습니다.');
+  assert.match(windowManager, /applyManagedWindowSize\(key, cfg, b\.width, b\.height\)/,
+    '일반 창 리사이즈 이벤트가 공통 크기 저장 정책과 연결되지 않았습니다.');
   assert.match(renderer, /setFocusedChatTargets\(\[\.\.\.targets\]\)/,
     '집중 대화방의 상대 닉네임이 임시 세션 상태로 전달되지 않습니다.');
   assert.doesNotMatch(renderer, /applySettings|onConfigData/,
@@ -935,6 +1287,41 @@ function checkSharedConstants() {
     Array.from([...sidebarCategories].sort((a, b) => a.trayOrder - b.trayOrder), category => category.id),
     ['monitoring', 'alarms', 'calculators', 'information', 'utilities', 'homework', 'records'],
   );
+  assert.equal(sidebarCategories.find(category => category.id === 'homework')?.settingsLabel, '숙제 관리');
+
+  const chatChannels = loadBrowserConstantModule(
+    'dist/shared/chatChannels.js',
+    'chatChannels',
+  );
+  assert.deepEqual(
+    Array.from(chatChannels.OVERLAY_CHANNELS),
+    ['general', 'whisper', 'team', 'club', 'shout', 'system'],
+  );
+  assert.deepEqual(
+    { ...chatChannels.COLORS },
+    {
+      general: '#ffffff', selfGeneral: '#c8ffc8', whisper: '#64ff64',
+      team: '#f7b73c', club: '#94ddfa', shout: '#c896c8',
+      system: '#a8a8a8', nickname: '#94a3b8',
+    },
+  );
+  assert.equal(chatChannels.formatTimestamp('오전 12시 03분 22초'), '00:03');
+  assert.equal(chatChannels.formatTimestamp('오후 1시 09분 11초'), '13:09');
+  assert.equal(chatChannels.formatTimestamp('12시 30분 00초'), '00:30');
+
+  const focusedChatRenderer = read('src/focusedChatRenderer.ts');
+  const wordAlarmPage = read('src/word-alarm.html');
+  const scamParser = read('src/modules/scam/parser.ts');
+  assert.match(focusedChatRenderer, /window\.chatChannels\.COLORS\.selfGeneral/);
+  assert.doesNotMatch(focusedChatRenderer, /=== '#c8ffc8'/,
+    '집중 대화방에 본인 채팅 색상이 다시 중복 선언되었습니다.');
+  assert.match(scamParser, /require\('\.\.\/\.\.\/shared\/chatChannels'\)/);
+  assert.match(scamParser, /color === CHAT_COLORS\.selfGeneral/);
+  assert.ok(
+    wordAlarmPage.indexOf('shared/chatChannels.js') < wordAlarmPage.indexOf('<script>'),
+    '단어 알림이 채팅 채널 공통 모듈보다 먼저 실행됩니다.',
+  );
+  assert.match(wordAlarmPage, /window\.chatChannels\.COLORS\.club/);
 
   const chatOverlay = read('src/chat-overlay.html');
   assert.ok(
@@ -942,6 +1329,24 @@ function checkSharedConstants() {
       < chatOverlay.indexOf('chatOverlayRenderer.js'),
     'chat-overlay 상수 모듈이 렌더러보다 늦게 로드됩니다.',
   );
+  assert.ok(
+    chatOverlay.indexOf('shared/chatChannels.js') < chatOverlay.indexOf('chatOverlayRenderer.js'),
+    '채팅 채널 공통 모듈이 채팅 오버레이 렌더러보다 늦게 로드됩니다.',
+  );
+  const settingsPage = read('src/settings.html');
+  assert.ok(
+    settingsPage.indexOf('shared/sidebarCategories.js') < settingsPage.indexOf('renderer/settings/menu-management.js'),
+    '사이드바 카테고리 공통 모듈이 설정 메뉴 관리 모듈보다 늦게 로드됩니다.',
+  );
+  assert.ok(
+    settingsPage.indexOf('shared/chatChannels.js') < settingsPage.indexOf('renderer/settings/form-collection.js'),
+    '채팅 채널 공통 모듈이 설정 렌더러 모듈보다 늦게 로드됩니다.',
+  );
+  assert.doesNotMatch(read('src/renderer/settings/menu-management.ts'), /MENU_CATEGORIES/);
+  assert.doesNotMatch(read('src/renderer/settings/shortcuts.ts'), /CommandOrControl\+Shift/,
+    '설정 단축키 모듈에 기본 단축키가 다시 중복 선언되었습니다.');
+  assert.doesNotMatch(read('src/renderer/settings/audio-controls.ts'), /(?:ethos|orb|default)-alert\.mp3/,
+    '설정 오디오 모듈에 기본 알림음이 다시 중복 선언되었습니다.');
   const coefficientCalculator = read('src/coefficient-calculator.html');
   assert.ok(
     coefficientCalculator.indexOf('shared/buffConstants.js')
@@ -957,33 +1362,22 @@ function checkPreloadDefaultConfigCompatibility() {
     /const MAIN_DEFAULT_CONFIG = ipcRenderer\.sendSync\('get-default-config-sync'\)/,
     'preload이 메인 프로세스의 단일 기본 설정 원본을 조회하지 않습니다.',
   );
-  const objectMatch = preloadSource.match(
-    /const DEFAULT_CONFIG: AppConfig = (\{[\s\S]*?\r?\n\});\r?\n\r?\nfunction bindIpcListener/,
+  assert.match(
+    preloadSource,
+    /const DEFAULT_CONFIG: AppConfig = MAIN_DEFAULT_CONFIG;/,
+    'preload이 메인 프로세스에서 받은 기본 설정 대신 별도 객체를 사용합니다.',
   );
-  assert.ok(objectMatch, 'sandbox preload의 독립 DEFAULT_CONFIG 객체를 찾지 못했습니다.');
-
-  const sharedPositions = require(
-    path.join(projectRoot, 'dist/shared/windowPositions.js'),
-  ) as {
-    DEFAULT_WINDOW_POSITIONS: Record<string, { offsetX: number; offsetY: number }>;
-    DEFAULT_HUD_POSITIONS: Record<string, { left: number; bottom: number }>;
-  };
+  assert.doesNotMatch(
+    preloadSource,
+    /const DEFAULT_CONFIG: AppConfig = \{|CommandOrControl\+Shift|ethosAlertSound:/,
+    'preload에 기본 설정 값이 다시 중복 선언되었습니다.',
+  );
   const mainDefaultConfig = {
-    positions: sharedPositions.DEFAULT_WINDOW_POSITIONS,
-    xpWidgetPos: sharedPositions.DEFAULT_HUD_POSITIONS.xp,
-    buffTimerHudPos: sharedPositions.DEFAULT_HUD_POSITIONS.buffTimer,
-    abandonedWidgetPos: sharedPositions.DEFAULT_HUD_POSITIONS.abandoned,
-    forgeQuestHudPos: sharedPositions.DEFAULT_HUD_POSITIONS.quest,
+    width: 800,
+    customSounds: [],
+    showSidebarToastOnOverlay: false,
+    shortcuts: { toggleClickThrough: 'CommandOrControl+Shift+T', toggleTimer: 'CommandOrControl+Shift+S' },
   };
-  const compatibilityHash = crypto
-    .createHash('sha256')
-    .update(JSON.stringify(vm.runInNewContext(`(${objectMatch[1]})`, { MAIN_DEFAULT_CONFIG: mainDefaultConfig })))
-    .digest('hex');
-  assert.equal(
-    compatibilityHash,
-    '4e237a709400000bd55688aacfb45634c58f477532cb9801e9d8c1153cfe4df9',
-    'preload DEFAULT_CONFIG의 기존 값 또는 열거 순서가 변경되었습니다.',
-  );
 
   const runtimeImports = Array.from(
     preloadSource.matchAll(/^import(?!\s+type\b)[\s\S]*?from\s+['"]([^'"]+)['"];?$/gm),
@@ -1032,6 +1426,8 @@ function checkPreloadDefaultConfigCompatibility() {
     }, { filename: 'dist/preload.js' });
     const exposedApi = exposedGlobals.electronAPI;
     assert.ok(exposedApi);
+    assert.equal(exposedApi.DEFAULT_CONFIG, mainDefaultConfig);
+    assert.equal(exposedApi.DEFAULT_CONFIG.shortcuts.toggleTimer, 'CommandOrControl+Shift+S');
     assert.equal(typeof exposedApi.onPlaySound, 'function');
     assert.equal(typeof exposedApi.onSpecialMonsterAlert, 'function');
   }
@@ -1313,6 +1709,9 @@ checkHuntingPathArrowSizing();
 checkContentsChecklistOrdering();
 checkWindowRestoreAndSettingsNavigationContracts();
 checkDependencyOverrideContracts();
+checkSidebarMenuRegistryContracts();
+checkWindowFocusControllerContracts();
+checkEmbeddedWebWindowContracts();
 checkFocusedChatContracts();
 checkLifecycleAndIpcSafetyContracts();
 checkExtractedPureModules();

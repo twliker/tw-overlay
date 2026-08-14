@@ -59,6 +59,61 @@ interface SettingsListRendering {
   }): HTMLDivElement;
 }
 
+interface SettingsColorPicker {
+  getColor(): {
+    toHEXA(): {
+      toString(index: number): string;
+    };
+  };
+}
+
+interface SettingsFormCollection {
+  collectChatOverlayDisplaySettings(): Record<string, unknown>;
+  collectChatAlertSettings(lootKeywords: string[], shoutKeywords: string[]): Record<string, unknown>;
+}
+
+interface SettingsShortcuts {
+  getShortcuts(): Record<string, string>;
+  mergeShortcuts(shortcuts: Record<string, string> | null | undefined): void;
+  renderInputs(): void;
+  handleKeyDown(event: KeyboardEvent): boolean;
+  stopRecording(): void;
+}
+
+interface SettingsMenuManagement {
+  initialize(config?: { hiddenMenuIds?: string[]; visibleMenuIds?: string[] } | null): Promise<void>;
+  render(
+    menus: Array<Record<string, unknown>>,
+    config?: { hiddenMenuIds?: string[]; visibleMenuIds?: string[] } | null,
+  ): void;
+  applyConfig(config: { hiddenMenuIds?: string[]; visibleMenuIds?: string[] } | null | undefined): void;
+  collectHiddenMenuIds(): string[];
+}
+
+interface SettingsAudioControls {
+  initializeAlertSoundSelects(): Promise<void>;
+  refreshAlertSoundSelects(): Promise<void>;
+  applyAlertSoundConfig(config: {
+    waveMonsterWarningSound?: string;
+    ethosAlertSound?: string;
+    abyssApostleStartSound?: string;
+    abyssApostleEndSound?: string;
+    lokagosAlertSound?: string;
+  }): void;
+  bindVolumeControl(type: string, initialValue: number): void;
+  toggleMute(type: string): void;
+}
+
+interface SettingsConfigBinding {
+  applyGeneralSettings(config: unknown, defaultConfig: unknown): void;
+  applyChatAndAlertSettings(config: unknown, defaultConfig: unknown): void;
+  applyOverlayDisplayOptions(
+    config: unknown,
+    defaultConfig: unknown,
+  ): void;
+  applyRadioSettings(config: unknown, defaultConfig: unknown): void;
+}
+
 interface ContentsAudioFeedback {
   getVolume(config: { volumeContentsChecker?: number } | null | undefined): number;
   play(
@@ -136,6 +191,16 @@ interface Window {
   gameOverlayAlerts: GameOverlayAlerts;
   settingsSoundPreview: SettingsSoundPreview;
   settingsListRendering: SettingsListRendering;
+  settingsFormCollection: SettingsFormCollection;
+  settingsShortcuts: SettingsShortcuts;
+  settingsMenuManagement: SettingsMenuManagement;
+  settingsAudioControls: SettingsAudioControls;
+  settingsConfigBinding: SettingsConfigBinding;
+  recordShortcut(key: string): void;
+  resetShortcut(key: string): void;
+  toggleMute(type: string): void;
+  chatPickers?: Record<string, SettingsColorPicker>;
+  nicknamePickers?: Record<string, SettingsColorPicker>;
   contentsAudioFeedback: ContentsAudioFeedback;
   contentsDomRendering: ContentsDomRendering;
   diaryLogUtils: DiaryLogUtils;

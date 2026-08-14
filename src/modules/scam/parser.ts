@@ -6,6 +6,9 @@ import * as wm from '../windowManager';
 import * as path from 'path';
 import type { MessengerMessage, ScamAnalysisResult } from '../../shared/types';
 
+const chatChannels = require('../../shared/chatChannels') as ChatChannelConstants;
+const CHAT_COLORS = chatChannels.COLORS;
+
 // ── 상수 ──
 export const MAX_MESSAGES_FOR_PROMPT = 80;
 export const SCAM_ALERT_SOUND = 'orb.mp3';
@@ -13,7 +16,7 @@ export const END_KEYWORDS = ['종료', '나가셨습니다', '대화를 마쳤�
 
 // ── HTML 파싱 ──
 const TS_RE = /color="white">\s*\[(\d+)(?:시|분)\s+(\d+)분\s+(\d+)(?:초|분)\]/;
-const MSG_RE = /color="(#c8ffc8|#ffffff)">([\s\S]*?)<\/font>/;
+const MSG_RE = new RegExp(`color="(${CHAT_COLORS.selfGeneral}|${CHAT_COLORS.general})">([\\s\\S]*?)<\\/font>`);
 const SYS_RE = /color="#c8c8ff">([\s\S]*?)<\/font>/;
 
 export function parseLine(line: string): MessengerMessage | null {
@@ -38,7 +41,7 @@ export function parseLine(line: string): MessengerMessage | null {
     const sender = raw.slice(0, colonIdx).trim();
     const content = raw.slice(colonIdx + 1).trim();
     if (!sender || !content) return null;
-    const isSelf = color === '#c8ffc8';
+    const isSelf = color === CHAT_COLORS.selfGeneral;
     return { timestamp, sender, content, isSystem: false, isSelf };
   }
 

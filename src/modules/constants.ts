@@ -8,6 +8,7 @@ import * as path from 'path';
 export { QuickSlotItem, WatchedPost, WindowPosition, GameRect, GameNotRunning, GameError, GameQueryResult, BossSetting, AppConfig, GalleryPost, GalleryActivity, UpdateStatusInfo, TradePost, TradeActivity, MAIN_CHAR_ID, DEFAULT_CHAR_NAME } from '../shared/types';
 import type { AppConfig } from '../shared/types';
 import { DEFAULT_HUD_POSITIONS, DEFAULT_WINDOW_POSITIONS } from '../shared/windowPositions';
+const chatChannels = require('../shared/chatChannels') as ChatChannelConstants;
 
 // 테일즈위버 실제 프로세스 명 (확장자 제외)
 export const GAME_PROCESS_NAME = 'InphaseNXD';
@@ -176,7 +177,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   chatOverlayHeight: 400,
   focusedChatWidth: 460,
   focusedChatHeight: 720,
-  chatOverlaySelectedChannels: ['general', 'whisper', 'team', 'club', 'shout', 'system'],
+  chatOverlaySelectedChannels: [...chatChannels.OVERLAY_CHANNELS],
   chatOverlaySubWidth: 450,
   chatOverlaySubHeight: 400,
   chatOverlayTab: 'Basic',
@@ -188,17 +189,17 @@ export const DEFAULT_CONFIG: AppConfig = {
   chatOverlayShowXpGain: false,
   chatOverlayShowElsoGain: false,
   chatOverlayHighlightScamNicknames: true,
-  chatOverlayColorGeneral: '#ffffff',
-  chatOverlayColorWhisper: '#64ff64',
-  chatOverlayColorTeam: '#f7b73c',
-  chatOverlayColorClub: '#94ddfa',
-  chatOverlayColorShout: '#c896c8',
+  chatOverlayColorGeneral: chatChannels.OVERLAY_COLORS.general,
+  chatOverlayColorWhisper: chatChannels.OVERLAY_COLORS.whisper,
+  chatOverlayColorTeam: chatChannels.OVERLAY_COLORS.team,
+  chatOverlayColorClub: chatChannels.OVERLAY_COLORS.club,
+  chatOverlayColorShout: chatChannels.OVERLAY_COLORS.shout,
   chatOverlayNicknameColorMode: 'same',
-  chatOverlayNicknameColorGeneral: '#94a3b8',
-  chatOverlayNicknameColorWhisper: '#94a3b8',
-  chatOverlayNicknameColorTeam: '#94a3b8',
-  chatOverlayNicknameColorClub: '#94a3b8',
-  chatOverlayNicknameColorShout: '#94a3b8',
+  chatOverlayNicknameColorGeneral: chatChannels.COLORS.nickname,
+  chatOverlayNicknameColorWhisper: chatChannels.COLORS.nickname,
+  chatOverlayNicknameColorTeam: chatChannels.COLORS.nickname,
+  chatOverlayNicknameColorClub: chatChannels.COLORS.nickname,
+  chatOverlayNicknameColorShout: chatChannels.COLORS.nickname,
   focusedChatSelfNickname: '',
   forgeQuestHudPos: { ...DEFAULT_HUD_POSITIONS.quest },
 };

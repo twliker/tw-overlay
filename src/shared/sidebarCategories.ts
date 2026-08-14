@@ -2,6 +2,7 @@ interface SidebarCategory {
   id: string;
   label: string;
   trayLabel?: string;
+  settingsLabel?: string;
   icon: string;
   color: string;
   trayOrder: number;
@@ -23,6 +24,7 @@ interface Window {
       id: 'homework',
       label: '숙제 체크 리스트',
       trayLabel: '숙제 체크',
+      settingsLabel: '숙제 관리',
       icon: 'check-square',
       color: 'violet-400',
       trayOrder: 5,

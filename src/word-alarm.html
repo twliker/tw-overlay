@@ -291,6 +291,7 @@
   <script src="assets/tailwind.min.js"></script>
   <script src="assets/lucide.min.js"></script>
   <script src="assets/ui-utils.js"></script>
+  <script src="shared/chatChannels.js"></script>
   <script>
     let openedAlarmId = null;
     let appConfig = null;
@@ -572,8 +573,8 @@
           const line = document.createElement('div');
           line.className = 'context-line';
           
-          // 색상 구분 (클럽대화는 #94ddfa, 일반대화는 #ffffff 계열)
-          const colorClass = ctx.color === '#94ddfa' ? 'text-cyan-400' : 'text-slate-200';
+          // 색상 구분 (클럽대화와 일반대화)
+          const colorClass = ctx.color === window.chatChannels.COLORS.club ? 'text-cyan-400' : 'text-slate-200';
           
           // 감지된 로그인지 확인 (보낸이와 메시지가 같으면 하이라이트)
           const isTriggerLine = alarmItem && ctx.sender === alarmItem.sender && ctx.message === alarmItem.message;

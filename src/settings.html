@@ -1969,8 +1969,15 @@
   <script src="assets/lucide.min.js"></script>
   <script src="assets/pickr.min.js"></script>
   <script src="assets/ui-utils.js"></script>
+  <script src="shared/sidebarCategories.js"></script>
+  <script src="shared/chatChannels.js"></script>
   <script src="renderer/settings/sound-preview.js"></script>
   <script src="renderer/settings/list-rendering.js"></script>
+  <script src="renderer/settings/form-collection.js"></script>
+  <script src="renderer/settings/shortcuts.js"></script>
+  <script src="renderer/settings/menu-management.js"></script>
+  <script src="renderer/settings/audio-controls.js"></script>
+  <script src="renderer/settings/config-binding.js"></script>
   <script>
 window.bindElectronListenerCleanup();
 </script>
@@ -1988,21 +1995,7 @@ window.bindElectronListenerCleanup();
     let activeEditIndex = -1;
     let ALL_ICONS = [];
     let dragSrcIndex = -1;
-    let soundFiles = [];
-    const ALERT_SOUND_SELECT_IDS = [
-      'wave-warning-sound',
-      'ethos-alert-sound',
-      'abyss-apostle-start-sound',
-      'abyss-apostle-end-sound',
-      'lokagos-alert-sound'
-    ];
-    let loadedMenus = []; // 동적으로 로드된 메뉴 데이터
     let lastConfig = null; // 마지막으로 수신된 설정 데이터
-
-    function buildAlertSoundOptionsHtml() {
-      return '<option value="none">사용 안 함 (소리 없음)</option>'
-        + soundFiles.map(sound => `<option value="${sound.file}">${sound.name}</option>`).join('');
-    }
 
     function openWelcomeGuide() {
       if (window.electronAPI && window.electronAPI.welcomeGuideOpen) {
@@ -2189,98 +2182,6 @@ window.bindElectronListenerCleanup();
       renderShoutKeywordList();
     }
 
-
-
-    // --- 사운드 관리 기능 ---
-    let prevVolumes = {
-      'contents-checker': 50,
-      'calculators': 50
-    };
-
-    function toggleMute(type) {
-      const slider = document.getElementById(`volume-${type}`);
-      const valSpan = document.getElementById(`volume-${type}-val`);
-      if (!slider || !valSpan) return;
-
-      const current = parseInt(slider.value);
-      if (current > 0) {
-        prevVolumes[type] = current;
-        slider.value = 0;
-      } else {
-        slider.value = prevVolumes[type] || 50;
-      }
-      valSpan.innerText = slider.value + '%';
-      updateMuteButtonState(type, slider.value);
-    }
-
-    function updateMuteButtonState(type, value) {
-      const btn = document.getElementById(`mute-${type}`);
-      if (!btn) return;
-      const val = parseInt(value);
-      if (val === 0) {
-        btn.innerHTML = `<i data-lucide="volume-x" class="w-3.5 h-3.5"></i> 음소거 해제`;
-        btn.classList.add('text-red-400', 'border-red-500/30');
-        btn.classList.remove('text-slate-400', 'border-white/10');
-      } else {
-        btn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 음소거`;
-        btn.classList.remove('text-red-400', 'border-red-500/30');
-        btn.classList.add('text-slate-400', 'border-white/10');
-      }
-      window.refreshIcons();
-    }
-
-    // --- 단축키 설정 관련 ---
-    let recordingShortcutKey = null;
-    let currentShortcuts = {
-      toggleClickThrough: 'CommandOrControl+Shift+T',
-      toggleContentsChecker: 'CommandOrControl+Shift+C',
-      toggleBuffHud: 'CommandOrControl+Shift+B',
-      toggleDock: 'CommandOrControl+Shift+D',
-      toggleChatOverlaySync: 'CommandOrControl+Shift+H',
-      resetXpSession: 'CommandOrControl+Shift+X',
-      toggleXpSession: 'CommandOrControl+Shift+Z',
-      clearAllBuffs: 'CommandOrControl+Shift+E',
-      toggleTimer: 'CommandOrControl+Shift+S'
-    };
-
-    function recordShortcut(key) {
-      const input = document.getElementById(`shortcut-${key}`);
-      if (!input) return;
-
-      if (recordingShortcutKey === key) {
-        stopRecording();
-        return;
-      }
-
-      stopRecording(); // 기존 녹화 중단
-      recordingShortcutKey = key;
-
-      // 단축키 녹화 시작 시 모든 전역 단축키 해제
-      if (window.electronAPI && window.electronAPI.shortcutsUnregister) {
-        window.electronAPI.shortcutsUnregister();
-      }
-
-      input.value = '키를 입력하세요...';
-      input.classList.add('animate-pulse', '!border-purple-500', 'ring-2', 'ring-purple-500/20');
-    }
-
-    function stopRecording() {
-      if (!recordingShortcutKey) return;
-      const key = recordingShortcutKey;
-      recordingShortcutKey = null;
-
-      // 단축키 녹화 종료 시 모든 전역 단축키 재등록
-      if (window.electronAPI && window.electronAPI.shortcutsRegister) {
-        window.electronAPI.shortcutsRegister();
-      }
-
-      const input = document.getElementById(`shortcut-${key}`);
-      if (input) {
-        input.value = currentShortcuts[key] || '';
-        input.classList.remove('animate-pulse', '!border-purple-500', 'ring-2', 'ring-purple-500/20');
-      }
-    }
-
     async function handleBackup() {
       const result = await window.electronAPI.backupExport();
       if (result) {
@@ -2291,95 +2192,6 @@ window.bindElectronListenerCleanup();
     async function handleRestore() {
       if (confirm('데이터를 불러오시겠습니까? 현재 기록이 모두 교체되며 앱이 재시작됩니다.')) {
         await window.electronAPI.backupImport();
-      }
-    }
-
-    function resetShortcut(key) {
-      const defaults = {
-        toggleClickThrough: 'CommandOrControl+Shift+T',
-        toggleContentsChecker: 'CommandOrControl+Shift+C',
-        toggleBuffHud: 'CommandOrControl+Shift+B',
-        toggleDock: 'CommandOrControl+Shift+D',
-        toggleChatOverlaySync: 'CommandOrControl+Shift+H',
-        resetXpSession: 'CommandOrControl+Shift+X',
-        toggleXpSession: 'CommandOrControl+Shift+Z',
-        clearAllBuffs: 'CommandOrControl+Shift+E',
-        toggleTimer: 'CommandOrControl+Shift+S'
-      };
-      currentShortcuts[key] = defaults[key];
-      const input = document.getElementById(`shortcut-${key}`);
-      if (input) input.value = defaults[key];
-      if (key === 'toggleDock') {
-        updateDockShortcutGuide();
-      }
-    }
-
-    function handleShortcutKeyDown(e) {
-      if (!recordingShortcutKey) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      const keys = [];
-      // 중복 방지를 위해 하나만 추가
-      if (e.ctrlKey || e.metaKey) keys.push('CommandOrControl');
-      if (e.altKey) keys.push('Alt');
-      if (e.shiftKey) keys.push('Shift');
-
-      // 일반 키 판별
-      const keyCode = e.code;
-      let keyChar = e.key.toUpperCase();
-
-      // 보조키만 누른 경우는 기록하지 않음
-      if (['CONTROL', 'ALT', 'SHIFT', 'META'].includes(keyChar)) return;
-
-      // 특수 키 이름 매핑 (Electron globalShortcut 규격)
-      if (keyCode.startsWith('Numpad')) {
-        if (keyCode.length === 7 && keyCode[6] >= '0' && keyCode[6] <= '9') {
-          keyChar = 'num' + keyCode[6];
-        } else if (keyCode === 'NumpadDecimal') {
-          keyChar = 'numdec';
-        } else if (keyCode === 'NumpadAdd') {
-          keyChar = 'numadd';
-        } else if (keyCode === 'NumpadSubtract') {
-          keyChar = 'numsub';
-        } else if (keyCode === 'NumpadMultiply') {
-          keyChar = 'nummult';
-        } else if (keyCode === 'NumpadDivide') {
-          keyChar = 'numdiv';
-        } else {
-          keyChar = keyCode;
-        }
-      }
-      else if (keyCode.startsWith('Key')) keyChar = keyCode.replace('Key', '');
-      else if (keyCode.startsWith('Digit')) keyChar = keyCode.replace('Digit', '');
-      else if (keyCode === 'Space') keyChar = 'Space';
-      else if (keyCode === 'ArrowUp') keyChar = 'Up';
-      else if (keyCode === 'ArrowDown') keyChar = 'Down';
-      else if (keyCode === 'ArrowLeft') keyChar = 'Left';
-      else if (keyCode === 'ArrowRight') keyChar = 'Right';
-      else if (keyCode === 'Escape') keyChar = 'Esc';
-      else if (keyCode === 'Enter') keyChar = 'Return';
-      else if (keyCode.startsWith('F') && keyCode.length <= 3) keyChar = keyCode; // F1 ~ F12
-
-      keys.push(keyChar);
-      const shortcutStr = keys.join('+');
-
-      currentShortcuts[recordingShortcutKey] = shortcutStr;
-      const input = document.getElementById(`shortcut-${recordingShortcutKey}`);
-      if (input) input.value = shortcutStr;
-
-      stopRecording();
-      if (recordingShortcutKey === 'toggleDock') {
-        updateDockShortcutGuide();
-      }
-    }
-
-    function updateDockShortcutGuide() {
-      const toggleDockShortcut = currentShortcuts.toggleDock || 'CommandOrControl+Shift+D';
-      const guideEl = document.getElementById('dock-shortcut-guide');
-      if (guideEl) {
-        guideEl.innerText = toggleDockShortcut.replace('CommandOrControl', 'Ctrl');
       }
     }
 
@@ -2416,37 +2228,13 @@ window.bindElectronListenerCleanup();
     }
 
     async function initSettings() {
-      soundFiles = await window.loadSoundList();
-
-      // 각 기믹/웨이브 알림 사운드 셀렉트 옵션 채우기
-      if (soundFiles) {
-        const soundOptionsHtml = buildAlertSoundOptionsHtml();
-
-        ALERT_SOUND_SELECT_IDS.forEach(id => {
-          const sel = document.getElementById(id);
-          if (sel) {
-            sel.innerHTML = soundOptionsHtml;
-            // 만약 이미 lastConfig가 로드되어 있다면, 해당 값을 셀렉트 박스에 다시 바인딩해 줌 (레이스 컨디션 해결)
-            if (lastConfig) {
-              if (id === 'wave-warning-sound') {
-                sel.value = lastConfig.waveMonsterWarningSound || 'orb.mp3';
-              } else if (id === 'ethos-alert-sound') {
-                sel.value = lastConfig.ethosAlertSound || '에코스_기믹_알림.mp3';
-              } else if (id === 'abyss-apostle-start-sound') {
-                sel.value = lastConfig.abyssApostleStartSound || '제2사도_반사_패턴_시작.mp3';
-              } else if (id === 'abyss-apostle-end-sound') {
-                sel.value = lastConfig.abyssApostleEndSound || '제2사도_반사_패턴_종료.mp3';
-              } else if (id === 'lokagos-alert-sound') {
-                sel.value = lastConfig.lokagosAlertSound || '로카고스_기믹_알림.mp3';
-              }
-            }
-          }
-        });
-      }
+      await window.settingsAudioControls.initializeAlertSoundSelects();
+      if (lastConfig) window.settingsAudioControls.applyAlertSoundConfig(lastConfig);
 
       window.bindEscapeClose();
       initIconList();
-      await initDynamicMenuManagement();
+      await window.settingsMenuManagement.initialize();
+      if (lastConfig) window.settingsMenuManagement.applyConfig(lastConfig);
       await checkOptimizeStatus();
       await initContentsItems();
       renderCustomSounds();
@@ -2503,7 +2291,7 @@ window.bindElectronListenerCleanup();
         customSounds.push(soundInfo);
         
         await window.electronAPI.applySettings({ customSounds });
-        await refreshAllSoundSelects();
+        await window.settingsAudioControls.refreshAlertSoundSelects();
       } catch (err) {
         console.error('Failed to add custom sound:', err);
       }
@@ -2516,7 +2304,7 @@ window.bindElectronListenerCleanup();
       if (target) {
         target.name = newName.trim();
         await window.electronAPI.applySettings({ customSounds });
-        await refreshAllSoundSelects();
+        await window.settingsAudioControls.refreshAlertSoundSelects();
       }
     }
 
@@ -2531,79 +2319,11 @@ window.bindElectronListenerCleanup();
           let customSounds = [...((lastConfig && lastConfig.customSounds) || [])];
           customSounds = customSounds.filter(s => s.file !== file);
           await window.electronAPI.applySettings({ customSounds });
-          await refreshAllSoundSelects();
+          await window.settingsAudioControls.refreshAlertSoundSelects();
         }
       } catch (err) {
         console.error('Failed to delete custom sound:', err);
       }
-    }
-
-    async function refreshAllSoundSelects() {
-      soundFiles = await window.loadSoundList();
-      if (soundFiles) {
-        const soundOptionsHtml = buildAlertSoundOptionsHtml();
-
-        ALERT_SOUND_SELECT_IDS.forEach(id => {
-          const sel = document.getElementById(id);
-          if (sel) {
-            const prevVal = sel.value;
-            sel.innerHTML = soundOptionsHtml;
-            sel.value = prevVal;
-          }
-        });
-      }
-    }
-
-    async function initDynamicMenuManagement() {
-      try {
-        const response = await fetch('assets/data/sidebar_menus.json');
-        loadedMenus = await response.json();
-        const grid = document.getElementById('menu-management-grid');
-        grid.innerHTML = '';
-
-        const MENU_CATEGORIES = [
-          { id: 'monitoring', label: '실시간 모니터링', icon: 'activity', color: 'purple-400' },
-          { id: 'alarms', label: '알림 설정', icon: 'bell-ring', color: 'pink-400' },
-          { id: 'calculators', label: '전문 계산기', icon: 'calculator', color: 'indigo-400' },
-          { id: 'information', label: '정보 & 도감', icon: 'book-open', color: 'blue-400' },
-          { id: 'utilities', label: '편의 유틸리티', icon: 'pocket', color: 'yellow-400' },
-          { id: 'homework', label: '숙제 관리', icon: 'check-square', color: 'violet-400' },
-          { id: 'records', label: '플레이 기록', icon: 'calendar-check', color: 'emerald-400' }
-        ];
-
-        MENU_CATEGORIES.forEach(cat => {
-          const catMenus = loadedMenus.filter(m => m.category === cat.id && !m.isSystem && !m.isComment && m.id);
-          if (catMenus.length === 0) return;
-
-          const section = document.createElement('div');
-          section.className = 'space-y-2';
-
-          // 카테고리 헤더
-          const header = document.createElement('div');
-          header.className = 'flex items-center gap-2 pb-1 border-b border-white/5';
-          header.innerHTML = `<i data-lucide="${cat.icon}" class="w-3.5 h-3.5 text-${cat.color}"></i><span class="text-xs font-black text-${cat.color} uppercase tracking-widest">${cat.label}</span>`;
-          section.appendChild(header);
-
-          // 카테고리 내 메뉴 그리드
-          const menuGrid = document.createElement('div');
-          menuGrid.className = 'grid grid-cols-2 gap-2 pl-1';
-          catMenus.forEach(menu => {
-            const label = document.createElement('label');
-            label.className = 'flex items-center gap-3 cursor-pointer group';
-            const menuIcon = menu.image
-              ? `<img src="${menu.image}" class="w-3.5 h-3.5 object-contain" alt="">`
-              : `<i data-lucide="${menu.icon}" class="w-3.5 h-3.5 text-${menu.color}"></i>`;
-            label.innerHTML = `<input type="checkbox" value="${menu.id}" class="menu-visible-check w-4 h-4 accent-purple-600">${menuIcon}<span class="text-xs font-bold text-slate-400 group-hover:text-white">${menu.label}</span>`;
-            menuGrid.appendChild(label);
-          });
-          section.appendChild(menuGrid);
-          grid.appendChild(section);
-        });
-
-        window.refreshIcons();
-        // UI 생성 완료 후 보관된 설정이 있다면 즉시 적용
-        if (lastConfig) applyMenuCheckboxes(lastConfig);
-      } catch (e) { console.error('Failed to load menu management:', e); }
     }
 
     // --- 최적화 (Fast Ping) 로직 ---
@@ -2774,71 +2494,18 @@ window.bindElectronListenerCleanup();
       }
     }
 
-    function applyMenuCheckboxes(config) {
-      if (!config || loadedMenus.length === 0) return;
-      let hiddenMenuIds = config.hiddenMenuIds;
-      // 구버전(visibleMenuIds 방식) 마이그레이션 처리
-      if (!hiddenMenuIds && config.visibleMenuIds) {
-        const oldKnownMenuIds = ['gallery-btn', 'abbreviation-btn', 'buffs-btn', 'boss-btn', 'custom-alert-btn', 'eta-ranking-btn', 'trade-btn', 'contents-checker-btn', 'home-btn', 'overlay-toggle-btn', 'click-through-btn'];
-        hiddenMenuIds = oldKnownMenuIds.filter(id => !config.visibleMenuIds.includes(id));
-      } else if (!hiddenMenuIds) {
-        hiddenMenuIds = [];
-      }
-      document.querySelectorAll('.menu-visible-check').forEach(check => {
-        check.checked = !hiddenMenuIds.includes(check.value);
-      });
-    }
-
     window.electronAPI.onConfigData((config) => {
       lastConfig = config;
-      document.getElementById('home-url-input').value = config.homeUrl || '';
-      document.getElementById('width-input').value = config.width || 800;
-      document.getElementById('height-input').value = config.height || 600;
-      document.getElementById('auto-launch-input').checked = !!config.autoLaunch;
-      document.getElementById('auto-update-input').checked = config.autoUpdateEnabled !== false;
-      document.getElementById('follow-game-window-input').checked = config.followGameWindow !== false;
-      document.getElementById('auto-open-contents-checker-input').checked = !!config.autoOpenContentsChecker;
-
-      document.getElementById('game-exit-reminder-input').checked = !!config.gameExitReminderEnabled;
-      document.getElementById('game-exit-reminder-message').value = config.gameExitReminderMessage || '';
-      document.getElementById('diary-keep-days-input').value = config.diaryKeepDays !== undefined ? config.diaryKeepDays : 180;
+      window.settingsConfigBinding.applyGeneralSettings(config, window.electronAPI.DEFAULT_CONFIG);
 
       // 체크박스 상태 적용 시도
-      applyMenuCheckboxes(config);
+      window.settingsMenuManagement.applyConfig(config);
 
       const volContents = config.volumeContentsChecker !== undefined ? config.volumeContentsChecker : 50;
-      const volContentsEl = document.getElementById('volume-contents-checker');
-      const volContentsVal = document.getElementById('volume-contents-checker-val');
-      if (volContentsEl && volContentsVal) {
-        volContentsEl.value = volContents;
-        volContentsVal.innerText = volContents + '%';
-        if (volContents > 0) prevVolumes['contents-checker'] = volContents;
-
-        volContentsEl.oninput = (e) => {
-          const val = e.target.value;
-          volContentsVal.innerText = val + '%';
-          updateMuteButtonState('contents-checker', val);
-          if (parseInt(val) > 0) prevVolumes['contents-checker'] = parseInt(val);
-        };
-        updateMuteButtonState('contents-checker', volContents);
-      }
+      window.settingsAudioControls.bindVolumeControl('contents-checker', volContents);
 
       const volCalc = config.volumeCalculators !== undefined ? config.volumeCalculators : 50;
-      const volCalcEl = document.getElementById('volume-calculators');
-      const volCalcVal = document.getElementById('volume-calculators-val');
-      if (volCalcEl && volCalcVal) {
-        volCalcEl.value = volCalc;
-        volCalcVal.innerText = volCalc + '%';
-        if (volCalc > 0) prevVolumes['calculators'] = volCalc;
-
-        volCalcEl.oninput = (e) => {
-          const val = e.target.value;
-          volCalcVal.innerText = val + '%';
-          updateMuteButtonState('calculators', val);
-          if (parseInt(val) > 0) prevVolumes['calculators'] = parseInt(val);
-        };
-        updateMuteButtonState('calculators', volCalc);
-      }
+      window.settingsAudioControls.bindVolumeControl('calculators', volCalc);
 
       // 필드보스 설정은 boss-settings.html로 이전됨
 
@@ -2849,148 +2516,10 @@ window.bindElectronListenerCleanup();
       lootKeywordsList = JSON.parse(JSON.stringify(config.lootKeywords || []));
       shoutKeywordsList = JSON.parse(JSON.stringify(config.shoutKeywords || []));
 
-
-      // 채팅 로그 설정 로드
-      document.getElementById('chat-log-path-input').value = config.chatLogPath || '';
-      document.getElementById('chat-log-auto-delete-input').value = config.chatLogAutoDeleteDays ?? 0;
-       if (document.getElementById('ethos-alert-enabled')) {
-        document.getElementById('ethos-alert-enabled').checked = !!config.ethosAlertEnabled;
-      }
-      if (document.getElementById('ethos-alert-sound')) {
-        document.getElementById('ethos-alert-sound').value = config.ethosAlertSound || '에코스_기믹_알림.mp3';
-      }
-      const ethosVolumeEl = document.getElementById('ethos-alert-volume');
-      const ethosVolumeVal = document.getElementById('ethos-alert-volume-val');
-      if (ethosVolumeEl && ethosVolumeVal) {
-        const vol = config.ethosAlertVolume !== undefined ? config.ethosAlertVolume : 40;
-        ethosVolumeEl.value = vol;
-        ethosVolumeVal.innerText = vol + '%';
-        ethosVolumeEl.oninput = (e) => {
-          ethosVolumeVal.innerText = e.target.value + '%';
-        };
-      }
-
-      if (document.getElementById('abyss-apostle-alert-enabled')) {
-        document.getElementById('abyss-apostle-alert-enabled').checked = !!config.abyssApostleAlertEnabled;
-      }
-      if (document.getElementById('abyss-apostle-start-sound')) {
-        document.getElementById('abyss-apostle-start-sound').value = config.abyssApostleStartSound || '제2사도_반사_패턴_시작.mp3';
-      }
-      if (document.getElementById('abyss-apostle-end-sound')) {
-        document.getElementById('abyss-apostle-end-sound').value = config.abyssApostleEndSound || '제2사도_반사_패턴_종료.mp3';
-      }
-      const abyssVolumeEl = document.getElementById('abyss-apostle-volume');
-      const abyssVolumeVal = document.getElementById('abyss-apostle-volume-val');
-      if (abyssVolumeEl && abyssVolumeVal) {
-        const vol = config.abyssApostleVolume !== undefined ? config.abyssApostleVolume : 40;
-        abyssVolumeEl.value = vol;
-        abyssVolumeVal.innerText = vol + '%';
-        abyssVolumeEl.oninput = (e) => {
-          abyssVolumeVal.innerText = e.target.value + '%';
-        };
-      }
-
-      if (document.getElementById('lokagos-alert-enabled')) {
-        document.getElementById('lokagos-alert-enabled').checked = !!config.lokagosAlertEnabled;
-      }
-      if (document.getElementById('lokagos-alert-sound')) {
-        document.getElementById('lokagos-alert-sound').value = config.lokagosAlertSound || '로카고스_기믹_알림.mp3';
-      }
-      const lokagosVolumeEl = document.getElementById('lokagos-alert-volume');
-      const lokagosVolumeVal = document.getElementById('lokagos-alert-volume-val');
-      if (lokagosVolumeEl && lokagosVolumeVal) {
-        const vol = config.lokagosAlertVolume !== undefined ? config.lokagosAlertVolume : 40;
-        lokagosVolumeEl.value = vol;
-        lokagosVolumeVal.innerText = vol + '%';
-        lokagosVolumeEl.oninput = (e) => {
-          lokagosVolumeVal.innerText = e.target.value + '%';
-        };
-      }
-
-      if (document.getElementById('wave-warning-enabled')) {
-        document.getElementById('wave-warning-enabled').checked = !!config.waveMonsterWarningEnabled;
-      }
-      if (document.getElementById('wave-warning-sound')) {
-        document.getElementById('wave-warning-sound').value = config.waveMonsterWarningSound || 'orb.mp3';
-      }
-      const waveVolumeEl = document.getElementById('wave-warning-volume');
-      const waveVolumeVal = document.getElementById('wave-warning-volume-val');
-      if (waveVolumeEl && waveVolumeVal) {
-        const vol = config.waveMonsterWarningVolume !== undefined ? config.waveMonsterWarningVolume : 70;
-        waveVolumeEl.value = vol;
-        waveVolumeVal.innerText = vol + '%';
-        waveVolumeEl.oninput = (e) => {
-          waveVolumeVal.innerText = e.target.value + '%';
-        };
-      }
-
-      // 채팅 오버레이 설정 로드 및 바인딩
-      if (document.getElementById('chat-overlay-user-server-input')) {
-        document.getElementById('chat-overlay-user-server-input').value = config.userServer ?? window.electronAPI.DEFAULT_CONFIG.userServer;
-      }
-
-      const overlayFontSizeEl = document.getElementById('chat-overlay-fontsize-input');
-      const overlayFontSizeVal = document.getElementById('chat-overlay-fontsize-val');
-      if (overlayFontSizeEl && overlayFontSizeVal) {
-        const fs = config.chatOverlayFontSize ?? 14;
-        overlayFontSizeEl.value = fs;
-        overlayFontSizeVal.innerText = fs + 'px';
-        overlayFontSizeEl.oninput = (e) => {
-          overlayFontSizeVal.innerText = e.target.value + 'px';
-        };
-      }
-
-      const overlayOpacityEl = document.getElementById('chat-overlay-opacity-input');
-      const overlayOpacityVal = document.getElementById('chat-overlay-opacity-val');
-      if (overlayOpacityEl && overlayOpacityVal) {
-        const op = config.chatOverlayOpacity ?? 0.8;
-        overlayOpacityEl.value = op;
-        overlayOpacityVal.innerText = Math.round(op * 100) + '%';
-        overlayOpacityEl.oninput = (e) => {
-          overlayOpacityVal.innerText = Math.round(parseFloat(e.target.value) * 100) + '%';
-        };
-      }
-
-      const overlaySubOpacityEl = document.getElementById('chat-overlay-sub-opacity-input');
-      const overlaySubOpacityVal = document.getElementById('chat-overlay-sub-opacity-val');
-      if (overlaySubOpacityEl && overlaySubOpacityVal) {
-        const op = config.chatOverlaySubOpacity ?? 0.8;
-        overlaySubOpacityEl.value = op;
-        overlaySubOpacityVal.innerText = Math.round(op * 100) + '%';
-        overlaySubOpacityEl.oninput = (e) => {
-          overlaySubOpacityVal.innerText = Math.round(parseFloat(e.target.value) * 100) + '%';
-        };
-      }
-
-      const overlaySub2OpacityEl = document.getElementById('chat-overlay-sub2-opacity-input');
-      const overlaySub2OpacityVal = document.getElementById('chat-overlay-sub2-opacity-val');
-      if (overlaySub2OpacityEl && overlaySub2OpacityVal) {
-        const op = config.chatOverlaySub2Opacity ?? 0.8;
-        overlaySub2OpacityEl.value = op;
-        overlaySub2OpacityVal.innerText = Math.round(op * 100) + '%';
-        overlaySub2OpacityEl.oninput = (e) => {
-          overlaySub2OpacityVal.innerText = Math.round(parseFloat(e.target.value) * 100) + '%';
-        };
-      }
-
-      if (document.getElementById('chat-overlay-width-input')) {
-        document.getElementById('chat-overlay-width-input').value = config.chatOverlayWidth ?? 450;
-      }
-      if (document.getElementById('chat-overlay-height-input')) {
-        document.getElementById('chat-overlay-height-input').value = config.chatOverlayHeight ?? 400;
-      }
-      if (document.getElementById('chat-overlay-sub-width-input')) {
-        document.getElementById('chat-overlay-sub-width-input').value = config.chatOverlaySubWidth ?? 450;
-      }
-      if (document.getElementById('chat-overlay-sub-height-input')) {
-        document.getElementById('chat-overlay-sub-height-input').value = config.chatOverlaySubHeight ?? 400;
-      }
-      if (document.getElementById('chat-overlay-sub2-width-input')) {
-        document.getElementById('chat-overlay-sub2-width-input').value = config.chatOverlaySub2Width ?? 450;
-      }
-      if (document.getElementById('chat-overlay-sub2-height-input')) {
-        document.getElementById('chat-overlay-sub2-height-input').value = config.chatOverlaySub2Height ?? 400;
-      }
+      window.settingsConfigBinding.applyChatAndAlertSettings(
+        config,
+        window.electronAPI.DEFAULT_CONFIG,
+      );
 
       // Pickr 초기화 및 관리
       if (typeof window.chatPickers === 'undefined') {
@@ -2999,16 +2528,10 @@ window.bindElectronListenerCleanup();
       if (typeof window.nicknamePickers === 'undefined') {
         window.nicknamePickers = {};
       }
-      const channelColors = {
-        general: '#ffffff',
-        whisper: '#64ff64',
-        team: '#f7b73c',
-        club: '#94ddfa',
-        shout: '#c896c8'
-      };
+      const channelColors = window.chatChannels.OVERLAY_COLORS;
 
       function initChatAndNicknameColorPickers(cfg) {
-        ['general', 'whisper', 'team', 'club', 'shout'].forEach(ch => {
+        Object.keys(window.chatChannels.OVERLAY_COLORS).forEach(ch => {
           // 1) 채팅 채널 색상
           const chatKey = 'chatOverlayColor' + ch.charAt(0).toUpperCase() + ch.slice(1);
           const chatInitialColor = cfg[chatKey] || channelColors[ch];
@@ -3026,7 +2549,7 @@ window.bindElectronListenerCleanup();
               el: pickerTarget,
               theme: 'nano',
               default: chatInitialColor,
-              swatches: ['#ffffff', '#64ff64', '#f7b73c', '#94ddfa', '#c896c8', '#a8a8a8', '#f43f5e', '#3b82f6'],
+              swatches: [...window.chatChannels.COLOR_SWATCHES],
               components: {
                 preview: true,
                 opacity: false,
@@ -3041,7 +2564,7 @@ window.bindElectronListenerCleanup();
 
           // 2) 닉네임 색상
           const nickKey = 'chatOverlayNicknameColor' + ch.charAt(0).toUpperCase() + ch.slice(1);
-          const nickInitialColor = cfg[nickKey] || '#94a3b8';
+          const nickInitialColor = cfg[nickKey] || window.chatChannels.COLORS.nickname;
           const nickEl = document.getElementById(`nickname-picker-${ch}`);
           if (nickEl) {
             nickEl.innerHTML = '';
@@ -3056,7 +2579,7 @@ window.bindElectronListenerCleanup();
               el: pickerTarget,
               theme: 'nano',
               default: nickInitialColor,
-              swatches: ['#ffffff', '#64ff64', '#f7b73c', '#94ddfa', '#c896c8', '#a8a8a8', '#f43f5e', '#3b82f6'],
+              swatches: [...window.chatChannels.COLOR_SWATCHES],
               components: {
                 preview: true,
                 opacity: false,
@@ -3073,65 +2596,17 @@ window.bindElectronListenerCleanup();
 
       initChatAndNicknameColorPickers(config);
 
-      // 채널 설정 바인딩
-      const selectedChannels = config.chatOverlaySelectedChannels || ['general', 'whisper', 'team', 'club', 'shout', 'system'];
-      ['general', 'whisper', 'team', 'club', 'shout', 'system'].forEach(ch => {
-        const cb = document.getElementById(`chat-overlay-channel-${ch}`);
-        if (cb) {
-          cb.checked = selectedChannels.includes(ch);
-        }
-      });
-
-      if (document.getElementById('chat-overlay-show-npc-chat')) {
-        document.getElementById('chat-overlay-show-npc-chat').checked = config.chatOverlayShowNpcChat !== false;
-      }
-      if (document.getElementById('chat-overlay-show-xp-gain')) {
-        document.getElementById('chat-overlay-show-xp-gain').checked = config.chatOverlayShowXpGain !== false;
-      }
-      if (document.getElementById('chat-overlay-show-elso-gain')) {
-        document.getElementById('chat-overlay-show-elso-gain').checked = config.chatOverlayShowElsoGain !== false;
-      }
-      if (document.getElementById('chat-overlay-highlight-scam-nicknames')) {
-        document.getElementById('chat-overlay-highlight-scam-nicknames').checked = config.chatOverlayHighlightScamNicknames !== false;
-      }
-
-      if (document.getElementById('chat-overlay-nickname-color-mode-input')) {
-        document.getElementById('chat-overlay-nickname-color-mode-input').value = config.chatOverlayNicknameColorMode || 'same';
-        toggleNicknameColorPickers();
-      }
-
-      const forgeHudPos = config.forgeQuestHudPos || window.electronAPI.DEFAULT_CONFIG.forgeQuestHudPos;
-      if (document.getElementById('forge-hud-pos-left')) {
-        document.getElementById('forge-hud-pos-left').value = forgeHudPos.left;
-      }
-      if (document.getElementById('forge-hud-pos-bottom')) {
-        document.getElementById('forge-hud-pos-bottom').value = forgeHudPos.bottom;
-      }
+      window.settingsConfigBinding.applyOverlayDisplayOptions(
+        config,
+        window.electronAPI.DEFAULT_CONFIG,
+      );
+      toggleNicknameColorPickers();
 
       // 단축키 설정 로드
-      if (config.shortcuts) {
-        currentShortcuts = { ...currentShortcuts, ...config.shortcuts };
-      }
-      Object.keys(currentShortcuts).forEach(key => {
-        const input = document.getElementById(`shortcut-${key}`);
-        if (input) input.value = currentShortcuts[key];
-      });
-      updateDockShortcutGuide();
+      window.settingsShortcuts.mergeShortcuts(config.shortcuts);
+      window.settingsShortcuts.renderInputs();
 
-      const tradeServer = config.tradeServer || 'RyXp';
-      document.querySelectorAll('input[name="trade-server"]').forEach(radio => {
-        if (radio.value === tradeServer) radio.checked = true;
-      });
-
-      const sidebarPos = config.sidebarPosition || 'right';
-      document.querySelectorAll('input[name="sidebar-position"]').forEach(radio => {
-        if (radio.value === sidebarPos) radio.checked = true;
-      });
-
-      const showSidebarToastOnOverlayInput = document.getElementById('show-sidebar-toast-on-overlay-input');
-      if (showSidebarToastOnOverlayInput) {
-        showSidebarToastOnOverlayInput.checked = !!config.showSidebarToastOnOverlay;
-      }
+      window.settingsConfigBinding.applyRadioSettings(config, window.electronAPI.DEFAULT_CONFIG);
 
       renderEditList();
       renderKeywordList();
@@ -3628,61 +3103,6 @@ window.bindElectronListenerCleanup();
       content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' });
     }
 
-    function collectChatOverlayDisplaySettings() {
-      return {
-        chatOverlayFontSize: document.getElementById('chat-overlay-fontsize-input') ? parseInt(document.getElementById('chat-overlay-fontsize-input').value) : 14,
-        chatOverlayOpacity: document.getElementById('chat-overlay-opacity-input') ? parseFloat(document.getElementById('chat-overlay-opacity-input').value) : 0.8,
-        chatOverlaySubOpacity: document.getElementById('chat-overlay-sub-opacity-input') ? parseFloat(document.getElementById('chat-overlay-sub-opacity-input').value) : 0.8,
-        chatOverlaySub2Opacity: document.getElementById('chat-overlay-sub2-opacity-input') ? parseFloat(document.getElementById('chat-overlay-sub2-opacity-input').value) : 0.8,
-        chatOverlayWidth: document.getElementById('chat-overlay-width-input') ? parseInt(document.getElementById('chat-overlay-width-input').value) : 450,
-        chatOverlayHeight: document.getElementById('chat-overlay-height-input') ? parseInt(document.getElementById('chat-overlay-height-input').value) : 400,
-        chatOverlaySubWidth: document.getElementById('chat-overlay-sub-width-input') ? parseInt(document.getElementById('chat-overlay-sub-width-input').value) : 450,
-        chatOverlaySubHeight: document.getElementById('chat-overlay-sub-height-input') ? parseInt(document.getElementById('chat-overlay-sub-height-input').value) : 400,
-        chatOverlaySub2Width: document.getElementById('chat-overlay-sub2-width-input') ? parseInt(document.getElementById('chat-overlay-sub2-width-input').value) : 450,
-        chatOverlaySub2Height: document.getElementById('chat-overlay-sub2-height-input') ? parseInt(document.getElementById('chat-overlay-sub2-height-input').value) : 400,
-        chatOverlayColorGeneral: window.chatPickers && window.chatPickers['general'] ? window.chatPickers['general'].getColor().toHEXA().toString(0) : '#ffffff',
-        chatOverlayColorWhisper: window.chatPickers && window.chatPickers['whisper'] ? window.chatPickers['whisper'].getColor().toHEXA().toString(0) : '#64ff64',
-        chatOverlayColorTeam: window.chatPickers && window.chatPickers['team'] ? window.chatPickers['team'].getColor().toHEXA().toString(0) : '#f7b73c',
-        chatOverlayColorClub: window.chatPickers && window.chatPickers['club'] ? window.chatPickers['club'].getColor().toHEXA().toString(0) : '#94ddfa',
-        chatOverlayColorShout: window.chatPickers && window.chatPickers['shout'] ? window.chatPickers['shout'].getColor().toHEXA().toString(0) : '#c896c8',
-        chatOverlayNicknameColorMode: document.getElementById('chat-overlay-nickname-color-mode-input') ? document.getElementById('chat-overlay-nickname-color-mode-input').value : 'same',
-        chatOverlayNicknameColorGeneral: window.nicknamePickers && window.nicknamePickers['general'] ? window.nicknamePickers['general'].getColor().toHEXA().toString(0) : '#94a3b8',
-        chatOverlayNicknameColorWhisper: window.nicknamePickers && window.nicknamePickers['whisper'] ? window.nicknamePickers['whisper'].getColor().toHEXA().toString(0) : '#94a3b8',
-        chatOverlayNicknameColorTeam: window.nicknamePickers && window.nicknamePickers['team'] ? window.nicknamePickers['team'].getColor().toHEXA().toString(0) : '#94a3b8',
-        chatOverlayNicknameColorClub: window.nicknamePickers && window.nicknamePickers['club'] ? window.nicknamePickers['club'].getColor().toHEXA().toString(0) : '#94a3b8',
-        chatOverlayNicknameColorShout: window.nicknamePickers && window.nicknamePickers['shout'] ? window.nicknamePickers['shout'].getColor().toHEXA().toString(0) : '#94a3b8',
-        chatOverlaySelectedChannels: ['general', 'whisper', 'team', 'club', 'shout', 'system'].filter(ch => {
-          const cb = document.getElementById(`chat-overlay-channel-${ch}`);
-          return cb ? cb.checked : false;
-        }),
-        chatOverlayShowNpcChat: document.getElementById('chat-overlay-show-npc-chat') ? document.getElementById('chat-overlay-show-npc-chat').checked : true,
-        chatOverlayShowXpGain: document.getElementById('chat-overlay-show-xp-gain') ? document.getElementById('chat-overlay-show-xp-gain').checked : true,
-        chatOverlayShowElsoGain: document.getElementById('chat-overlay-show-elso-gain') ? document.getElementById('chat-overlay-show-elso-gain').checked : true,
-        chatOverlayHighlightScamNicknames: document.getElementById('chat-overlay-highlight-scam-nicknames') ? document.getElementById('chat-overlay-highlight-scam-nicknames').checked : true,
-        userServer: document.getElementById('chat-overlay-user-server-input') ? parseInt(document.getElementById('chat-overlay-user-server-input').value) : window.electronAPI.DEFAULT_CONFIG.userServer,
-      };
-    }
-
-    function collectChatAlertSettings() {
-      return {
-        lootKeywords: lootKeywordsList,
-        shoutKeywords: shoutKeywordsList,
-        ethosAlertEnabled: document.getElementById('ethos-alert-enabled') ? document.getElementById('ethos-alert-enabled').checked : false,
-        ethosAlertSound: document.getElementById('ethos-alert-sound') ? document.getElementById('ethos-alert-sound').value : '에코스_기믹_알림.mp3',
-        ethosAlertVolume: document.getElementById('ethos-alert-volume') ? parseInt(document.getElementById('ethos-alert-volume').value) : 40,
-        abyssApostleAlertEnabled: document.getElementById('abyss-apostle-alert-enabled') ? document.getElementById('abyss-apostle-alert-enabled').checked : false,
-        abyssApostleStartSound: document.getElementById('abyss-apostle-start-sound') ? document.getElementById('abyss-apostle-start-sound').value : '제2사도_반사_패턴_시작.mp3',
-        abyssApostleEndSound: document.getElementById('abyss-apostle-end-sound') ? document.getElementById('abyss-apostle-end-sound').value : '제2사도_반사_패턴_종료.mp3',
-        abyssApostleVolume: document.getElementById('abyss-apostle-volume') ? parseInt(document.getElementById('abyss-apostle-volume').value) : 40,
-        lokagosAlertEnabled: document.getElementById('lokagos-alert-enabled') ? document.getElementById('lokagos-alert-enabled').checked : false,
-        lokagosAlertSound: document.getElementById('lokagos-alert-sound') ? document.getElementById('lokagos-alert-sound').value : '로카고스_기믹_알림.mp3',
-        lokagosAlertVolume: document.getElementById('lokagos-alert-volume') ? parseInt(document.getElementById('lokagos-alert-volume').value) : 40,
-        waveMonsterWarningEnabled: document.getElementById('wave-warning-enabled') ? document.getElementById('wave-warning-enabled').checked : false,
-        waveMonsterWarningSound: document.getElementById('wave-warning-sound') ? document.getElementById('wave-warning-sound').value : 'orb.mp3',
-        waveMonsterWarningVolume: document.getElementById('wave-warning-volume') ? parseInt(document.getElementById('wave-warning-volume').value) : 70,
-      };
-    }
-
     function saveSettings() {
       try {
         const validSlots = currentSlots.filter(s => s && s.url && s.url.trim().length > 0);
@@ -3692,24 +3112,25 @@ window.bindElectronListenerCleanup();
 
         // 사이드바 메뉴 숨김 설정 취합
         // (사용자가 의도적으로 체크를 끈 항목들만 수집하여 저장)
-        const hiddenMenuIds = [];
-        document.querySelectorAll('.menu-visible-check:not(:checked)').forEach(check => {
-          hiddenMenuIds.push(check.value);
-        });
+        const hiddenMenuIds = window.settingsMenuManagement.collectHiddenMenuIds();
 
         // 보스 알림 설정은 boss-settings.html에서 저장됨
 
         const tradeServerParams = document.querySelector('input[name="trade-server"]:checked');
-        const tradeServerValue = tradeServerParams ? tradeServerParams.value : 'RyXp';
+        const tradeServerValue = tradeServerParams
+          ? tradeServerParams.value
+          : window.electronAPI.DEFAULT_CONFIG.tradeServer;
         window.electronAPI.tradeSetServer(tradeServerValue);
 
         const sidebarPosParams = document.querySelector('input[name="sidebar-position"]:checked');
-        const sidebarPosValue = sidebarPosParams ? sidebarPosParams.value : 'right';
+        const sidebarPosValue = sidebarPosParams
+          ? sidebarPosParams.value
+          : window.electronAPI.DEFAULT_CONFIG.sidebarPosition;
 
         const settings = {
           homeUrl: (homeUrlInput.startsWith('http')) ? homeUrlInput : 'https://' + homeUrlInput,
-          width: parseInt(document.getElementById('width-input').value) || 800,
-          height: parseInt(document.getElementById('height-input').value) || 600,
+          width: parseInt(document.getElementById('width-input').value) || window.electronAPI.DEFAULT_CONFIG.width,
+          height: parseInt(document.getElementById('height-input').value) || window.electronAPI.DEFAULT_CONFIG.height,
           autoLaunch: document.getElementById('auto-launch-input').checked,
           autoUpdateEnabled: document.getElementById('auto-update-input').checked,
           followGameWindow: document.getElementById('follow-game-window-input').checked,
@@ -3729,22 +3150,22 @@ window.bindElectronListenerCleanup();
           gameExitReminderMessage: document.getElementById('game-exit-reminder-message').value.trim(),
 
           // 모험 일지 보관 설정
-          diaryKeepDays: document.getElementById('diary-keep-days-input') ? parseInt(document.getElementById('diary-keep-days-input').value) : 180,
+          diaryKeepDays: document.getElementById('diary-keep-days-input') ? parseInt(document.getElementById('diary-keep-days-input').value) : window.electronAPI.DEFAULT_CONFIG.diaryKeepDays,
 
           // 단축키 설정
-          shortcuts: currentShortcuts,
+          shortcuts: window.settingsShortcuts.getShortcuts(),
 
           // 사운드 설정
           volumeContentsChecker: parseInt(document.getElementById('volume-contents-checker').value),
           volumeCalculators: parseInt(document.getElementById('volume-calculators').value),
 
           // 채팅 오버레이 설정
-          ...collectChatOverlayDisplaySettings(),
+          ...window.settingsFormCollection.collectChatOverlayDisplaySettings(),
 
           // 채팅 로그 설정
           chatLogPath: document.getElementById('chat-log-path-input').value,
           chatLogAutoDeleteDays: parseInt(document.getElementById('chat-log-auto-delete-input').value) || 0,
-          ...collectChatAlertSettings(),
+          ...window.settingsFormCollection.collectChatAlertSettings(lootKeywordsList, shoutKeywordsList),
           forgeQuestHudPos: document.getElementById('forge-hud-pos-left') && document.getElementById('forge-hud-pos-bottom')
             ? {
                 left: parseInt(document.getElementById('forge-hud-pos-left').value),
@@ -3762,8 +3183,8 @@ window.bindElectronListenerCleanup();
     function applyChatOverlaySettingsOnly() {
       try {
         const chatSettings = {
-          ...collectChatOverlayDisplaySettings(),
-          ...collectChatAlertSettings(),
+          ...window.settingsFormCollection.collectChatOverlayDisplaySettings(),
+          ...window.settingsFormCollection.collectChatAlertSettings(lootKeywordsList, shoutKeywordsList),
         };
 
         window.electronAPI.applySettings(chatSettings);
@@ -3786,23 +3207,23 @@ window.bindElectronListenerCleanup();
 
 
     function previewWaveSound() {
-      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'wave-warning-sound', volumeElementId: 'wave-warning-volume', label: '몬스터 웨이브 종료 대기 알림', fallbackSound: 'orb.mp3', fallbackVolume: 70, allowNone: true });
+      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'wave-warning-sound', volumeElementId: 'wave-warning-volume', label: '몬스터 웨이브 종료 대기 알림', fallbackSound: window.electronAPI.DEFAULT_CONFIG.waveMonsterWarningSound, fallbackVolume: window.electronAPI.DEFAULT_CONFIG.waveMonsterWarningVolume, allowNone: true });
     }
 
     function previewEthosSound() {
-      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'ethos-alert-sound', volumeElementId: 'ethos-alert-volume', label: '에토스 기믹 알림', fallbackVolume: 40 });
+      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'ethos-alert-sound', volumeElementId: 'ethos-alert-volume', label: '에토스 기믹 알림', fallbackSound: window.electronAPI.DEFAULT_CONFIG.ethosAlertSound, fallbackVolume: window.electronAPI.DEFAULT_CONFIG.ethosAlertVolume });
     }
 
     function previewAbyssStartSound() {
-      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'abyss-apostle-start-sound', volumeElementId: 'abyss-apostle-volume', label: '제2사도 반사 시작', fallbackVolume: 40 });
+      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'abyss-apostle-start-sound', volumeElementId: 'abyss-apostle-volume', label: '제2사도 반사 시작', fallbackSound: window.electronAPI.DEFAULT_CONFIG.abyssApostleStartSound, fallbackVolume: window.electronAPI.DEFAULT_CONFIG.abyssApostleVolume });
     }
 
     function previewAbyssEndSound() {
-      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'abyss-apostle-end-sound', volumeElementId: 'abyss-apostle-volume', label: '제2사도 반사 종료', fallbackVolume: 40 });
+      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'abyss-apostle-end-sound', volumeElementId: 'abyss-apostle-volume', label: '제2사도 반사 종료', fallbackSound: window.electronAPI.DEFAULT_CONFIG.abyssApostleEndSound, fallbackVolume: window.electronAPI.DEFAULT_CONFIG.abyssApostleVolume });
     }
 
     function previewLokagosSound() {
-      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'lokagos-alert-sound', volumeElementId: 'lokagos-alert-volume', label: '로카고스 기믹 알림', fallbackVolume: 40 });
+      window.settingsSoundPreview.previewAlertSound({ soundElementId: 'lokagos-alert-sound', volumeElementId: 'lokagos-alert-volume', label: '로카고스 기믹 알림', fallbackSound: window.electronAPI.DEFAULT_CONFIG.lokagosAlertSound, fallbackVolume: window.electronAPI.DEFAULT_CONFIG.lokagosAlertVolume });
     }
 
     async function updateEtaCacheStatusText() {
@@ -3852,10 +3273,7 @@ window.bindElectronListenerCleanup();
 
 
     window.addEventListener('keydown', (e) => {
-      if (recordingShortcutKey) {
-        handleShortcutKeyDown(e);
-        return;
-      }
+      if (window.settingsShortcuts.handleKeyDown(e)) return;
       if (e.key === 'Escape') {
         if (!document.getElementById('icon-picker-overlay').classList.contains('hidden')) closeIconPicker();
         else window.close();

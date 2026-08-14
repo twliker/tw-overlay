@@ -40,15 +40,7 @@ const statNameMap: Record<string, string> = {
   dmg_red_pct: '피해 저항'
 };
 
-/** Escape data interpolated into innerHTML to prevent markup breakage / injection */
-function escapeHtml(s: unknown): string {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+const escapeHtml = window.escapeHtml;
 
 function matchesSearch(name: string, category: string, query: string): boolean {
   if (!(window as any).HangulUtils) {

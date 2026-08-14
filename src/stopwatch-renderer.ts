@@ -164,7 +164,7 @@ function renderTable(records: TimerRecord[]) {
       <td class="py-3 px-2 font-black text-indigo-300 font-mono">${formattedDuration}</td>
       <td class="py-3 px-2">
         <div class="flex items-center gap-1.5 no-drag w-full overflow-hidden">
-          <span class="record-title truncate max-w-full font-semibold text-slate-200 cursor-pointer hover:text-indigo-400" data-id="${rec.id}">${escapeHtml(rec.title) || '<span class="text-slate-600 italic">제목 없음</span>'}</span>
+          <span class="record-title truncate max-w-full font-semibold text-slate-200 cursor-pointer hover:text-indigo-400" data-id="${rec.id}">${window.escapeHtml(rec.title) || '<span class="text-slate-600 italic">제목 없음</span>'}</span>
           <i data-lucide="edit-2" class="w-3 h-3 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"></i>
         </div>
       </td>
@@ -722,16 +722,6 @@ function formatDate(date: Date): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
-}
-
-function escapeHtml(str: string): string {
-  if (!str) return '';
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }
 
 window.addEventListener('DOMContentLoaded', initStopwatch);

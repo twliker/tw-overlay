@@ -37,7 +37,7 @@ function isSelfMessage(item: BrowserChatItem): boolean {
   const sender = normalizeNickname(item.sender || '');
   return (selfNickname !== '' && sender === normalizeNickname(selfNickname))
     || item.isSelf === true
-    || item.color.toLowerCase() === '#c8ffc8';
+    || item.color.toLowerCase() === window.chatChannels.COLORS.selfGeneral;
 }
 
 function isVisibleMessage(item: BrowserChatItem): boolean {
@@ -45,15 +45,6 @@ function isVisibleMessage(item: BrowserChatItem): boolean {
   if (isSelfMessage(item)) return true;
   const sender = normalizeNickname(item.sender || '');
   return targets.some(target => normalizeNickname(target) === sender);
-}
-
-function formatTime(timestamp: string): string {
-  const match = timestamp.match(/(오전|오후)?\s*(\d+)시\s*(\d+)분/);
-  if (!match) return timestamp;
-  let hour = Number(match[2]);
-  if (match[1] === '오후' && hour < 12) hour += 12;
-  if (match[1] === '오전' && hour === 12) hour = 0;
-  return `${String(hour).padStart(2, '0')}:${match[3].padStart(2, '0')}`;
 }
 
 function getChannelLabel(type: string): string {
@@ -114,7 +105,7 @@ function createMessage(item: BrowserChatItem): HTMLElement {
   bubble.textContent = item.message;
   const time = document.createElement('time');
   time.className = 'time';
-  time.textContent = formatTime(item.timestamp);
+  time.textContent = window.chatChannels.formatTimestamp(item.timestamp);
   bubbleLine.append(bubble, time);
   block.append(meta, bubbleLine);
   row.appendChild(block);

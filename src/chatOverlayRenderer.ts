@@ -61,7 +61,7 @@ function shouldShowChat(chat: BrowserChatItem): boolean {
 
   // 2. 채널별 필터 적용
   if (chatOverlayCurrentTab === 'Basic') {
-    const channels = chatOverlayAppConfig?.chatOverlaySelectedChannels || ['general', 'whisper', 'team', 'club', 'shout', 'system'];
+    const channels = chatOverlayAppConfig?.chatOverlaySelectedChannels || window.chatChannels.OVERLAY_CHANNELS;
     return channels.includes(chat.type);
   } else {
     const expectedType = tabTypeMap[chatOverlayCurrentTab];
@@ -120,21 +120,6 @@ function initIcons() {
   }
 }
 
-// Format timestamp: "오전 10시 24분 53초" -> "10:24"
-function formatTime(timestamp: string): string {
-  if (!timestamp) return '';
-  const match = timestamp.match(/(\d+)시\s*(\d+)분/);
-  if (match) {
-    const isPm = timestamp.includes('오후');
-    let hour = parseInt(match[1], 10);
-    if (isPm && hour < 12) hour += 12;
-    if (!isPm && hour === 12) hour = 0;
-    const min = match[2].padStart(2, '0');
-    return `${String(hour).padStart(2, '0')}:${min}`;
-  }
-  return timestamp;
-}
-
 // Copy sender nickname to clipboard
 async function copyNickname(nickname: string) {
   if (!nickname) return;
@@ -175,7 +160,7 @@ function createChatRow(chat: BrowserChatItem): HTMLDivElement {
   // 1. Time
   const timeSpan = document.createElement('span');
   timeSpan.className = 'chat-timestamp';
-  timeSpan.textContent = formatTime(chat.timestamp);
+  timeSpan.textContent = window.chatChannels.formatTimestamp(chat.timestamp);
   row.appendChild(timeSpan);
 
   // 2. Channel Badge

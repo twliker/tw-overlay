@@ -310,6 +310,17 @@ async function checkContentsOrderingPersistence(): Promise<void> {
 }
 
 async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
+  const defaultConfig = (require(path.join(projectRoot, 'dist', 'modules', 'constants.js')) as {
+    DEFAULT_CONFIG: Record<string, unknown>;
+  }).DEFAULT_CONFIG;
+  const chatChannelsCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'shared', 'chatChannels.js'),
+    'utf8',
+  );
+  const sidebarCategoriesCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'shared', 'sidebarCategories.js'),
+    'utf8',
+  );
   const alertsCode = fs.readFileSync(
     path.join(projectRoot, 'dist', 'renderer', 'game-overlay', 'alerts.js'),
     'utf8',
@@ -318,11 +329,45 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
     path.join(projectRoot, 'dist', 'renderer', 'settings', 'list-rendering.js'),
     'utf8',
   );
+  const settingsFormCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'settings', 'form-collection.js'),
+    'utf8',
+  );
+  const settingsShortcutsCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'settings', 'shortcuts.js'),
+    'utf8',
+  );
+  const settingsMenuManagementCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'settings', 'menu-management.js'),
+    'utf8',
+  );
+  const settingsAudioControlsCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'settings', 'audio-controls.js'),
+    'utf8',
+  );
+  const settingsConfigBindingCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'settings', 'config-binding.js'),
+    'utf8',
+  );
 
   const result = await window.webContents.executeJavaScript(`
-    (() => {
+    (async () => {
+      ${chatChannelsCode}
+      ${sidebarCategoriesCode}
       ${alertsCode}
       ${settingsCode}
+      let shortcutUnregisterCount = 0;
+      let shortcutRegisterCount = 0;
+      window.electronAPI = {
+        DEFAULT_CONFIG: ${JSON.stringify(defaultConfig)},
+        shortcutsUnregister: () => shortcutUnregisterCount++,
+        shortcutsRegister: () => shortcutRegisterCount++
+      };
+      ${settingsFormCode}
+      ${settingsShortcutsCode}
+      ${settingsMenuManagementCode}
+      ${settingsAudioControlsCode}
+      ${settingsConfigBindingCode}
 
       const alert = document.createElement('div');
       alert.id = 'special-monster-alert';
@@ -346,12 +391,336 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
       });
       document.body.appendChild(soundRow);
 
+      const addInput = (id, value = '', checked = false) => {
+        const element = document.createElement('input');
+        element.id = id;
+        element.value = value;
+        element.checked = checked;
+        document.body.appendChild(element);
+        return element;
+      };
+      addInput('chat-overlay-width-input', '512');
+      addInput('chat-overlay-opacity-input', '0.75');
+      addInput('chat-overlay-channel-general', '', true);
+      addInput('chat-overlay-channel-whisper', '', false);
+      addInput('chat-overlay-show-npc-chat', '', false);
+      addInput('chat-overlay-user-server-input', '2');
+      addInput('wave-warning-enabled', '', true);
+      addInput('wave-warning-volume', '65');
+      const dockShortcutInput = addInput('shortcut-toggleDock');
+      const clickThroughShortcutInput = addInput('shortcut-toggleClickThrough');
+      const dockShortcutGuide = document.createElement('span');
+      dockShortcutGuide.id = 'dock-shortcut-guide';
+      document.body.appendChild(dockShortcutGuide);
+      const menuGrid = document.createElement('div');
+      menuGrid.id = 'menu-management-grid';
+      document.body.appendChild(menuGrid);
+      window.chatPickers = {
+        general: { getColor: () => ({ toHEXA: () => ({ toString: () => '#123456' }) }) }
+      };
+      const overlaySettings = window.settingsFormCollection.collectChatOverlayDisplaySettings();
+      const lootKeywords = ['득템'];
+      const shoutKeywords = ['구매'];
+      const alertSettings = window.settingsFormCollection.collectChatAlertSettings(lootKeywords, shoutKeywords);
+      const addSelect = id => {
+        const select = document.createElement('select');
+        select.id = id;
+        document.body.appendChild(select);
+        return select;
+      };
+      const alertSoundSelects = {
+        wave: addSelect('wave-warning-sound'),
+        ethos: addSelect('ethos-alert-sound'),
+        abyssStart: addSelect('abyss-apostle-start-sound'),
+        abyssEnd: addSelect('abyss-apostle-end-sound'),
+        lokagos: addSelect('lokagos-alert-sound')
+      };
+
+      window.settingsShortcuts.mergeShortcuts({ toggleDock: 'Alt+F5' });
+      window.settingsShortcuts.renderInputs();
+      const mergedDockShortcut = dockShortcutInput.value;
+      const mergedDockGuide = dockShortcutGuide.innerText;
+      window.recordShortcut('toggleDock');
+      const modifierEvent = new KeyboardEvent('keydown', {
+        key: 'Control', code: 'ControlLeft', ctrlKey: true, cancelable: true
+      });
+      const modifierHandled = window.settingsShortcuts.handleKeyDown(modifierEvent);
+      const remainedRecordingAfterModifier = dockShortcutInput.value === '키를 입력하세요...';
+      const numpadEvent = new KeyboardEvent('keydown', {
+        key: '+', code: 'NumpadAdd', ctrlKey: true, cancelable: true
+      });
+      const numpadHandled = window.settingsShortcuts.handleKeyDown(numpadEvent);
+      const recordedDockShortcut = window.settingsShortcuts.getShortcuts().toggleDock;
+      const recordedDockInput = dockShortcutInput.value;
+      const guideAfterRecording = dockShortcutGuide.innerText;
+      window.resetShortcut('toggleDock');
+      const resetDockShortcut = dockShortcutInput.value;
+      const resetDockGuide = dockShortcutGuide.innerText;
+      const idleEventHandled = window.settingsShortcuts.handleKeyDown(
+        new KeyboardEvent('keydown', { key: 'A', code: 'KeyA', cancelable: true })
+      );
+
+      let menuRefreshCount = 0;
+      window.refreshIcons = () => menuRefreshCount++;
+      window.settingsMenuManagement.render([
+        { id: 'gallery-btn', category: 'information', label: '갤러리', icon: 'image', color: 'blue-400' },
+        { id: 'buffs-btn', category: 'information', label: '버프 도감', image: 'assets/items/buff.png' },
+        { id: 'system-btn', category: 'information', label: '시스템', icon: 'lock', isSystem: true },
+        { category: 'information', label: '주석', isComment: true }
+      ], { visibleMenuIds: ['gallery-btn'] });
+      const legacyMenuState = Array.from(menuGrid.querySelectorAll('input')).map(input => ({
+        value: input.value,
+        checked: input.checked
+      }));
+      const legacyHiddenMenuIds = window.settingsMenuManagement.collectHiddenMenuIds();
+      window.settingsMenuManagement.applyConfig({ hiddenMenuIds: ['gallery-btn'] });
+      const currentMenuState = Array.from(menuGrid.querySelectorAll('input')).map(input => ({
+        value: input.value,
+        checked: input.checked
+      }));
+
+      let soundListLoadCount = 0;
+      window.loadSoundList = async () => {
+        soundListLoadCount++;
+        return [
+          { file: 'orb.mp3', name: '기본 구슬음' },
+          { file: 'echo.mp3', name: '에코스' },
+          { file: 'start.mp3', name: '시작' },
+          { file: 'end.mp3', name: '종료' },
+          { file: 'lokagos.mp3', name: '로카고스' }
+        ];
+      };
+      await window.settingsAudioControls.initializeAlertSoundSelects();
+      window.settingsAudioControls.applyAlertSoundConfig({
+        waveMonsterWarningSound: 'orb.mp3',
+        ethosAlertSound: 'echo.mp3',
+        abyssApostleStartSound: 'start.mp3',
+        abyssApostleEndSound: 'end.mp3',
+        lokagosAlertSound: 'lokagos.mp3'
+      });
+      const configuredAlertSounds = Object.fromEntries(
+        Object.entries(alertSoundSelects).map(([key, select]) => [key, select.value])
+      );
+      const waveOptionLabels = Array.from(alertSoundSelects.wave.options).map(option => option.textContent);
+      await window.settingsAudioControls.refreshAlertSoundSelects();
+      const waveSoundAfterRefresh = alertSoundSelects.wave.value;
+
+      const volumeSlider = addInput('volume-contents-checker');
+      const volumeLabel = document.createElement('span');
+      volumeLabel.id = 'volume-contents-checker-val';
+      document.body.appendChild(volumeLabel);
+      const muteButton = document.createElement('button');
+      muteButton.id = 'mute-contents-checker';
+      document.body.appendChild(muteButton);
+      let audioRefreshCount = 0;
+      window.refreshIcons = () => audioRefreshCount++;
+      window.settingsAudioControls.bindVolumeControl('contents-checker', 35);
+      const initialVolume = { value: volumeSlider.value, label: volumeLabel.innerText };
+      volumeSlider.value = '22';
+      volumeSlider.dispatchEvent(new Event('input'));
+      window.toggleMute('contents-checker');
+      const mutedVolume = {
+        value: volumeSlider.value,
+        label: volumeLabel.innerText,
+        buttonText: muteButton.textContent.trim(),
+        hasMutedStyle: muteButton.classList.contains('text-red-400')
+      };
+      window.settingsAudioControls.toggleMute('contents-checker');
+      const restoredVolume = {
+        value: volumeSlider.value,
+        label: volumeLabel.innerText,
+        buttonText: muteButton.textContent.trim(),
+        hasNormalStyle: muteButton.classList.contains('text-slate-400')
+      };
+
+      const addLabel = id => {
+        const label = document.createElement('span');
+        label.id = id;
+        document.body.appendChild(label);
+        return label;
+      };
+      const homeUrlInput = addInput('home-url-input');
+      const widthInput = addInput('width-input');
+      const autoUpdateInput = addInput('auto-update-input');
+      const reminderInput = addInput('game-exit-reminder-input');
+      const diaryKeepDaysInput = addInput('diary-keep-days-input');
+      window.settingsConfigBinding.applyGeneralSettings({
+        homeUrl: 'https://example.test',
+        width: 0,
+        autoUpdateEnabled: false,
+        gameExitReminderEnabled: true,
+        diaryKeepDays: 90
+      }, window.electronAPI.DEFAULT_CONFIG);
+      const generalBinding = {
+        homeUrl: homeUrlInput.value,
+        width: widthInput.value,
+        autoUpdate: autoUpdateInput.checked,
+        reminder: reminderInput.checked,
+        diaryKeepDays: diaryKeepDaysInput.value
+      };
+
+      const chatLogPathInput = addInput('chat-log-path-input');
+      const ethosEnabledInput = addInput('ethos-alert-enabled');
+      const ethosVolumeInput = addInput('ethos-alert-volume');
+      const ethosVolumeLabel = addLabel('ethos-alert-volume-val');
+      const waveVolumeLabel = addLabel('wave-warning-volume-val');
+      const fontSizeInput = addInput('chat-overlay-fontsize-input');
+      const fontSizeLabel = addLabel('chat-overlay-fontsize-val');
+      const opacityLabel = addLabel('chat-overlay-opacity-val');
+      window.settingsConfigBinding.applyChatAndAlertSettings({
+        chatLogPath: 'C:/TalesWeaver/ChatLog',
+        ethosAlertEnabled: true,
+        ethosAlertSound: 'echo.mp3',
+        ethosAlertVolume: 33,
+        waveMonsterWarningEnabled: true,
+        waveMonsterWarningSound: 'orb.mp3',
+        waveMonsterWarningVolume: 77,
+        userServer: 3,
+        chatOverlayFontSize: 18,
+        chatOverlayOpacity: 0.55,
+        chatOverlayWidth: 620
+      }, window.electronAPI.DEFAULT_CONFIG);
+      const initialRangeLabels = {
+        ethos: ethosVolumeLabel.innerText,
+        wave: waveVolumeLabel.innerText,
+        fontSize: fontSizeLabel.innerText,
+        opacity: opacityLabel.innerText
+      };
+      document.getElementById('wave-warning-volume').value = '66';
+      document.getElementById('wave-warning-volume').dispatchEvent(new Event('input'));
+      document.getElementById('chat-overlay-opacity-input').value = '0.42';
+      document.getElementById('chat-overlay-opacity-input').dispatchEvent(new Event('input'));
+      const chatAndAlertBinding = {
+        chatLogPath: chatLogPathInput.value,
+        ethosEnabled: ethosEnabledInput.checked,
+        ethosSound: alertSoundSelects.ethos.value,
+        ethosVolume: ethosVolumeInput.value,
+        waveEnabled: document.getElementById('wave-warning-enabled').checked,
+        waveSound: alertSoundSelects.wave.value,
+        userServer: document.getElementById('chat-overlay-user-server-input').value,
+        fontSize: fontSizeInput.value,
+        overlayWidth: document.getElementById('chat-overlay-width-input').value,
+        initialRangeLabels,
+        updatedWaveLabel: waveVolumeLabel.innerText,
+        updatedOpacityLabel: opacityLabel.innerText
+      };
+
+      addInput('chat-overlay-channel-team');
+      addInput('chat-overlay-channel-club');
+      addInput('chat-overlay-channel-shout');
+      addInput('chat-overlay-channel-system');
+      const xpGainInput = addInput('chat-overlay-show-xp-gain');
+      const nicknameModeInput = addSelect('chat-overlay-nickname-color-mode-input');
+      nicknameModeInput.innerHTML = '<option value="same">same</option><option value="custom">custom</option>';
+      const forgeLeftInput = addInput('forge-hud-pos-left');
+      const forgeBottomInput = addInput('forge-hud-pos-bottom');
+      window.settingsConfigBinding.applyOverlayDisplayOptions({
+        chatOverlaySelectedChannels: ['whisper'],
+        chatOverlayShowNpcChat: false,
+        chatOverlayNicknameColorMode: 'custom',
+        forgeQuestHudPos: { left: 24, bottom: 36 }
+      }, window.electronAPI.DEFAULT_CONFIG);
+
+      const tradeDefaultRadio = addInput('trade-default');
+      tradeDefaultRadio.type = 'radio';
+      tradeDefaultRadio.name = 'trade-server';
+      tradeDefaultRadio.value = 'RyXp';
+      const tradeSelectedRadio = addInput('trade-selected');
+      tradeSelectedRadio.type = 'radio';
+      tradeSelectedRadio.name = 'trade-server';
+      tradeSelectedRadio.value = 'TestServer';
+      const sidebarRightRadio = addInput('sidebar-right');
+      sidebarRightRadio.type = 'radio';
+      sidebarRightRadio.name = 'sidebar-position';
+      sidebarRightRadio.value = 'right';
+      const sidebarLeftRadio = addInput('sidebar-left');
+      sidebarLeftRadio.type = 'radio';
+      sidebarLeftRadio.name = 'sidebar-position';
+      sidebarLeftRadio.value = 'left';
+      const sidebarToastInput = addInput('show-sidebar-toast-on-overlay-input');
+      window.settingsConfigBinding.applyRadioSettings({
+        tradeServer: 'TestServer',
+        sidebarPosition: 'left',
+        showSidebarToastOnOverlay: true
+      }, window.electronAPI.DEFAULT_CONFIG);
+      const overlayAndRadioBinding = {
+        generalChannel: document.getElementById('chat-overlay-channel-general').checked,
+        whisperChannel: document.getElementById('chat-overlay-channel-whisper').checked,
+        showNpc: document.getElementById('chat-overlay-show-npc-chat').checked,
+        showXp: xpGainInput.checked,
+        nicknameMode: nicknameModeInput.value,
+        forgeLeft: forgeLeftInput.value,
+        forgeBottom: forgeBottomInput.value,
+        tradeServer: document.querySelector('input[name="trade-server"]:checked')?.value,
+        sidebarPosition: document.querySelector('input[name="sidebar-position"]:checked')?.value,
+        showSidebarToast: sidebarToastInput.checked
+      };
+
       return {
         alertShown: alert.classList.contains('show'),
         keywordText: tag.firstChild?.textContent,
         removeCount,
         soundName: soundRow.querySelector('input')?.value,
-        injectedCount: document.querySelectorAll('#injected-keyword, #injected-sound').length
+        injectedCount: document.querySelectorAll('#injected-keyword, #injected-sound').length,
+        overlaySettings: {
+          width: overlaySettings.chatOverlayWidth,
+          height: overlaySettings.chatOverlayHeight,
+          opacity: overlaySettings.chatOverlayOpacity,
+          color: overlaySettings.chatOverlayColorGeneral,
+          channels: overlaySettings.chatOverlaySelectedChannels,
+          showNpc: overlaySettings.chatOverlayShowNpcChat,
+          userServer: overlaySettings.userServer,
+        },
+        alertSettings: {
+          lootKeywordsSame: alertSettings.lootKeywords === lootKeywords,
+          shoutKeywordsSame: alertSettings.shoutKeywords === shoutKeywords,
+          waveEnabled: alertSettings.waveMonsterWarningEnabled,
+          waveSound: alertSettings.waveMonsterWarningSound,
+          waveVolume: alertSettings.waveMonsterWarningVolume,
+          ethosVolume: alertSettings.ethosAlertVolume,
+        },
+        shortcuts: {
+          mergedDockShortcut,
+          mergedDockGuide,
+          modifierHandled,
+          modifierPrevented: modifierEvent.defaultPrevented,
+          remainedRecordingAfterModifier,
+          numpadHandled,
+          numpadPrevented: numpadEvent.defaultPrevented,
+          recordedDockShortcut,
+          recordedDockInput,
+          guideAfterRecording,
+          resetDockShortcut,
+          resetDockGuide,
+          defaultClickThrough: clickThroughShortcutInput.value,
+          idleEventHandled,
+          shortcutUnregisterCount,
+          shortcutRegisterCount
+        },
+        menuManagement: {
+          sectionCount: menuGrid.children.length,
+          headerText: menuGrid.querySelector('.border-b span')?.textContent,
+          legacyMenuState,
+          legacyHiddenMenuIds,
+          currentMenuState,
+          imageSource: menuGrid.querySelector('img')?.getAttribute('src'),
+          menuRefreshCount
+        },
+        audioControls: {
+          configuredAlertSounds,
+          waveOptionLabels,
+          waveSoundAfterRefresh,
+          soundListLoadCount,
+          initialVolume,
+          mutedVolume,
+          restoredVolume,
+          audioRefreshCount
+        },
+        configBinding: {
+          generalBinding,
+          chatAndAlertBinding,
+          overlayAndRadioBinding
+        }
       };
     })()
   `) as {
@@ -360,6 +729,12 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
     removeCount: number;
     soundName: string;
     injectedCount: number;
+    overlaySettings: Record<string, unknown>;
+    alertSettings: Record<string, unknown>;
+    shortcuts: Record<string, unknown>;
+    menuManagement: Record<string, unknown>;
+    audioControls: Record<string, unknown>;
+    configBinding: Record<string, unknown>;
   };
 
   assert.equal(result.alertShown, true);
@@ -367,6 +742,122 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
   assert.equal(result.removeCount, 1);
   assert.equal(result.soundName, '<img id="injected-sound">알림음');
   assert.equal(result.injectedCount, 0);
+  assert.deepEqual(result.overlaySettings, {
+    width: 512,
+    height: 400,
+    opacity: 0.75,
+    color: '#123456',
+    channels: ['general'],
+    showNpc: false,
+    userServer: 2,
+  });
+  assert.deepEqual(result.alertSettings, {
+    lootKeywordsSame: true,
+    shoutKeywordsSame: true,
+    waveEnabled: true,
+    waveSound: 'orb.mp3',
+    waveVolume: 65,
+    ethosVolume: 40,
+  });
+  assert.deepEqual(result.shortcuts, {
+    mergedDockShortcut: 'Alt+F5',
+    mergedDockGuide: 'Alt+F5',
+    modifierHandled: true,
+    modifierPrevented: true,
+    remainedRecordingAfterModifier: true,
+    numpadHandled: true,
+    numpadPrevented: true,
+    recordedDockShortcut: 'CommandOrControl+numadd',
+    recordedDockInput: 'CommandOrControl+numadd',
+    guideAfterRecording: 'Alt+F5',
+    resetDockShortcut: 'CommandOrControl+Shift+D',
+    resetDockGuide: 'Ctrl+Shift+D',
+    defaultClickThrough: 'CommandOrControl+Shift+T',
+    idleEventHandled: false,
+    shortcutUnregisterCount: 1,
+    shortcutRegisterCount: 1,
+  });
+  assert.deepEqual(result.menuManagement, {
+    sectionCount: 1,
+    headerText: '정보 & 도감',
+    legacyMenuState: [
+      { value: 'gallery-btn', checked: true },
+      { value: 'buffs-btn', checked: false },
+    ],
+    legacyHiddenMenuIds: ['buffs-btn'],
+    currentMenuState: [
+      { value: 'gallery-btn', checked: false },
+      { value: 'buffs-btn', checked: true },
+    ],
+    imageSource: 'assets/items/buff.png',
+    menuRefreshCount: 1,
+  });
+  assert.deepEqual(result.audioControls, {
+    configuredAlertSounds: {
+      wave: 'orb.mp3',
+      ethos: 'echo.mp3',
+      abyssStart: 'start.mp3',
+      abyssEnd: 'end.mp3',
+      lokagos: 'lokagos.mp3',
+    },
+    waveOptionLabels: ['사용 안 함 (소리 없음)', '기본 구슬음', '에코스', '시작', '종료', '로카고스'],
+    waveSoundAfterRefresh: 'orb.mp3',
+    soundListLoadCount: 2,
+    initialVolume: { value: '35', label: '35%' },
+    mutedVolume: {
+      value: '0',
+      label: '0%',
+      buttonText: '음소거 해제',
+      hasMutedStyle: true,
+    },
+    restoredVolume: {
+      value: '22',
+      label: '22%',
+      buttonText: '음소거',
+      hasNormalStyle: true,
+    },
+    audioRefreshCount: 4,
+  });
+  assert.deepEqual(result.configBinding, {
+    generalBinding: {
+      homeUrl: 'https://example.test',
+      width: '800',
+      autoUpdate: false,
+      reminder: true,
+      diaryKeepDays: '90',
+    },
+    chatAndAlertBinding: {
+      chatLogPath: 'C:/TalesWeaver/ChatLog',
+      ethosEnabled: true,
+      ethosSound: 'echo.mp3',
+      ethosVolume: '33',
+      waveEnabled: true,
+      waveSound: 'orb.mp3',
+      userServer: '3',
+      fontSize: '18',
+      overlayWidth: '620',
+      initialRangeLabels: {
+        ethos: '33%',
+        wave: '77%',
+        fontSize: '18px',
+        opacity: '55%',
+      },
+      updatedWaveLabel: '66%',
+      updatedOpacityLabel: '42%',
+    },
+    overlayAndRadioBinding: {
+      generalChannel: false,
+      whisperChannel: true,
+      showNpc: false,
+      showXp: false,
+      nicknameMode: 'custom',
+      forgeLeft: '24',
+      forgeBottom: '36',
+      tradeServer: 'TestServer',
+      sidebarPosition: 'left',
+      showSidebarToast: true,
+    },
+  });
 }
 
 async function checkCoefficientDropdown(window: BrowserWindow): Promise<void> {
@@ -396,11 +887,16 @@ async function checkCoefficientDropdown(window: BrowserWindow): Promise<void> {
 
 async function checkFocusedChat(window: BrowserWindow): Promise<void> {
   const html = fs.readFileSync(path.join(projectRoot, 'dist', 'focused-chat.html'), 'utf8')
+    .replace('<script src="shared/chatChannels.js"></script>', '')
     .replace('<script src="focusedChatRenderer.js"></script>', '');
   await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 
   const rendererCode = fs.readFileSync(
     path.join(projectRoot, 'dist', 'focusedChatRenderer.js'),
+    'utf8',
+  );
+  const chatChannelsCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'shared', 'chatChannels.js'),
     'utf8',
   );
   const target = '친구"><img id="injected-focused-target">';
@@ -433,7 +929,7 @@ async function checkFocusedChat(window: BrowserWindow): Promise<void> {
         onChatHistoryCleared: callback => { window.__focusedClearCallback = callback; },
         cleanupAllListeners() {}
       };
-      eval(${JSON.stringify(rendererCode)});
+      eval(${JSON.stringify(`${chatChannelsCode}\n${rendererCode}`)});
       return { ok: true };
       } catch (error) {
         return { ok: false, error: error && (error.stack || error.message || String(error)) };

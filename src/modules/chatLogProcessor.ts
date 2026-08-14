@@ -16,6 +16,7 @@ import {
 import type { ChatChannel, ChatItem, FocusedChatState } from '../shared/types';
 import type { ChatParserEventMap } from '../shared/types';
 import { showSupportedDesktopNotification } from './desktopNotification';
+const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
 
 /**
  * 파싱된 채팅 데이터를 실제 앱 기능(DB 저장, 알림 등)으로 연결하는 프로세서
@@ -167,7 +168,7 @@ class ChatLogProcessor {
       ...options,
       level: options.level ?? null,
       characterCode: options.characterCode ?? null,
-      isSelf: options.color === '#c8ffc8'
+      isSelf: options.color === CHAT_COLORS.selfGeneral
     };
   }
 
@@ -228,9 +229,9 @@ class ChatLogProcessor {
     if (data.type === 'shout') {
       type = 'shout';
     } else if (data.type === 'normal') {
-      type = data.color === '#f7b73c' ? 'team' : 
-             (data.color === '#94ddfa' ? 'club' : 
-             (data.color === '#64ff64' ? 'whisper' : 'general'));
+      type = data.color === CHAT_COLORS.team ? 'team' :
+             (data.color === CHAT_COLORS.club ? 'club' :
+             (data.color === CHAT_COLORS.whisper ? 'whisper' : 'general'));
     }
 
     const chatItem = {
@@ -239,10 +240,10 @@ class ChatLogProcessor {
       timestamp: data.timestamp,
       sender: data.sender || (data.type === 'system' ? '시스템' : ''),
       message: data.message,
-      color: data.color || '#a8a8a8',
+      color: data.color || CHAT_COLORS.system,
       level,
       characterCode,
-      isSelf: data.color === '#c8ffc8'
+      isSelf: data.color === CHAT_COLORS.selfGeneral
     };
 
     if (chatItem.type !== 'system') this.rememberNickname(chatItem.sender);
@@ -292,7 +293,7 @@ class ChatLogProcessor {
         timestamp: data.timestamp,
         sender: '시스템',
         message: data.message,
-        color: '#a8a8a8'
+        color: CHAT_COLORS.system
       });
       this.publishChatItem(chatItem, ['Basic', 'System']);
     });
@@ -381,7 +382,7 @@ class ChatLogProcessor {
         timestamp: data.timestamp,
         sender: data.sender,
         message: data.message,
-        color: '#c896c8',
+        color: CHAT_COLORS.shout,
         level,
         characterCode
       });
@@ -425,13 +426,13 @@ class ChatLogProcessor {
 
       // #ffffff = 타인 일반, #c8ffc8 = 본인 일반, #94ddfa = 클럽, #f7b73c = 팀, #64ff64 = 귓속말
       let type: ChatChannel = 'general';
-      if (data.sender === '시스템' || data.color === '#a8a8a8') {
+      if (data.sender === '시스템' || data.color === CHAT_COLORS.system) {
         type = 'system';
-      } else if (data.color === '#f7b73c') {
+      } else if (data.color === CHAT_COLORS.team) {
         type = 'team';
-      } else if (data.color === '#94ddfa') {
+      } else if (data.color === CHAT_COLORS.club) {
         type = 'club';
-      } else if (data.color === '#64ff64') {
+      } else if (data.color === CHAT_COLORS.whisper) {
         type = 'whisper';
       }
 
