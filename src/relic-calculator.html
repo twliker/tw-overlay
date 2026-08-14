@@ -20,7 +20,8 @@
       <label class="text-xs font-bold text-slate-400">현재 단계<select id="current-stage" class="field mt-2"></select></label>
       <label class="text-xs font-bold text-slate-400">목표 단계<select id="target-stage" class="field mt-2"></select></label>
       <label class="text-xs font-bold text-slate-400">성소 난이도<select id="difficulty" class="field mt-2"></select></label>
-      <label class="text-xs font-bold text-slate-400">현재 스탯 합계<input id="current-total" type="number" min="0" value="0" class="field mt-2"></label>
+      <div class="text-xs font-bold text-slate-400">현재 스탯 합계<div class="field mt-2 text-center"><span id="current-total-display" class="text-indigo-300 font-black">0</span></div><input id="current-total" type="hidden" value="0"></div>
+      <div id="stat-inputs" class="col-span-5 grid grid-cols-5 gap-3"></div>
       <div class="col-span-5 flex justify-between text-xs text-slate-500"><span id="current-guide"></span><span id="probability-guide" class="text-indigo-300 font-bold"></span></div>
     </section>
     <div class="flex gap-2 mb-4">

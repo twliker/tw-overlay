@@ -580,7 +580,10 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
       current.dispatchEvent(new Event('change'));
       document.getElementById('target-stage').value = '19';
       document.getElementById('difficulty').value = '20';
-      document.getElementById('current-total').value = '995';
+      document.querySelectorAll('[data-relic-stat]').forEach(input => {
+        input.value = '199';
+        input.dispatchEvent(new Event('input'));
+      });
       document.getElementById('expectation-btn').click();
       const expectationText = document.getElementById('expectation-result').textContent;
       document.querySelector('[data-tab="simulation"]').click();
@@ -593,15 +596,19 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
         simulationVisible: !document.getElementById('simulation-panel').classList.contains('hidden'),
         simulationText: document.getElementById('simulation-result').textContent,
         currentGuide: document.getElementById('current-guide').textContent,
+        statLabels: Array.from(document.querySelectorAll('#stat-inputs label')).map(label => label.textContent.trim()),
+        statValues: Array.from(document.querySelectorAll('[data-relic-stat]')).map(input => input.value),
       };
     })()
-  `) as { expectationText: string; simulationVisible: boolean; simulationText: string; currentGuide: string };
+  `) as { expectationText: string; simulationVisible: boolean; simulationText: string; currentGuide: string; statLabels: string[]; statValues: string[] };
   assert.match(result.expectationText, /25회/);
   assert.match(result.expectationText, /달의 파편 750개/);
   assert.match(result.expectationText, /6억 1,250만 SEED/);
   assert.equal(result.simulationVisible, true);
   assert.match(result.simulationText, /달의 파편/);
   assert.match(result.currentGuide, /합계 MAX 1,000/);
+  assert.deepEqual(result.statLabels, ['찌르기 공격력', '베기 공격력', '마법 공격력', '명중률 보정', '크리티컬']);
+  assert.deepEqual(result.statValues, ['199', '199', '199', '199', '199']);
 }
 
 async function checkContentsOrderingPersistence(): Promise<void> {

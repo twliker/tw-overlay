@@ -2169,9 +2169,14 @@ function checkRelicCalculator(): void {
   const renderer = read('src/relic-calculator-renderer.ts');
   assert.match(html, /data-tab="simulation"/);
   assert.match(html, /data-tab="expectation"/);
+  assert.match(html, /id="stat-inputs"/);
   assert.match(html, /shared\/relicCalculator\.js/);
   assert.match(renderer, /Math\.round\(seedMan \* 10_000\)/,
     'TSV의 만 단위 강화 비용을 실제 SEED로 환산하지 않습니다.');
+  assert.match(renderer, /찌르기 공격력[\s\S]*?베기 공격력[\s\S]*?마법 공격력[\s\S]*?명중률 보정[\s\S]*?크리티컬/,
+    '오른쪽 렐릭의 상세 능력치 입력이 없습니다.');
+  assert.match(renderer, /물리 방어력[\s\S]*?마법 방어력[\s\S]*?회피율 보정[\s\S]*?민첩성 보정/,
+    '왼쪽 렐릭의 상세 능력치 입력이 없습니다.');
   const menus = JSON.parse(read('src/assets/data/sidebar_menus.json')) as Array<{ id: string; api?: string; category?: string }>;
   assert.deepEqual(menus.find(item => item.id === 'relic-calculator-btn'), {
     id: 'relic-calculator-btn', label: '렐릭 강화', icon: 'gem', tooltip: '렐릭 강화 시뮬레이션 및 기댓값 조회',
