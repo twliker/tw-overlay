@@ -343,10 +343,10 @@
       <div id="section-general" class="settings-section space-y-8">
         <div class="settings-group">
           <h2 class="text-lg font-bold mb-6 flex items-center gap-2"><i data-lucide="settings-2"
-              class="w-5 h-5 text-purple-500"></i> 앱 일반 설정</h2>
+              class="w-5 h-5 text-purple-500"></i><span id="general-section-title">앱 동작 설정</span></h2>
 
           <div id="general-app-card" class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-8">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 gap-4" data-settings-view="general-app">
               <label
                 class="flex items-center gap-4 cursor-pointer group p-4 bg-white/5 rounded-xl border border-white/5 hover:border-purple-500/30 transition-all">
                 <input type="checkbox" id="auto-launch-input" class="w-5 h-5 accent-purple-600">
@@ -386,7 +386,7 @@
               </label>
             </div>
 
-            <div class="pt-6 border-t border-white/5 space-y-4">
+            <div class="pt-6 border-t border-white/5 space-y-4" data-settings-view="general-app">
               <label class="section-label flex items-center gap-2 mb-2">
                 <i data-lucide="help-circle" class="w-4 h-4 text-purple-400"></i> 앱 사용 가이드
               </label>
@@ -401,7 +401,7 @@
               </div>
             </div>
 
-            <div id="sidebar-settings-section" class="pt-6 border-t border-white/5 space-y-4">
+            <div id="sidebar-settings-section" class="pt-6 border-t border-white/5 space-y-4" data-settings-view="display-sidebar">
               <label class="section-label flex items-center gap-2 mb-4">
                 <i data-lucide="layout" class="w-4 h-4 text-purple-400"></i> 사이드바 배치 설정
               </label>
@@ -456,7 +456,7 @@
               </div>
             </div>
 
-            <div id="game-exit-reminder-section" class="pt-6 border-t border-white/5 space-y-4">
+            <div id="game-exit-reminder-section" class="pt-6 border-t border-white/5 space-y-4" data-settings-view="general-exit">
               <label class="section-label flex items-center gap-2 mb-4">
                 <i data-lucide="message-square-warning" class="w-4 h-4 text-purple-400"></i> 게임 종료 리마인더
               </label>
@@ -477,7 +477,7 @@
               </div>
             </div>
 
-            <div class="pt-6 border-t border-white/5 space-y-4">
+            <div class="pt-6 border-t border-white/5 space-y-4" data-settings-view="display-sidebar">
               <label class="section-label flex items-center gap-2 mb-4">
                 <i data-lucide="list-checks" class="w-4 h-4 text-purple-400"></i> 사이드바 메뉴 관리
               </label>
@@ -1298,7 +1298,7 @@
           <!-- 서브 탭 4: 기믹 & 도전과제 -->
           <div id="sub-tab-gimmick" class="sub-tab-content space-y-6">
             <!-- 인게임 기믹 및 시스템 알림 (기존 기믹 알림 병합 및 웨이브 알림 추가) -->
-            <div class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6">
+            <div class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6" data-settings-view="game-gimmick">
               <label class="section-label flex items-center gap-2">
                 <i data-lucide="shield-alert" class="w-4 h-4 text-indigo-400"></i> 인게임 기믹 및 시스템 알림
               </label>
@@ -1438,7 +1438,7 @@
             </div>
 
             <!-- 도전과제 완료 알림 위치 설정 및 가이드 -->
-            <div id="challenge-tracker-card" class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6">
+            <div id="challenge-tracker-card" class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6" data-settings-view="game-challenge">
               <label class="section-label flex items-center gap-2">
                 <i data-lucide="badge-check" class="w-4 h-4 text-indigo-400"></i> 도전과제 완료 알림 설정
               </label>
@@ -1887,11 +1887,11 @@
       <div id="section-data" class="settings-section space-y-8 hidden">
         <div class="settings-group">
           <h2 class="text-lg font-bold mb-6 flex items-center gap-2">
-            <i data-lucide="database" class="w-5 h-5 text-purple-500"></i> 데이터 백업 및 복구
+            <i data-lucide="database" class="w-5 h-5 text-purple-500"></i><span id="data-section-title">백업 & 복구 설정</span>
           </h2>
 
           <div class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6">
-            <div class="grid grid-cols-1 gap-4">
+            <div class="grid grid-cols-1 gap-4" data-settings-view="data-backup">
               <!-- 백업 -->
               <div class="p-5 bg-black/20 rounded-xl border border-white/5 flex items-center justify-between group">
                 <div class="flex flex-col gap-1">
@@ -1916,7 +1916,7 @@
               </div>
             </div>
 
-            <div class="p-4 bg-red-500/5 border border-red-500/10 rounded-xl flex items-start gap-3">
+            <div class="p-4 bg-red-500/5 border border-red-500/10 rounded-xl flex items-start gap-3" data-settings-view="data-backup">
               <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
               <div>
                 <p class="text-[11px] text-red-300 font-bold">주의사항</p>
@@ -1928,7 +1928,7 @@
             </div>
 
             <!-- 모험 일지 데이터 보관 정책 설정 -->
-            <div class="pt-6 border-t border-white/5 space-y-4">
+            <div class="pt-6 border-t border-white/5 space-y-4" data-settings-view="data-retention">
               <label class="section-label flex items-center gap-2 mb-2">
                 <i data-lucide="book-heart" class="w-4 h-4 text-purple-400"></i> 모험 일지 데이터 보관 설정
               </label>
@@ -2458,11 +2458,11 @@ window.bindElectronListenerCleanup();
 
     const SETTINGS_NAV_GROUPS = {
       general: [
-        { label: '앱 동작', icon: 'power', section: 'general' },
-        { label: '종료 리마인더', icon: 'message-square-warning', section: 'general', anchor: 'game-exit-reminder-section' },
+        { label: '앱 동작', icon: 'power', section: 'general', view: 'general-app' },
+        { label: '종료 리마인더', icon: 'message-square-warning', section: 'general', view: 'general-exit' },
       ],
       display: [
-        { label: '사이드바 & 독', icon: 'panel-left', section: 'general', anchor: 'sidebar-settings-section' },
+        { label: '사이드바 & 독', icon: 'panel-left', section: 'general', view: 'display-sidebar' },
         { label: '브라우저 오버레이', icon: 'globe-2', section: 'overlay' },
         { label: '퀵슬롯', icon: 'layout-grid', section: 'slots' },
       ],
@@ -2474,8 +2474,8 @@ window.bindElectronListenerCleanup();
         { label: '거래 게시판', icon: 'store', section: 'trade' },
       ],
       game: [
-        { label: '기믹 알림', icon: 'shield-alert', section: 'chatlog', subTab: 'sub-tab-gimmick' },
-        { label: '도전과제 완료 알림', icon: 'badge-check', section: 'chatlog', subTab: 'sub-tab-gimmick', anchor: 'challenge-tracker-card' },
+        { label: '기믹 알림', icon: 'shield-alert', section: 'chatlog', subTab: 'sub-tab-gimmick', view: 'game-gimmick' },
+        { label: '도전과제 완료 알림', icon: 'badge-check', section: 'chatlog', subTab: 'sub-tab-gimmick', view: 'game-challenge' },
         { label: '오늘 요약 HUD', icon: 'notebook-tabs', section: 'chatlog', subTab: 'sub-tab-today-summary' },
       ],
       sound: [
@@ -2487,8 +2487,8 @@ window.bindElectronListenerCleanup();
         { label: '단축키 설정', icon: 'keyboard', section: 'shortcuts' },
       ],
       data: [
-        { label: '백업 & 복구', icon: 'archive', section: 'data' },
-        { label: '데이터 보관', icon: 'calendar-clock', section: 'data', anchor: 'diary-keep-days-card' },
+        { label: '백업 & 복구', icon: 'archive', section: 'data', view: 'data-backup' },
+        { label: '데이터 보관', icon: 'calendar-clock', section: 'data', view: 'data-retention' },
       ],
       advanced: [
         { label: '네트워크 최적화', icon: 'zap', section: 'optimize' },
@@ -3323,25 +3323,25 @@ window.bindElectronListenerCleanup();
       }
     }
 
-    function scrollToSettingsAnchor(anchorId) {
-      if (!anchorId) return;
-      requestAnimationFrame(() => {
-        const contentArea = document.querySelector('.content-area');
-        const anchor = document.getElementById(anchorId);
-        if (!contentArea || !anchor) return;
-        const contextTabs = document.getElementById('settings-context-tabs');
-        const contentRect = contentArea.getBoundingClientRect();
-        const anchorRect = anchor.getBoundingClientRect();
-        const stickyOffset = (contextTabs?.offsetHeight || 0) + 12;
-        contentArea.scrollTop = Math.max(0, contentArea.scrollTop + anchorRect.top - contentRect.top - stickyOffset);
-      });
-    }
-
     function scrollSettingsToTop() {
       requestAnimationFrame(() => {
         const contentArea = document.querySelector('.content-area');
         if (contentArea) contentArea.scrollTop = 0;
       });
+    }
+
+    function applySettingsRouteView(route) {
+      const section = document.getElementById(`section-${route.section}`);
+      if (!section) return;
+      section.querySelectorAll('[data-settings-view]').forEach(element => {
+        element.classList.toggle('hidden', Boolean(route.view) && element.dataset.settingsView !== route.view);
+      });
+      const sectionTitle = route.section === 'general'
+        ? document.getElementById('general-section-title')
+        : route.section === 'data'
+          ? document.getElementById('data-section-title')
+          : null;
+      if (sectionTitle) sectionTitle.textContent = `${route.label} 설정`;
     }
 
     function renderSettingsContextTabs(groupId, activeRouteIndex) {
@@ -3374,8 +3374,8 @@ window.bindElectronListenerCleanup();
         const subTabButton = section?.querySelector(`.sub-tab-item[onclick*="${route.subTab}"]`);
         if (subTabButton) showSubSection(route.subTab, subTabButton);
       }
-      if (route.anchor) scrollToSettingsAnchor(route.anchor);
-      else scrollSettingsToTop();
+      applySettingsRouteView(route);
+      scrollSettingsToTop();
       window.refreshIcons();
     }
 

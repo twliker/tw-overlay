@@ -370,8 +370,8 @@ function checkRendererResources() {
   );
   const settingsRouteBlock = settingsPage.match(/const SETTINGS_NAV_GROUPS = \{([\s\S]*?)\n    \};/)?.[1] || '';
   const settingsRoutes = [...settingsRouteBlock.matchAll(
-    /\{ label: '([^']+)', icon: '[^']+', section: '([^']+)'(?:, subTab: '([^']+)')?(?:, anchor: '([^']+)')? \}/g,
-  )].map(([, label, section, subTab, anchor]) => ({ label, section, subTab, anchor }));
+    /\{ label: '([^']+)', icon: '[^']+', section: '([^']+)'(?:, subTab: '([^']+)')?(?:, view: '([^']+)')? \}/g,
+  )].map(([, label, section, subTab, view]) => ({ label, section, subTab, view }));
   assert.deepEqual(
     settingsRoutes.map(route => route.label),
     [
@@ -391,22 +391,18 @@ function checkRendererResources() {
       assert.match(settingsPage, new RegExp(`id="${route.subTab}"`),
         `${route.label} 메뉴의 내부 탭이 없습니다.`);
     }
-    if (route.anchor) {
-      assert.match(settingsPage, new RegExp(`id="${route.anchor}"`),
-        `${route.label} 메뉴의 이동 위치가 없습니다.`);
+    if (route.view) {
+      assert.match(settingsPage, new RegExp(`data-settings-view="${route.view}"`),
+        `${route.label} 메뉴의 독립 콘텐츠가 없습니다.`);
     }
   });
   assert.match(settingsPage, /id="settings-context-tabs" class="settings-context-tabs"/,
     '설정 화면의 가로 2depth 메뉴 영역이 없습니다.');
-  assert.match(settingsPage, /label: '도전과제 완료 알림'[^\n]*anchor: 'challenge-tracker-card'/,
-    '도전과제 완료 알림이 game-overlay 알림 설정으로 연결되지 않습니다.');
+  assert.match(settingsPage, /label: '도전과제 완료 알림'[^\n]*view: 'game-challenge'/,
+    '도전과제 완료 알림이 독립 설정 화면으로 연결되지 않습니다.');
   assert.match(settingsPage, /function showSettingsGroup\(/,
     '설정 1depth와 가로 2depth 메뉴 연결 함수가 없습니다.');
-  assert.match(settingsPage, /label: '앱 동작', icon: 'power', section: 'general' \}/,
-    '일반 메뉴 진입 시 설정 화면 최상단이 표시되어야 합니다.');
-  assert.match(settingsPage, /const stickyOffset = \(contextTabs\?\.offsetHeight \|\| 0\) \+ 12/,
-    '설정 중간 항목 이동 시 고정된 2depth 메뉴 높이가 반영되지 않습니다.');
-  assert.match(settingsPage, /if \(route\.anchor\) scrollToSettingsAnchor\(route\.anchor\);\s*else scrollSettingsToTop\(\);/,
+  assert.match(settingsPage, /applySettingsRouteView\(route\);\s*scrollSettingsToTop\(\);/,
     '설정 2depth 메뉴 전환 완료 후 최상단 스크롤이 보장되지 않습니다.');
   assert.match(settingsPage, /\.sub-tab-bar\s*\{\s*display:\s*none/,
     '동적 가로 2depth 메뉴와 기존 서브탭이 중복 표시됩니다.');
