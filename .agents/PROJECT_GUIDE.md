@@ -104,6 +104,7 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 - 채팅 채널 목록·색상·시간 표시는 `src/shared/chatChannels.ts`, 사이드바 카테고리 표시 순서는 `src/shared/sidebarCategories.ts`를 사용합니다.
 - 런처 메뉴 메타데이터는 `src/assets/data/sidebar_menus.json`을 단일 원본으로 사용하며, `src/shared/sidebarMenus.ts`가 형식과 동작 이름을 검증합니다. 트레이의 실제 동작 연결은 `src/modules/trayMenuActions.ts`에서 타입 완전성을 검사합니다.
 - 사냥 경험치 계산기의 기본 도핑·사냥터와 계산식은 `src/shared/huntingExpCalculator.ts`에서 관리합니다. 사용자 추가·수정 목록, 적용 상태, 사냥터, 시간당 처치 수와 해피아워 여부는 일반 설정에 저장합니다.
+- 렐릭 강화 계산기의 신조·루나리아 단계별 한도·재료·비용과 공식 강화 확률, 시뮬레이션·기댓값 계산은 `src/shared/relicCalculator.ts`에서 관리합니다. `relic-calculator-renderer.ts`는 펜던트·브라이슬릿 능력치 상세 입력과 결과 표시만 담당합니다.
 
 ### 데이터와 하위 호환성
 
@@ -134,6 +135,7 @@ DB 스키마나 저장 형식을 바꿀 때는 기존 사용자 데이터를 직
 - 공통 창 옵션과 메시징은 `windowOptions.ts`, `windowMessaging.ts` 등 전용 모듈을 우선 사용합니다.
 - UI를 변경할 때는 `DESIGN_TOKENS.md`와 기존 DOM 계약을 유지합니다.
 - 설정 화면의 저장 입력 수집, 수신 설정의 DOM 입력 반영, 전역 단축키 녹화·기본값 복원, 사이드바 메뉴 표시와 알림음·볼륨 제어처럼 독립 가능한 로직은 `src/renderer/settings`의 TypeScript 모듈로 분리하며, `settings.html`은 기존 마크업과 초기화 오케스트레이션을 유지합니다.
+- 설정 화면의 왼쪽 메뉴는 9개의 1depth 분류만 표시하고, 2depth는 콘텐츠 상단 가로 탭으로 렌더링합니다. 2depth 항목은 앵커 이동이 아니라 선택한 설정 콘텐츠만 표시하는 독립 화면 방식으로 동작합니다.
 
 ## 빌드와 검증
 
