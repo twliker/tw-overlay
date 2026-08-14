@@ -404,6 +404,12 @@ function checkRendererResources() {
     '설정 1depth와 가로 2depth 메뉴 연결 함수가 없습니다.');
   assert.match(settingsPage, /applySettingsRouteView\(route\);\s*scrollSettingsToTop\(\);/,
     '설정 2depth 메뉴 전환 완료 후 최상단 스크롤이 보장되지 않습니다.');
+  ['sidebar-settings-section', 'game-exit-reminder-section'].forEach(id => {
+    assert.doesNotMatch(settingsPage, new RegExp(`id="${id}" class="[^"]*(?:pt-6|border-t)`),
+      `${id} 독립 화면 상단에 이전 구분용 여백이 남아 있습니다.`);
+  });
+  assert.doesNotMatch(settingsPage, /class="[^"]*(?:pt-6|border-t)[^"]*" data-settings-view="data-retention"/,
+    '데이터 보관 독립 화면 상단에 이전 구분용 여백이 남아 있습니다.');
   assert.match(settingsPage, /\.sub-tab-bar\s*\{\s*display:\s*none/,
     '동적 가로 2depth 메뉴와 기존 서브탭이 중복 표시됩니다.');
   assert.match(settingsPage, /\.nav-container\s*\{[\s\S]*?overflow-y:\s*hidden/,
