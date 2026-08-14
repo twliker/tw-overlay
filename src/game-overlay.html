@@ -168,8 +168,8 @@
     /* ── XP HUD ── */
     .xp-hud {
       position: fixed;
-      left: 50px;
-      bottom: 110px;
+      left: 200px;
+      bottom: 0;
       padding: 10px 16px;
       background: rgba(15, 18, 30, 0.85);
       backdrop-filter: blur(12px);
@@ -420,8 +420,8 @@
     /* ── 버프 타이머 HUD ── */
     .buff-hud {
       position: fixed;
-      left: 20px;
-      bottom: 120px;
+      left: 350px;
+      bottom: 0;
       display: flex;
       flex-direction: row;
       flex-wrap: wrap;
@@ -1770,6 +1770,73 @@
     let sessionIsActive = false;
     let currentConfig = null;
 
+    function measureHud(element) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return rect;
+
+      // display:none 상태의 HUD도 실제 콘텐츠 크기로 판정하기 위해 화면에 보이지 않는 복제본을 측정합니다.
+      const clone = element.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.classList.remove('hidden');
+      clone.style.setProperty('display', 'flex', 'important');
+      clone.style.setProperty('visibility', 'hidden', 'important');
+      clone.style.setProperty('opacity', '0', 'important');
+      clone.style.setProperty('left', '0', 'important');
+      clone.style.setProperty('bottom', '0', 'important');
+      document.body.appendChild(clone);
+      const measured = clone.getBoundingClientRect();
+      clone.remove();
+      return measured;
+    }
+
+    function recoverHudPosition(element, position) {
+      const left = Number(position?.left);
+      const bottom = Number(position?.bottom);
+      const size = measureHud(element);
+      const width = Math.max(1, size.width);
+      const height = Math.max(1, size.height);
+      const top = window.innerHeight - bottom - height;
+      const intersectsViewport = Number.isFinite(left)
+        && Number.isFinite(bottom)
+        && left + width > 0
+        && left < window.innerWidth
+        && top + height > 0
+        && top < window.innerHeight;
+
+      if (intersectsViewport) return { left, bottom, recovered: false };
+      return {
+        left: Math.round((window.innerWidth - width) / 2),
+        bottom: Math.round((window.innerHeight - height) / 2),
+        recovered: true,
+      };
+    }
+
+    function applySafeHudPositions(config) {
+      const recoveredSettings = {};
+      const positionSpecs = [
+        ['xp-hud', 'xpWidgetPos', config.xpWidgetPos || window.electronAPI.DEFAULT_CONFIG.xpWidgetPos],
+        ['abandoned-widget', 'abandonedWidgetPos', config.abandonedWidgetPos || window.electronAPI.DEFAULT_CONFIG.abandonedWidgetPos],
+        ['buff-hud', 'buffTimerHudPos', config.buffTimerHudPos || window.electronAPI.DEFAULT_CONFIG.buffTimerHudPos],
+        ['quest-hud', 'forgeQuestHudPos', config.forgeQuestHudPos || window.electronAPI.DEFAULT_CONFIG.forgeQuestHudPos],
+      ];
+
+      positionSpecs.forEach(([elementId, settingKey, position]) => {
+        const element = document.getElementById(elementId);
+        if (!element) return;
+        const safePosition = recoverHudPosition(element, position);
+        element.style.left = `${safePosition.left}px`;
+        element.style.bottom = `${safePosition.bottom}px`;
+        if (safePosition.recovered) {
+          recoveredSettings[settingKey] = { left: safePosition.left, bottom: safePosition.bottom };
+        }
+      });
+
+      if (Object.keys(recoveredSettings).length > 0) {
+        currentConfig = { ...currentConfig, ...recoveredSettings };
+        window.electronAPI.applySettings(recoveredSettings);
+      }
+    }
+
     // 1초마다 경과 시간 실시간 업데이트
     setInterval(() => {
       const elapsedEl = document.getElementById('xp-elapsed');
@@ -1788,7 +1855,6 @@
       const oldShowXpWidget = showXpWidget;
       showXpWidget = config.showXpWidget !== false;
       const hud = document.getElementById('xp-hud');
-      const arWidget = document.getElementById('abandoned-widget');
 
       if (hud) {
         if (!showXpWidget) {
@@ -1800,21 +1866,6 @@
             refreshXpStats();
           }
         }
-
-        if (config.xpWidgetPos) {
-          // 잘못 저장된 음수 좌표도 렌더링 단계에서 화면 밖으로 나가지 않게 방어한다.
-          const left = Math.max(0, config.xpWidgetPos.left);
-          const bottom = config.xpWidgetPos.bottom;
-
-          hud.style.left = `${left}px`;
-          hud.style.bottom = `${bottom}px`;
-        }
-      }
-
-      // 어벤던로드 위젯 독립 위치 적용
-      if (arWidget && config.abandonedWidgetPos) {
-        arWidget.style.left = `${config.abandonedWidgetPos.left}px`;
-        arWidget.style.bottom = `${config.abandonedWidgetPos.bottom}px`;
       }
 
       // 버프 HUD 표시 여부 제어
@@ -1822,22 +1873,12 @@
       if (buffHud) {
         if (config.showBuffHud === false) buffHud.classList.add('hidden');
         else buffHud.classList.remove('hidden');
-
-        if (config.buffTimerHudPos) {
-          buffHud.style.left = `${config.buffTimerHudPos.left}px`;
-          buffHud.style.bottom = `${config.buffTimerHudPos.bottom}px`;
-        }
       }
+      applySafeHudPositions(config);
+    });
 
-      // 도전과제 HUD 위치 제어
-      const questHud = document.getElementById('quest-hud');
-      if (questHud) {
-        const questHudPos = config.questHudPos || config.forgeQuestHudPos;
-        if (questHudPos) {
-          questHud.style.left = `${questHudPos.left}px`;
-          questHud.style.bottom = `${questHudPos.bottom}px`;
-        }
-      }
+    window.addEventListener('resize', () => {
+      if (currentConfig) applySafeHudPositions(currentConfig);
     });
 
     function updateXpElapsedDisplay() {

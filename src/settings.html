@@ -1445,14 +1445,14 @@
                   <div class="space-y-1">
                     <label class="text-xs font-bold text-slate-500">가로 좌표 (Left)</label>
                     <div class="flex items-center gap-1">
-                      <input type="number" id="forge-hud-pos-left" min="0" max="2000" step="5" value="50" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
+                      <input type="number" id="forge-hud-pos-left" min="-2000" max="2000" step="5" value="50" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
                       <span class="text-xs text-slate-500 font-bold">px</span>
                     </div>
                   </div>
                   <div class="space-y-1">
                     <label class="text-xs font-bold text-slate-500">세로 좌표 (Bottom)</label>
                     <div class="flex items-center gap-1">
-                      <input type="number" id="forge-hud-pos-bottom" min="0" max="2000" step="5" value="215" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
+                      <input type="number" id="forge-hud-pos-bottom" min="-2000" max="2000" step="5" value="215" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
                       <span class="text-xs text-slate-500 font-bold">px</span>
                     </div>
                   </div>
@@ -1888,7 +1888,7 @@
                   <div>
                     <h3 class="text-xl font-black text-white">TW-Overlay</h3>
                     <p class="text-xs text-slate-500 font-bold mt-1">현재 버전 <span id="app-version"
-                        class="text-purple-400">2.3.0</span></p>
+                        class="text-purple-400">2.3.1</span></p>
                   </div>
                 </div>
                 <div class="flex flex-col items-end gap-2">
@@ -2744,8 +2744,9 @@ window.bindElectronListenerCleanup();
 
     function applyQuestHudPositionOnly() {
       try {
-        const left = document.getElementById('forge-hud-pos-left') ? parseInt(document.getElementById('forge-hud-pos-left').value) : 50;
-        const bottom = document.getElementById('forge-hud-pos-bottom') ? parseInt(document.getElementById('forge-hud-pos-bottom').value) : 215;
+        const defaultPosition = window.electronAPI.DEFAULT_CONFIG.forgeQuestHudPos;
+        const left = document.getElementById('forge-hud-pos-left') ? parseInt(document.getElementById('forge-hud-pos-left').value) : defaultPosition.left;
+        const bottom = document.getElementById('forge-hud-pos-bottom') ? parseInt(document.getElementById('forge-hud-pos-bottom').value) : defaultPosition.bottom;
 
         // 1) 위치 정보 설정을 오버레이에 즉시 전송
         window.electronAPI.applySettings({
@@ -3099,7 +3100,7 @@ window.bindElectronListenerCleanup();
         toggleNicknameColorPickers();
       }
 
-      const forgeHudPos = config.forgeQuestHudPos || { left: 50, bottom: 215 };
+      const forgeHudPos = config.forgeQuestHudPos || window.electronAPI.DEFAULT_CONFIG.forgeQuestHudPos;
       if (document.getElementById('forge-hud-pos-left')) {
         document.getElementById('forge-hud-pos-left').value = forgeHudPos.left;
       }
@@ -3744,10 +3745,12 @@ window.bindElectronListenerCleanup();
           chatLogPath: document.getElementById('chat-log-path-input').value,
           chatLogAutoDeleteDays: parseInt(document.getElementById('chat-log-auto-delete-input').value) || 0,
           ...collectChatAlertSettings(),
-          forgeQuestHudPos: {
-            left: document.getElementById('forge-hud-pos-left') ? parseInt(document.getElementById('forge-hud-pos-left').value) : 50,
-            bottom: document.getElementById('forge-hud-pos-bottom') ? parseInt(document.getElementById('forge-hud-pos-bottom').value) : 215
-          }
+          forgeQuestHudPos: document.getElementById('forge-hud-pos-left') && document.getElementById('forge-hud-pos-bottom')
+            ? {
+                left: parseInt(document.getElementById('forge-hud-pos-left').value),
+                bottom: parseInt(document.getElementById('forge-hud-pos-bottom').value)
+              }
+            : { ...window.electronAPI.DEFAULT_CONFIG.forgeQuestHudPos }
         };
         window.electronAPI.applySettings(settings);
         window.electronAPI.saveQuickSlots(validSlots);

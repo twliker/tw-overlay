@@ -4,7 +4,7 @@
 import { ipcMain, shell, app, BrowserWindow, dialog, screen } from 'electron';
 import * as path from 'path';
 import * as config from './config';
-import { AppConfig, QuickSlotItem } from './constants';
+import { AppConfig, QuickSlotItem, DEFAULT_CONFIG } from './constants';
 import * as fs from 'fs';
 import { resolveSafeChildFile } from './safePath';
 import { chatLogManager } from './chatLogManager';
@@ -51,10 +51,15 @@ function triggerGameOverlayEffect(
 
   const bounds = overlayWin.getBounds();
   if (bounds.width === 0 || bounds.height === 0 || !overlayWin.isVisible()) {
-    if (logLifecycle) console.log('[IPC] gameOverlayWindow size is 0 or hidden. Setting full screen bounds...');
-    const primaryDisplay = screen.getPrimaryDisplay();
-    const { width, height } = primaryDisplay.workAreaSize;
-    overlayWin.setBounds({ x: 0, y: 0, width, height });
+    if (logLifecycle) console.log('[IPC] gameOverlayWindow size is 0 or hidden. Restoring safe display bounds...');
+    const trackedGameRect = wm.getGameRect();
+    const safeBounds = trackedGameRect || screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
+    overlayWin.setBounds({
+      x: safeBounds.x,
+      y: safeBounds.y,
+      width: safeBounds.width,
+      height: safeBounds.height,
+    });
     overlayWin.showInactive();
   }
 
@@ -82,6 +87,10 @@ function triggerGameOverlayEffect(
 export function register(): void {
   if (_registered) return;
   _registered = true;
+
+  ipcMain.on('get-default-config-sync', event => {
+    event.returnValue = DEFAULT_CONFIG;
+  });
 
   ipcMain.on('set-ignore-mouse-events', (event, ignore: boolean, options: { forward?: boolean }) => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -112,7 +121,7 @@ export function register(): void {
 
   ipcMain.on('set-window-position', (event, x: number, y: number) => {
     const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
+    if (win && Number.isFinite(x) && Number.isFinite(y)) {
       win.setPosition(Math.round(x), Math.round(y));
     }
   });

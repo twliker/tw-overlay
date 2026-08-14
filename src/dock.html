@@ -169,6 +169,7 @@
     .dock-flyout-submenu {
       display: none;
       position: absolute;
+      left: 50%;
       background: rgba(15, 18, 30, 0.96) !important;
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -178,8 +179,15 @@
       gap: 6px;
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 25px var(--theme-glow, rgba(168, 85, 247, 0.15));
       z-index: 1000;
-      white-space: nowrap;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      box-sizing: border-box;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-content: center;
+      white-space: normal;
       pointer-events: auto;
+      transform: translateX(calc(-50% + var(--dock-flyout-shift, 0px)));
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
@@ -238,6 +246,7 @@
     /* 서브메뉴 칩 스타일 */
     .dock-submenu-chip {
       display: flex;
+      flex: 0 0 auto;
       align-items: center;
       gap: 6px;
       padding: 6px 12px;
@@ -247,6 +256,7 @@
       color: var(--theme-color, #cbd5e1);
       font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
@@ -288,6 +298,28 @@
     let appConfig = null;
     let menuData = [];
     let activeKeys = [];
+
+    function fitFlyoutToViewport(flyout) {
+      if (!flyout) return;
+
+      flyout.style.setProperty('--dock-flyout-shift', '0px');
+      requestAnimationFrame(() => {
+        if (getComputedStyle(flyout).display === 'none') return;
+
+        const viewportPadding = 12;
+        const rect = flyout.getBoundingClientRect();
+        let shift = 0;
+
+        if (rect.left < viewportPadding) {
+          shift = viewportPadding - rect.left;
+        }
+        if (rect.right + shift > window.innerWidth - viewportPadding) {
+          shift += window.innerWidth - viewportPadding - (rect.right + shift);
+        }
+
+        flyout.style.setProperty('--dock-flyout-shift', `${Math.round(shift)}px`);
+      });
+    }
 
     async function loadMenus() {
       try {
@@ -359,6 +391,7 @@
         if (flyout) {
           // 카테고리 기본 테마 색상 적용
           flyout.classList.add(colorClass);
+          catItem.addEventListener('mouseenter', () => fitFlyoutToViewport(flyout));
         }
         let visibleCount = 0;
 
@@ -620,6 +653,10 @@
     window.electronAPI.onActiveWindows((keys) => {
       activeKeys = keys;
       updateActiveStates();
+    });
+
+    window.addEventListener('resize', () => {
+      document.querySelectorAll('.dock-flyout-submenu').forEach(fitFlyoutToViewport);
     });
 
     // 로드

@@ -501,7 +501,7 @@
         <div>
           <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">좌측 여백 (Left)</div>
           <div style="position:relative;">
-            <input type="number" id="pos-left" class="num-input" min="0" max="3000" value="50">
+            <input type="number" id="pos-left" class="num-input" min="-3000" max="3000" value="200">
             <span
               style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text-muted);font-weight:700;">px</span>
           </div>
@@ -509,7 +509,7 @@
         <div>
           <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">하단 여백 (Bottom)</div>
           <div style="position:relative;">
-            <input type="number" id="pos-bottom" class="num-input" min="0" max="3000" value="110">
+            <input type="number" id="pos-bottom" class="num-input" min="-3000" max="3000" value="0">
             <span
               style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text-muted);font-weight:700;">px</span>
           </div>
@@ -775,7 +775,7 @@
     });
 
     document.getElementById('btn-apply-pos').addEventListener('click', () => {
-      const left = Math.max(0, parseInt(document.getElementById('pos-left').value) || 0);
+      const left = parseInt(document.getElementById('pos-left').value) || 0;
       const bottom = parseInt(document.getElementById('pos-bottom').value) || 0;
       window.electronAPI.applySettings({ xpWidgetPos: { left, bottom } });
     });

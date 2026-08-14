@@ -13,7 +13,8 @@ import * as tracker from './tracker';
 import { log } from './logger';
 import { buffTimerManager } from './buffTimerManager';
 import * as diaryDb from './diaryDb';
-import type { EquipmentDictionaryItem } from '../shared/types';
+import type { EquipmentDictionaryItem, WindowPositionKey } from '../shared/types';
+import { copyDefaultWindowPosition } from '../shared/windowPositions';
 import { collectIncompleteContents } from './contentsSummary';
 import { getStandardOptions, isValidCoordinate } from './windowOptions';
 
@@ -127,7 +128,7 @@ export function createGameOverlayWindow(): void {
 interface ManagedWindow {
   ref: BrowserWindow | null;
   pos: WindowPosition;
-  key: string;
+  key: WindowPositionKey;
   html: string;
   width: number;
   height: number;
@@ -146,54 +147,46 @@ function applyChatOverlayClickThrough(win: BrowserWindow): void {
 
 const windowRegistry: Record<string, ManagedWindow> = {
   settings: {
-    ref: null, pos: { offsetX: -1110, offsetY: 40 }, key: 'settings', html: 'settings.html', width: 1100, height: 720,
-    calcPosition: (gr, pos) => {
-      const { width: screenWidth } = screen.getPrimaryDisplay().workAreaSize;
-      let targetX = Math.round(gr.x + gr.width + pos.offsetX);
-      const targetY = Math.round(gr.y + pos.offsetY);
-      if (targetX < 0) targetX = 10;
-      if (targetX + 1100 > screenWidth) targetX = screenWidth - 1110;
-      return { x: targetX, y: targetY };
-    }
+    ref: null, pos: copyDefaultWindowPosition('settings'), key: 'settings', html: 'settings.html', width: 1100, height: 720
   },
-  gallery: { ref: null, pos: { offsetX: -450, offsetY: 40 }, key: 'gallery', html: 'gallery.html', width: 450, height: 600 },
-  abbreviation: { ref: null, pos: { offsetX: -550, offsetY: 40 }, key: 'abbreviation', html: 'abbreviation.html', width: 540, height: 720 },
-  equipmentDic: { ref: null, pos: { offsetX: -1120, offsetY: 40 }, key: 'equipmentDic', html: 'equipment-dic.html', width: 1120, height: 800 },
-  buffs: { ref: null, pos: { offsetX: -1080, offsetY: 40 }, key: 'buffs', html: 'buffs.html', width: 1080, height: 740 },
-  bossSettings: { ref: null, pos: { offsetX: -460, offsetY: 40 }, key: 'bossSettings', html: 'boss-settings.html', width: 460, height: 780 },
-  etaRanking: { ref: null, pos: { offsetX: -400, offsetY: 40 }, key: 'etaRanking', html: 'eta-ranking.html', width: 400, height: 600 },
-  trade: { ref: null, pos: { offsetX: -450, offsetY: 40 }, key: 'trade', html: 'trade.html', width: 450, height: 600 },
-  coefficientCalculator: { ref: null, pos: { offsetX: -1430, offsetY: 40 }, key: 'coefficientCalculator', html: 'coefficient-calculator.html', width: 1420, height: 860 },
+  gallery: { ref: null, pos: copyDefaultWindowPosition('gallery'), key: 'gallery', html: 'gallery.html', width: 450, height: 600 },
+  abbreviation: { ref: null, pos: copyDefaultWindowPosition('abbreviation'), key: 'abbreviation', html: 'abbreviation.html', width: 540, height: 720 },
+  equipmentDic: { ref: null, pos: copyDefaultWindowPosition('equipmentDic'), key: 'equipmentDic', html: 'equipment-dic.html', width: 1120, height: 800 },
+  buffs: { ref: null, pos: copyDefaultWindowPosition('buffs'), key: 'buffs', html: 'buffs.html', width: 1080, height: 740 },
+  bossSettings: { ref: null, pos: copyDefaultWindowPosition('bossSettings'), key: 'bossSettings', html: 'boss-settings.html', width: 460, height: 780 },
+  etaRanking: { ref: null, pos: copyDefaultWindowPosition('etaRanking'), key: 'etaRanking', html: 'eta-ranking.html', width: 400, height: 600 },
+  trade: { ref: null, pos: copyDefaultWindowPosition('trade'), key: 'trade', html: 'trade.html', width: 450, height: 600 },
+  coefficientCalculator: { ref: null, pos: copyDefaultWindowPosition('coefficientCalculator'), key: 'coefficientCalculator', html: 'coefficient-calculator.html', width: 1420, height: 860 },
   contentsChecker: {
-    ref: null, pos: { offsetX: -400, offsetY: 40 }, key: 'contentsChecker', html: 'contents-checker.html', width: 400, height: 1200,
+    ref: null, pos: copyDefaultWindowPosition('contentsChecker'), key: 'contentsChecker', html: 'contents-checker.html', width: 400, height: 1200,
     onClose: () => {
       broadcastConfig();
     }
   },
   focusedChat: {
-    ref: null, pos: { offsetX: -470, offsetY: 40 }, key: 'focusedChat', html: 'focused-chat.html', width: 460, height: 720,
+    ref: null, pos: copyDefaultWindowPosition('focusedChat'), key: 'focusedChat', html: 'focused-chat.html', width: 460, height: 720,
     onClose: () => { void import('./chatLogProcessor').then(mod => mod.chatLogProcessor.clearFocusedChatSession()); }
   },
-  evolutionCalculator: { ref: null, pos: { offsetX: -580, offsetY: 40 }, key: 'evolutionCalculator', html: 'evolution-calculator.html', width: 600, height: 720 },
-  thesisCoreCalculator: { ref: null, pos: { offsetX: -850, offsetY: 40 }, key: 'thesisCoreCalculator', html: 'thesis-core-calculator.html', width: 850, height: 880 },
-  magicStoneCalculator: { ref: null, pos: { offsetX: -400, offsetY: 40 }, key: 'magicStoneCalculator', html: 'magic-stone-calculator.html', width: 400, height: 800 },
-  customAlert: { ref: null, pos: { offsetX: -580, offsetY: 40 }, key: 'customAlert', html: 'custom-alert.html', width: 580, height: 640 },
-  diary: { ref: null, pos: { offsetX: -850, offsetY: 40 }, key: 'diary', html: 'diary.html', width: 1400, height: 920 },
-  uniformColor: { ref: null, pos: { offsetX: -360, offsetY: 40 }, key: 'uniformColor', html: 'uniform-color.html', width: 360, height: 800 },
-  swordEnhance: { ref: null, pos: { offsetX: -1300, offsetY: 40 }, key: 'swordEnhance', html: 'sword-enhance.html', width: 1300, height: 850 },
-  shoutHistory: { ref: null, pos: { offsetX: -460, offsetY: 40 }, key: 'shoutHistory', html: 'shout-history.html', width: 450, height: 600 },
-  gameOverlay: { ref: null, pos: { offsetX: 0, offsetY: 0 }, key: 'gameOverlay', html: 'game-overlay.html', width: 0, height: 0 },
-  buffTimer: { ref: null, pos: { offsetX: -900, offsetY: 40 }, key: 'buffTimer', html: 'buff-timer.html', width: 900, height: 850 },
-  xpHud: { ref: null, pos: { offsetX: -420, offsetY: 40 }, key: 'xpHud', html: 'xp-hud.html', width: 420, height: 1050 },
-  scamDetector: { ref: null, pos: { offsetX: -480, offsetY: 40 }, key: 'scamDetector', html: 'scam-detector.html', width: 480, height: 780 },
-  sienaAura: { ref: null, pos: { offsetX: -900, offsetY: 40 }, key: 'sienaAura', html: 'siena-aura.html', width: 1230, height: 930 },
-  wordAlarm: { ref: null, pos: { offsetX: -450, offsetY: 40 }, key: 'wordAlarm', html: 'word-alarm.html', width: 450, height: 950 },
-  discordAlarm: { ref: null, pos: { offsetX: -450, offsetY: 40 }, key: 'discordAlarm', html: 'discord-alarm.html', width: 450, height: 950 },
-  huntingPathSimulator: { ref: null, pos: { offsetX: -860, offsetY: 40 }, key: 'huntingPathSimulator', html: 'hunting-path-simulator.html', width: 860, height: 800 },
-  stopwatch: { ref: null, pos: { offsetX: -870, offsetY: 40 }, key: 'stopwatch', html: 'stopwatch.html', width: 870, height: 750 },
+  evolutionCalculator: { ref: null, pos: copyDefaultWindowPosition('evolutionCalculator'), key: 'evolutionCalculator', html: 'evolution-calculator.html', width: 600, height: 720 },
+  thesisCoreCalculator: { ref: null, pos: copyDefaultWindowPosition('thesisCoreCalculator'), key: 'thesisCoreCalculator', html: 'thesis-core-calculator.html', width: 850, height: 880 },
+  magicStoneCalculator: { ref: null, pos: copyDefaultWindowPosition('magicStoneCalculator'), key: 'magicStoneCalculator', html: 'magic-stone-calculator.html', width: 400, height: 800 },
+  customAlert: { ref: null, pos: copyDefaultWindowPosition('customAlert'), key: 'customAlert', html: 'custom-alert.html', width: 580, height: 640 },
+  diary: { ref: null, pos: copyDefaultWindowPosition('diary'), key: 'diary', html: 'diary.html', width: 1400, height: 920 },
+  uniformColor: { ref: null, pos: copyDefaultWindowPosition('uniformColor'), key: 'uniformColor', html: 'uniform-color.html', width: 360, height: 800 },
+  swordEnhance: { ref: null, pos: copyDefaultWindowPosition('swordEnhance'), key: 'swordEnhance', html: 'sword-enhance.html', width: 1300, height: 850 },
+  shoutHistory: { ref: null, pos: copyDefaultWindowPosition('shoutHistory'), key: 'shoutHistory', html: 'shout-history.html', width: 450, height: 600 },
+  gameOverlay: { ref: null, pos: copyDefaultWindowPosition('gameOverlay'), key: 'gameOverlay', html: 'game-overlay.html', width: 0, height: 0 },
+  buffTimer: { ref: null, pos: copyDefaultWindowPosition('buffTimer'), key: 'buffTimer', html: 'buff-timer.html', width: 900, height: 850 },
+  xpHud: { ref: null, pos: copyDefaultWindowPosition('xpHud'), key: 'xpHud', html: 'xp-hud.html', width: 420, height: 1050 },
+  scamDetector: { ref: null, pos: copyDefaultWindowPosition('scamDetector'), key: 'scamDetector', html: 'scam-detector.html', width: 480, height: 780 },
+  sienaAura: { ref: null, pos: copyDefaultWindowPosition('sienaAura'), key: 'sienaAura', html: 'siena-aura.html', width: 1230, height: 930 },
+  wordAlarm: { ref: null, pos: copyDefaultWindowPosition('wordAlarm'), key: 'wordAlarm', html: 'word-alarm.html', width: 450, height: 950 },
+  discordAlarm: { ref: null, pos: copyDefaultWindowPosition('discordAlarm'), key: 'discordAlarm', html: 'discord-alarm.html', width: 450, height: 950 },
+  huntingPathSimulator: { ref: null, pos: copyDefaultWindowPosition('huntingPathSimulator'), key: 'huntingPathSimulator', html: 'hunting-path-simulator.html', width: 860, height: 800 },
+  stopwatch: { ref: null, pos: copyDefaultWindowPosition('stopwatch'), key: 'stopwatch', html: 'stopwatch.html', width: 870, height: 750 },
   chatOverlay: {
     ref: null,
-    pos: { offsetX: -460, offsetY: 450 },
+    pos: copyDefaultWindowPosition('chatOverlay'),
     key: 'chatOverlay',
     html: 'chat-overlay.html',
     width: 450,
@@ -234,7 +227,7 @@ const windowRegistry: Record<string, ManagedWindow> = {
   },
   chatOverlaySub: {
     ref: null,
-    pos: { offsetX: -460, offsetY: 240 }, // Main 창과 겹치지 않게 기본 Y축 오프셋을 240으로 배치
+    pos: copyDefaultWindowPosition('chatOverlaySub'), // Main 창과 겹치지 않게 기본 Y축 오프셋을 240으로 배치
     key: 'chatOverlaySub',
     html: 'chat-overlay.html',
     width: 450,
@@ -252,7 +245,7 @@ const windowRegistry: Record<string, ManagedWindow> = {
   },
   chatOverlaySub2: {
     ref: null,
-    pos: { offsetX: -460, offsetY: 40 }, // Main 창과 겹치지 않게 기본 Y축 오프셋을 40으로 배치
+    pos: copyDefaultWindowPosition('chatOverlaySub2'), // Main 창과 겹치지 않게 기본 Y축 오프셋을 40으로 배치
     key: 'chatOverlaySub2',
     html: 'chat-overlay.html',
     width: 450,
@@ -270,7 +263,7 @@ const windowRegistry: Record<string, ManagedWindow> = {
   },
   dock: {
     ref: null,
-    pos: { offsetX: 0, offsetY: 0 },
+    pos: copyDefaultWindowPosition('dock'),
     key: 'dock',
     html: 'dock.html',
     width: 800,
@@ -297,9 +290,21 @@ let gameRect: GameRect | null = null;
 let physicalGameRect: GameRect | null = null; // syncOverlay 재호출용 물리(Win32) 좌표 — DIP 이중 변환 방지
 let isGameFullscreen = false;
 let lastForegroundSize: { width: number; height: number } | null = null;
-let overlayPos: WindowPosition = { offsetX: 10, offsetY: 10 };
+let overlayPos: WindowPosition = copyDefaultWindowPosition('overlay');
 let isTracking = false;
-const programmaticMoveTimeMap: Record<string, number> = {};
+interface ProgrammaticMove {
+  x: number;
+  y: number;
+  fromX: number;
+  fromY: number;
+  /**
+   * setPosition/setBounds 직후 Windows가 중간 move 이벤트를 보내는 짧은 구간만
+   * 좌표 불일치를 허용합니다. 최종 목표 좌표 일치는 시간과 무관하게 소비합니다.
+   */
+  ignoreMismatchUntil: number;
+}
+
+const programmaticMoves: Record<string, ProgrammaticMove> = {};
 let isClickThrough = false;
 let isApplyingSize = false;
 let isToolbarShown = true;
@@ -312,10 +317,51 @@ let isContentsCheckerVisible = false;
 let onOverlayReady: (() => void) | null = null;
 let mandatoryUpdateLock = false;
 
-function setProgrammaticMove(key: string): void { programmaticMoveTimeMap[key] = Date.now(); }
-function consumeProgrammaticMove(key: string): boolean {
-  const lastTime = programmaticMoveTimeMap[key] || 0;
-  return (Date.now() - lastTime) < 200; // 200ms 시간 안전 가드
+function setProgrammaticMove(key: string, x?: number, y?: number): void {
+  if (x === undefined || y === undefined) return;
+  const win = key === 'main'
+    ? mainWindow
+    : key === 'overlay'
+      ? overlayWindow
+      : windowRegistry[key as WindowPositionKey]?.ref;
+  const bounds = win && !win.isDestroyed() ? win.getBounds() : { x, y };
+  programmaticMoves[key] = {
+    x,
+    y,
+    fromX: bounds.x,
+    fromY: bounds.y,
+    ignoreMismatchUntil: Date.now() + 1000,
+  };
+}
+
+function consumeProgrammaticMove(key: string, win?: BrowserWindow | null): boolean {
+  const pending = programmaticMoves[key];
+  if (!pending) return false;
+
+  if (win && !win.isDestroyed()) {
+    const bounds = win.getBounds();
+    const reachedTarget = Math.abs(bounds.x - pending.x) <= POSITION_THRESHOLD
+      && Math.abs(bounds.y - pending.y) <= POSITION_THRESHOLD;
+    if (reachedTarget) {
+      delete programmaticMoves[key];
+      return true;
+    }
+
+    // Windows가 X/Y를 나누어 적용하며 보내는 중간 이벤트만 무시합니다.
+    // 명령 전 좌표와 목표 좌표가 만드는 범위를 벗어나면 즉시 사용자 드래그로 간주합니다.
+    const isWithinMovePath = (
+      value: number,
+      from: number,
+      to: number,
+    ) => value >= Math.min(from, to) - POSITION_THRESHOLD
+      && value <= Math.max(from, to) + POSITION_THRESHOLD;
+    const isNativeIntermediateMove = isWithinMovePath(bounds.x, pending.fromX, pending.x)
+      && isWithinMovePath(bounds.y, pending.fromY, pending.y);
+    if (Date.now() <= pending.ignoreMismatchUntil && isNativeIntermediateMove) return true;
+  }
+
+  delete programmaticMoves[key];
+  return false;
 }
 
 function init() {
@@ -334,9 +380,10 @@ function init() {
 }
 init();
 
-function savePosition(winType: string, pos: WindowPosition, immediate = false) {
+function savePosition(winType: WindowPositionKey, pos: WindowPosition, immediate = false) {
   const currentCfg = config.load();
   const positions = { ...(currentCfg.positions || {}), [winType]: { ...pos } };
+  config.markStoredPosition(winType);
   if (immediate) config.saveImmediate({ positions });
   else config.save({ positions });
 }
@@ -454,7 +501,7 @@ export function createMainWindow(): BrowserWindow {
     mainWindow?.webContents.send('config-data', config.load());
     mainWindow?.webContents.send('click-through-status', isClickThrough);
   });
-  mainWindow.on('move', () => { consumeProgrammaticMove('main'); });
+  mainWindow.on('move', () => { consumeProgrammaticMove('main', mainWindow); });
   attachStackListeners(mainWindow);
   return mainWindow;
 }
@@ -484,7 +531,7 @@ function createOverlayWindow(targetUrl?: string): void {
   });
   overlayWindow.on('move', () => {
     // 전체화면(isGameFullscreen) 상태일 때는 사용자 이동 오프셋을 덮어쓰거나 저장하지 않음 (창모드 복귀 시 위치 유지를 위해)
-    if (isClosing || consumeProgrammaticMove('overlay') || isApplyingSize || !overlayWindow || isGameFullscreen) return;
+    if (isClosing || consumeProgrammaticMove('overlay', overlayWindow) || isApplyingSize || !overlayWindow || isGameFullscreen) return;
     const b = overlayWindow.getBounds();
     if (isTracking && gameRect) {
       overlayPos.offsetX = b.x - gameRect.x;
@@ -559,21 +606,68 @@ function getOverlapArea(
 }
 
 function isVisibleOnScreens(x: number, y: number, width: number, height: number): boolean {
-  const displays = screen.getAllDisplays();
-  let totalOverlap = 0;
-  for (const display of displays) {
-    const bounds = display.bounds;
-    totalOverlap += getOverlapArea(
+  return screen.getAllDisplays().some(display => {
+    const overlapArea = getOverlapArea(
       { x, y, w: width, h: height },
-      { x: bounds.x, y: bounds.y, w: bounds.width, h: bounds.height }
+      { x: display.bounds.x, y: display.bounds.y, w: display.bounds.width, h: display.bounds.height }
     );
-  }
-  // 최소 100 픽셀 (10x10) 또는 창 크기의 1% 중 더 작은 영역 이상이 화면과 겹쳐야 함.
-  const minOverlapArea = Math.min(100, width * height * 0.01);
-  return totalOverlap >= minOverlapArea;
+    // 단 1픽셀이라도 어느 모니터와 겹치면 사용자가 의도한 위치로 간주합니다.
+    // 모든 모니터와의 교차 면적이 0일 때만 완전한 화면 이탈입니다.
+    return overlapArea > 0;
+  });
 }
 
-function createToggleableWindow(key: string, callbacks?: {
+function recoverCompletelyOffscreenWindow(
+  key: WindowPositionKey,
+  anchorRect: GameRect,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): { x: number; y: number; recovered: boolean } {
+  // 독바는 게임 내부 고정 배치이며 사용자 저장 위치를 사용하지 않습니다.
+  if (key === 'dock' || isVisibleOnScreens(x, y, width, height)) return { x, y, recovered: false };
+
+  const targetDisplay = screen.getDisplayNearestPoint({ x: anchorRect.x, y: anchorRect.y });
+  const workArea = targetDisplay.workArea;
+  const recoveredX = Math.round(workArea.x + (workArea.width - width) / 2);
+  const recoveredY = Math.round(workArea.y + (workArea.height - height) / 2);
+
+  log(`[WINDOW_POS] Window ${key} is completely outside all displays (x=${x}, y=${y}). Centering window.`);
+  const winCfg = windowRegistry[key];
+  winCfg.pos = {
+    offsetX: recoveredX - (anchorRect.x + anchorRect.width),
+    offsetY: recoveredY - anchorRect.y,
+  };
+  savePosition(key, winCfg.pos);
+  return { x: recoveredX, y: recoveredY, recovered: true };
+}
+
+function recoverCompletelyOffscreenBrowserOverlay(
+  anchorRect: GameRect,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): { x: number; y: number; recovered: boolean } {
+  if (isVisibleOnScreens(x, y, width, height)) return { x, y, recovered: false };
+
+  const targetDisplay = screen.getDisplayNearestPoint({ x: anchorRect.x, y: anchorRect.y });
+  const workArea = targetDisplay.workArea;
+  const recoveredX = Math.round(workArea.x + (workArea.width - width) / 2);
+  const recoveredY = Math.round(workArea.y + (workArea.height - height) / 2);
+
+  log(`[WINDOW_POS] Browser overlay is completely outside all displays (x=${x}, y=${y}). Centering window.`);
+  // 브라우저 오버레이는 다른 보조 창과 달리 게임 우측 끝이 아니라 좌측 상단을 기준으로 저장합니다.
+  overlayPos = {
+    offsetX: recoveredX - anchorRect.x,
+    offsetY: recoveredY - anchorRect.y,
+  };
+  savePosition('overlay', overlayPos);
+  return { x: recoveredX, y: recoveredY, recovered: true };
+}
+
+function createToggleableWindow(key: WindowPositionKey, callbacks?: {
   onReady?: (win: BrowserWindow) => void,
   calcPosition?: (gr: GameRect, pos: WindowPosition) => { x: number, y: number }
 }): boolean {
@@ -644,8 +738,9 @@ function createToggleableWindow(key: string, callbacks?: {
   }
   winCfg.ref = win;
   // 창 생성 시 Windows가 기본 위치에 배치하면서 move 이벤트가 발생하므로,
-  // ready-to-show에서 올바른 위치를 설정하기 전까지 위치 저장을 차단
-  setProgrammaticMove(key);
+  // ready-to-show에서 올바른 위치를 설정하기 전까지 위치 저장을 차단합니다.
+  // 로딩 시간이 200ms를 넘을 수 있으므로 시간 기반 가드로 처리하면 안 됩니다.
+  let isInitialPositionApplied = false;
   attachStackListeners(win);
   win.loadFile(path.join(__dirname, '..', winCfg.html));
   win.on('close', () => {
@@ -684,7 +779,7 @@ function createToggleableWindow(key: string, callbacks?: {
       // 채팅 오버레이 창(Main/Sub1/Sub2)의 경우
       if (key === 'chatOverlay' || key === 'chatOverlaySub' || key === 'chatOverlaySub2') {
         const cfg = config.load();
-        const hasSavedPos = cfg.positions && cfg.positions[key as keyof typeof cfg.positions];
+        const hasSavedPos = config.hasStoredPosition(key as WindowPositionKey);
 
         // 사용자가 수동 드래그하여 저장한 위치가 없을 때(최초 오픈)만 게임창 내부 범위로 강제 클램핑 처리
         if (!hasSavedPos) {
@@ -695,33 +790,24 @@ function createToggleableWindow(key: string, callbacks?: {
           const minX = gameRect.x;
           const maxX = Math.max(minX, gameRect.x + gameRect.width - finalW);
           x = Math.max(minX, Math.min(x, maxX));
-        } else {
-          // 저장된 위치가 있으나, 화면 바깥에 완전히 밀려나서 보이지 않는 경우 중앙으로 강제 복귀
-          if (!isVisibleOnScreens(x, y, finalW, finalH)) {
-            log(`[CHAT_OVERLAY_POS] Window ${key} is out of screen bounds (x=${x}, y=${y}). Centering window.`);
-            const targetDisplay = screen.getDisplayNearestPoint({ x: gameRect.x, y: gameRect.y });
-            const workArea = targetDisplay.workArea;
-            x = Math.round(workArea.x + (workArea.width - finalW) / 2);
-            y = Math.round(workArea.y + (workArea.height - finalH) / 2);
-
-            // 중앙 위치로 계산된 새 오프셋 저장
-            winCfg.pos = {
-              offsetX: x - (gameRect.x + gameRect.width),
-              offsetY: y - gameRect.y
-            };
-            savePosition(key, winCfg.pos);
-          }
         }
       }
 
-      setProgrammaticMove(key);
+      // 숙제 체크리스트를 포함한 모든 보조 창에 동일한 완전 이탈 복구 규칙을 적용합니다.
+      // 일부만 화면에 걸친 상태라면 isVisibleOnScreens가 true이므로 사용자 위치를 유지합니다.
+      ({ x, y } = recoverCompletelyOffscreenWindow(key, gameRect, x, y, finalW, finalH));
+
+      setProgrammaticMove(key, x, y);
       win.setPosition(x, y);
     } else {
       if (key === 'chatOverlay' || key === 'chatOverlaySub' || key === 'chatOverlaySub2') {
         log(`[CHAT_OVERLAY_POS] ready-to-show key=${key} gameRect=null => win.center()`);
       }
       win.center();
+      const centeredBounds = win.getBounds();
+      setProgrammaticMove(key, centeredBounds.x, centeredBounds.y);
     }
+    isInitialPositionApplied = true;
     win.webContents.send('config-data', config.load());
     if (callbacks?.onReady || winCfg.onOpen) (callbacks?.onReady || winCfg.onOpen)!(win);
     win.show();
@@ -741,7 +827,7 @@ function createToggleableWindow(key: string, callbacks?: {
   });
   win.on('move', () => {
     // 전체화면(isGameFullscreen) 상태일 때는 사용자 이동 오프셋을 덮어쓰거나 저장하지 않음 (창모드 복귀 시 위치 유지를 위해)
-    if (isClosing || consumeProgrammaticMove(key) || !winCfg.ref || !gameRect || isGameFullscreen) return;
+    if (isClosing || !isInitialPositionApplied || consumeProgrammaticMove(key, winCfg.ref) || !winCfg.ref || !gameRect || isGameFullscreen) return;
     const b = winCfg.ref.getBounds();
     winCfg.pos = { offsetX: b.x - (gameRect.x + gameRect.width), offsetY: b.y - gameRect.y };
     savePosition(key, winCfg.pos);
@@ -923,13 +1009,20 @@ export function toggleUniformColorWindow(): void {
     }
   });
 
+  let isInitialPositionApplied = false;
   win.once('ready-to-show', () => {
     if (gameRect) {
-      const { x, y } = winCfg.calcPosition
+      let { x, y } = winCfg.calcPosition
         ? winCfg.calcPosition(gameRect, winCfg.pos)
         : { x: Math.round(gameRect.x + gameRect.width + winCfg.pos.offsetX), y: Math.round(gameRect.y + winCfg.pos.offsetY) };
+      ({ x, y } = recoverCompletelyOffscreenWindow('uniformColor', gameRect, x, y, winCfg.width, winCfg.height));
+      setProgrammaticMove('uniformColor', x, y);
       win.setPosition(x, y);
+    } else {
+      const initialBounds = win.getBounds();
+      setProgrammaticMove('uniformColor', initialBounds.x, initialBounds.y);
     }
+    isInitialPositionApplied = true;
     if (IS_DEV) {
       win.webContents.openDevTools({ mode: 'detach' });
       uniformColorView?.webContents.openDevTools({ mode: 'detach' });
@@ -939,7 +1032,7 @@ export function toggleUniformColorWindow(): void {
 
   win.on('move', () => {
     // 전체화면(isGameFullscreen) 상태일 때는 사용자 이동 오프셋을 덮어쓰거나 저장하지 않음 (창모드 복귀 시 위치 유지를 위해)
-    if (consumeProgrammaticMove('uniformColor') || !winCfg.ref || !gameRect || isGameFullscreen) return;
+    if (!isInitialPositionApplied || consumeProgrammaticMove('uniformColor', winCfg.ref) || !winCfg.ref || !gameRect || isGameFullscreen) return;
     const b = winCfg.ref.getBounds();
     winCfg.pos = { offsetX: b.x - (gameRect.x + gameRect.width), offsetY: b.y - gameRect.y };
     savePosition('uniformColor', winCfg.pos);
@@ -994,11 +1087,18 @@ export function toggleSwordEnhanceWindow(): void {
   win.on('resize', setViewBounds);
   swordEnhanceView.webContents.loadURL('https://twliker.github.io/tw-sword-enhance/');
 
+  let isInitialPositionApplied = false;
   win.once('ready-to-show', () => {
     if (gameRect) {
-      const { x, y } = { x: Math.round(gameRect.x + gameRect.width + winCfg.pos.offsetX), y: Math.round(gameRect.y + winCfg.pos.offsetY) };
+      let { x, y } = { x: Math.round(gameRect.x + gameRect.width + winCfg.pos.offsetX), y: Math.round(gameRect.y + winCfg.pos.offsetY) };
+      ({ x, y } = recoverCompletelyOffscreenWindow('swordEnhance', gameRect, x, y, winCfg.width, winCfg.height));
+      setProgrammaticMove('swordEnhance', x, y);
       win.setPosition(x, y);
+    } else {
+      const initialBounds = win.getBounds();
+      setProgrammaticMove('swordEnhance', initialBounds.x, initialBounds.y);
     }
+    isInitialPositionApplied = true;
     if (IS_DEV) {
       win.webContents.openDevTools({ mode: 'detach' });
       swordEnhanceView?.webContents.openDevTools({ mode: 'detach' });
@@ -1007,7 +1107,7 @@ export function toggleSwordEnhanceWindow(): void {
   });
 
   win.on('move', () => {
-    if (consumeProgrammaticMove('swordEnhance') || !winCfg.ref || !gameRect || isGameFullscreen) return;
+    if (!isInitialPositionApplied || consumeProgrammaticMove('swordEnhance', winCfg.ref) || !winCfg.ref || !gameRect || isGameFullscreen) return;
     const bounds = winCfg.ref.getBounds();
     winCfg.pos = { offsetX: bounds.x - (gameRect.x + gameRect.width), offsetY: bounds.y - gameRect.y };
     savePosition('swordEnhance', winCfg.pos);
@@ -1327,19 +1427,37 @@ export function syncOverlay(currentRect: GameRect): void {
       gW === display.bounds.width &&
       gH === display.bounds.height
     );
-    // 이전 프레임(before) 또는 현재 프레임(after)이 전체화면인 경우 위치 동기화 스킵 (Alt+Enter 복귀/진입 시 위치 뒤틀림 방지)
-    const skipPositionSync = isGameFullscreen || isFullscreen || (cfg.followGameWindow === false);
+    // 전체화면 진입/유지 중에는 사용자 오프셋 창을 움직이지 않습니다.
+    // 전체화면에서 나온 첫 정상 rect는 즉시 반영해야 합니다. 이전 상태까지 조건에 넣으면
+    // 폴링의 변경 감지가 한 번뿐인 경우 해당 위치가 영구히 복원되지 않습니다.
+    const skipPositionSync = isFullscreen || (cfg.followGameWindow === false);
     isGameFullscreen = isFullscreen; // 전역 전체화면 플래그 동기화
 
     if (overlayWindow && isOverlayVisible) {
       const b = overlayWindow.getBounds();
       let newW = b.width, newH = b.height;
       if (!isTracking) isTracking = true;
-      const finalX = Math.round(gX + overlayPos.offsetX), finalY = Math.round(gY + overlayPos.offsetY);
+      let finalX = Math.round(gX + overlayPos.offsetX), finalY = Math.round(gY + overlayPos.offsetY);
+      // 추적을 중단한 상태에서는 계산된 예정 좌표가 아니라 실제 창이 사라졌는지 검사해야 합니다.
+      const recoveryBounds = skipPositionSync
+        ? { x: b.x, y: b.y, width: b.width, height: b.height }
+        : { x: finalX, y: finalY, width: newW, height: newH };
+      const recoveredOverlay = recoverCompletelyOffscreenBrowserOverlay(
+        scaledGameRect,
+        recoveryBounds.x,
+        recoveryBounds.y,
+        recoveryBounds.width,
+        recoveryBounds.height,
+      );
+      if (recoveredOverlay.recovered) {
+        finalX = recoveredOverlay.x;
+        finalY = recoveredOverlay.y;
+      }
       // 전체화면 과도기 상태(skipPositionSync)일 때는 사용자 오버레이 창 위치 조정을 건너뜀
-      if (!skipPositionSync && (Math.abs(b.x - finalX) > POSITION_THRESHOLD || Math.abs(b.y - finalY) > POSITION_THRESHOLD || Math.abs(b.width - newW) > POSITION_THRESHOLD || Math.abs(b.height - newH) > POSITION_THRESHOLD)) {
+      // 단, 화면에서 완전히 사라진 창의 안전 복구는 전체화면/추적 해제 설정보다 우선합니다.
+      if ((!skipPositionSync || recoveredOverlay.recovered) && (Math.abs(b.x - finalX) > POSITION_THRESHOLD || Math.abs(b.y - finalY) > POSITION_THRESHOLD || Math.abs(b.width - newW) > POSITION_THRESHOLD || Math.abs(b.height - newH) > POSITION_THRESHOLD)) {
         if (isValidCoordinate(finalX) && isValidCoordinate(finalY) && isValidCoordinate(newW) && isValidCoordinate(newH)) {
-          setProgrammaticMove('overlay'); overlayWindow.setBounds({ x: finalX, y: finalY, width: newW, height: newH });
+          setProgrammaticMove('overlay', finalX, finalY); overlayWindow.setBounds({ x: finalX, y: finalY, width: newW, height: newH });
         }
       }
     } else if (isOverlayVisible && !overlayWindow) createOverlayWindow();
@@ -1440,7 +1558,7 @@ export function syncOverlay(currentRect: GameRect): void {
           // 독바는 전체화면 모드일 때도 게임 창 가장자리에 항상 도킹되어 보여야 함
           if (Math.abs(b.x - x) > POSITION_THRESHOLD || Math.abs(b.y - y) > POSITION_THRESHOLD) {
             if (isValidCoordinate(x) && isValidCoordinate(y)) {
-              setProgrammaticMove('dock');
+              setProgrammaticMove('dock', x, y);
               dockCfg.ref.setPosition(x, y);
             }
           }
@@ -1461,7 +1579,7 @@ export function syncOverlay(currentRect: GameRect): void {
         Math.abs(currentSidebarB.y - newSidebarY) > POSITION_THRESHOLD ||
         Math.abs(currentSidebarB.height - newSidebarH) > POSITION_THRESHOLD) {
         if (isValidCoordinate(newSidebarX) && isValidCoordinate(newSidebarY) && isValidCoordinate(currentSidebarB.width) && isValidCoordinate(newSidebarH)) {
-          setProgrammaticMove('main');
+          setProgrammaticMove('main', newSidebarX, newSidebarY);
           mainWindow.setBounds({ x: newSidebarX, y: newSidebarY, width: currentSidebarB.width, height: newSidebarH });
         }
       }
@@ -1472,15 +1590,29 @@ export function syncOverlay(currentRect: GameRect): void {
       const winCfg = windowRegistry[key];
       if (winCfg.ref && !winCfg.ref.isDestroyed() && winCfg.ref.isVisible()) {
         // 스케일링된 좌표(gX, y 등)를 기반으로 위치 계산
-        const { x, y } = (winCfg.calcPosition)
+        let { x, y } = (winCfg.calcPosition)
           ? winCfg.calcPosition(scaledGameRect, winCfg.pos)
           : { x: Math.round(gX + gW + winCfg.pos.offsetX), y: Math.round(gY + winCfg.pos.offsetY) };
 
         const b = winCfg.ref.getBounds();
-        // 전체화면 과도기 상태(skipPositionSync)일 때는 개별 오버레이 창들의 위치 조정을 건너뜀
-        if (!skipPositionSync && (Math.abs(b.x - x) > POSITION_THRESHOLD || Math.abs(b.y - y) > POSITION_THRESHOLD)) {
+        // 추적 중에는 예정 좌표를, 추적 중단/전체화면 상태에서는 실제 창 좌표를 검사합니다.
+        // 어느 경우든 창이 모든 화면에서 완전히 사라진 경우에는 중앙 복구를 우선합니다.
+        const recovery = recoverCompletelyOffscreenWindow(
+          key as WindowPositionKey,
+          scaledGameRect,
+          skipPositionSync ? b.x : x,
+          skipPositionSync ? b.y : y,
+          b.width,
+          b.height,
+        );
+        if (recovery.recovered) {
+          x = recovery.x;
+          y = recovery.y;
+        }
+
+        if ((!skipPositionSync || recovery.recovered) && (Math.abs(b.x - x) > POSITION_THRESHOLD || Math.abs(b.y - y) > POSITION_THRESHOLD)) {
           if (isValidCoordinate(x) && isValidCoordinate(y)) {
-            setProgrammaticMove(key);
+            setProgrammaticMove(key, x, y);
             winCfg.ref.setPosition(x, y);
           }
         }
@@ -1507,7 +1639,7 @@ export function applySettings(newSettings: Partial<AppConfig> & { isSidebarResiz
       newX = b.x + b.width - newSettings.width!;
     }
     // X(right 방향)와 Y/H는 syncOverlay가 관리 — stale gameRect 사용 금지
-    setProgrammaticMove('main');
+    setProgrammaticMove('main', Math.round(newX), b.y);
     if (mainWindow.isVisible()) {
       if (isValidCoordinate(newX) && isValidCoordinate(b.y) && isValidCoordinate(newSettings.width) && isValidCoordinate(b.height)) {
         mainWindow.setBounds({ x: Math.round(newX), y: b.y, width: newSettings.width, height: b.height });
@@ -1527,7 +1659,7 @@ export function applySettings(newSettings: Partial<AppConfig> & { isSidebarResiz
           const b = winCfg.ref.getBounds();
           if (Math.abs(b.x - x) > POSITION_THRESHOLD || Math.abs(b.y - y) > POSITION_THRESHOLD) {
             if (isValidCoordinate(x) && isValidCoordinate(y)) {
-              setProgrammaticMove(key);
+              setProgrammaticMove(key, x, y);
               winCfg.ref.setPosition(x, y);
             }
           }
@@ -1537,12 +1669,6 @@ export function applySettings(newSettings: Partial<AppConfig> & { isSidebarResiz
     return;
   }
   const sanitizedSettings = { ...newSettings };
-  if (sanitizedSettings.xpWidgetPos) {
-    sanitizedSettings.xpWidgetPos = {
-      ...sanitizedSettings.xpWidgetPos,
-      left: Math.max(0, sanitizedSettings.xpWidgetPos.left),
-    };
-  }
   const current = config.load(), updated = { ...current, ...sanitizedSettings };
   const { isSidebarResize, ...saveSettings } = sanitizedSettings;
   config.save(saveSettings);
@@ -1744,6 +1870,9 @@ export function hideAll(): void {
   isTracking = false;
   gameRect = null; // 게임 상태 초기화
   physicalGameRect = null;
+  // 최소화 전 전체화면 상태가 복원 후 첫 위치 동기화를 막지 않도록 전환 상태를 끊습니다.
+  isGameFullscreen = false;
+  Object.keys(programmaticMoves).forEach(key => delete programmaticMoves[key]);
 
   // 동기 closed에서 설정된 타이머도 정리
   if (focusRestoreTimer) {
@@ -1800,7 +1929,15 @@ export function hideOverlayWindows(): void {
   isTracking = false;
   gameRect = null; // 게임 상태 초기화
   physicalGameRect = null;
+  isGameFullscreen = false;
+  Object.keys(programmaticMoves).forEach(key => delete programmaticMoves[key]);
   closeSplashWindow();
+}
+
+/** 게임 프로세스가 끝났을 때만 세션에 종속된 해상도 캐시를 폐기합니다. */
+export function resetGameSessionState(): void {
+  lastForegroundSize = null;
+  isGameFullscreen = false;
 }
 export function showGameExitReminder(): void {
   const cfg = config.load();

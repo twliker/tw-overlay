@@ -7,6 +7,7 @@ import * as path from 'path';
 // 타입은 shared/types.ts에서 통합 관리 (preload.ts와 공유)
 export { QuickSlotItem, WatchedPost, WindowPosition, GameRect, GameNotRunning, GameError, GameQueryResult, BossSetting, AppConfig, GalleryPost, GalleryActivity, UpdateStatusInfo, TradePost, TradeActivity, MAIN_CHAR_ID, DEFAULT_CHAR_NAME } from '../shared/types';
 import type { AppConfig } from '../shared/types';
+import { DEFAULT_HUD_POSITIONS, DEFAULT_WINDOW_POSITIONS } from '../shared/windowPositions';
 
 // 테일즈위버 실제 프로세스 명 (확장자 제외)
 export const GAME_PROCESS_NAME = 'InphaseNXD';
@@ -77,23 +78,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     '아칸': { name: '아칸', enabled: true, soundFile: 'orb.mp3' },
     '혼란한 대지': { name: '혼란한 대지', enabled: true, soundFile: 'orb.mp3' },
   },
-    positions: {
-      overlay: { offsetX: 10, offsetY: 10 },
-      settings: { offsetX: -1010, offsetY: 40 },
-      gallery: { offsetX: -320, offsetY: 40 },
-      abbreviation: { offsetX: -320, offsetY: 40 },
-      buffs: { offsetX: -1000, offsetY: 40 },
-      bossSettings: { offsetX: -320, offsetY: 40 },
-      etaRanking: { offsetX: -380, offsetY: 40 },
-      trade: { offsetX: -380, offsetY: 40 },
-      coefficientCalculator: { offsetX: -850, offsetY: 40 },
-      contentsChecker: { offsetX: -320, offsetY: 40 },
-      chatOverlay: { offsetX: -460, offsetY: 450 },
-      chatOverlaySub: { offsetX: -460, offsetY: 240 },
-      chatOverlaySub2: { offsetX: -460, offsetY: 40 },
-      focusedChat: { offsetX: -470, offsetY: 40 },
-      stopwatch: { offsetX: -870, offsetY: 40 }
-    },
+  positions: { ...DEFAULT_WINDOW_POSITIONS },
   tradeServer: 'RyXp',
   tradeKeywords: [],
   tradeNotify: true,
@@ -127,7 +112,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   showXpWidget: true,
   xpAutoStart: true,
   ignoreNegativeXp: true,
-  xpWidgetPos: { left: 200, bottom: 0 },
+  xpWidgetPos: { ...DEFAULT_HUD_POSITIONS.xp },
   buffTimerEnabled: true,
   showBuffHud: true,
   buffTimerWarnSeconds: [60, 10],
@@ -150,13 +135,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     'exp_earlybird': true,
   },
   buffTimerCenterAlert: true,
-  buffTimerHudPos: { left: 350, bottom: 0 },
+  buffTimerHudPos: { ...DEFAULT_HUD_POSITIONS.buffTimer },
   essenceAlertEnabled: true,
   essenceAlertSound: 'orb.mp3',
   essenceAlertVolume: 40,
   abandonedAutoHideMinutes: 10,
   abandonedEnabled: true,
-  abandonedWidgetPos: { left: 200, bottom: 63 },
+  abandonedWidgetPos: { ...DEFAULT_HUD_POSITIONS.abandoned },
   abyssApostleAlertEnabled: false,
   abyssApostleStartSound: '제2사도_반사_패턴_시작.mp3',
   abyssApostleEndSound: '제2사도_반사_패턴_종료.mp3',
@@ -215,7 +200,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   chatOverlayNicknameColorClub: '#94a3b8',
   chatOverlayNicknameColorShout: '#94a3b8',
   focusedChatSelfNickname: '',
-  forgeQuestHudPos: { left: 50, bottom: 215 },
+  forgeQuestHudPos: { ...DEFAULT_HUD_POSITIONS.quest },
 };
 
 /** 앱 전역 공유 상태 (any 캐스팅 대체) */

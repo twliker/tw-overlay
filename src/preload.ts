@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState } from './shared/types';
 
+// sandbox preload은 로컬 모듈 require가 제한되므로 메인 프로세스의 단일 기본값 원본을 동기 조회합니다.
+const MAIN_DEFAULT_CONFIG = ipcRenderer.sendSync('get-default-config-sync') as AppConfig;
+
 const DEFAULT_CONFIG: AppConfig = {
   width: 800, height: 600, opacity: 1.0,
   url: 'https://www.youtube.com',
@@ -29,22 +32,7 @@ const DEFAULT_CONFIG: AppConfig = {
     '아칸': { name: '아칸', enabled: true, soundFile: 'orb.mp3' },
     '혼란한 대지': { name: '혼란한 대지', enabled: true, soundFile: 'orb.mp3' },
   },
-  positions: {
-    overlay: { offsetX: 10, offsetY: 10 },
-    settings: { offsetX: -1010, offsetY: 40 },
-    gallery: { offsetX: -320, offsetY: 40 },
-    abbreviation: { offsetX: -320, offsetY: 40 },
-    buffs: { offsetX: -1000, offsetY: 40 },
-    bossSettings: { offsetX: -320, offsetY: 40 },
-    etaRanking: { offsetX: -380, offsetY: 40 },
-    trade: { offsetX: -380, offsetY: 40 },
-    coefficientCalculator: { offsetX: -850, offsetY: 40 },
-    contentsChecker: { offsetX: -320, offsetY: 40 },
-    chatOverlay: { offsetX: -460, offsetY: 450 },
-    chatOverlaySub: { offsetX: -460, offsetY: 240 },
-    chatOverlaySub2: { offsetX: -460, offsetY: 40 },
-    focusedChat: { offsetX: -470, offsetY: 40 }
-  },
+  positions: { ...MAIN_DEFAULT_CONFIG.positions },
   tradeServer: 'RyXp',
   tradeKeywords: [],
   tradeNotify: true,
@@ -76,7 +64,7 @@ const DEFAULT_CONFIG: AppConfig = {
   showXpWidget: true,
   xpAutoStart: true,
   ignoreNegativeXp: true,
-  xpWidgetPos: { left: 200, bottom: 0 },
+  xpWidgetPos: { ...(MAIN_DEFAULT_CONFIG.xpWidgetPos || { left: 200, bottom: 0 }) },
   buffTimerEnabled: true,
   showBuffHud: true,
   buffTimerWarnSeconds: [60, 10],
@@ -99,13 +87,13 @@ const DEFAULT_CONFIG: AppConfig = {
     'exp_earlybird': true,
   },
   buffTimerCenterAlert: true,
-  buffTimerHudPos: { left: 350, bottom: 0 },
+  buffTimerHudPos: { ...(MAIN_DEFAULT_CONFIG.buffTimerHudPos || { left: 350, bottom: 0 }) },
   essenceAlertEnabled: true,
   essenceAlertSound: 'orb.mp3',
   essenceAlertVolume: 40,
   abandonedAutoHideMinutes: 10,
   abandonedEnabled: true,
-  abandonedWidgetPos: { left: 200, bottom: 63 },
+  abandonedWidgetPos: { ...(MAIN_DEFAULT_CONFIG.abandonedWidgetPos || { left: 200, bottom: 63 }) },
   abyssApostleAlertEnabled: false,
   abyssApostleStartSound: '제2사도_반사_패턴_시작.mp3',
   abyssApostleEndSound: '제2사도_반사_패턴_종료.mp3',
@@ -164,7 +152,7 @@ const DEFAULT_CONFIG: AppConfig = {
   chatOverlayNicknameColorClub: '#94a3b8',
   chatOverlayNicknameColorShout: '#94a3b8',
   focusedChatSelfNickname: '',
-  forgeQuestHudPos: { left: 50, bottom: 215 },
+  forgeQuestHudPos: { ...(MAIN_DEFAULT_CONFIG.forgeQuestHudPos || { left: 50, bottom: 215 }) },
 };
 
 function bindIpcListener<TArgs extends unknown[]>(

@@ -5,20 +5,20 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.3.0-violet.svg)
+![Version](https://img.shields.io/badge/version-2.3.1-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.3.0 (2026.08.13)
-이번 업데이트는 원하는 사용자와 내 대화만 카카오톡 형태로 모아보는 집중 대화방을 추가하고, 설정 이동 및 숙제 체크리스트 복원 안정성을 개선한 **v2.3.0**입니다.
+## 🚀 최신 버전: v2.3.1 (2026.08.14)
+이번 업데이트는 게임 최소화·재실행·모니터 변경 이후에도 창 위치를 안정적으로 복원하고, 독 런처의 펼침 메뉴를 화면 폭에 맞게 배치하는 **v2.3.1** 패치입니다.
 
-- **💬 내 닉네임과 여러 대화 상대를 분리해 보는 카카오톡형 집중 대화방 추가**
-- **⌨️ 감지 닉네임 자동완성, 키보드 선택 강조 및 직접 입력 지원**
-- **🪟 설정 영역 접기와 창 크기 조절을 지원하는 집중 대화방 UI**
-- **🛠️ 채팅 설정 바로가기와 숙제 체크리스트 복원 위치 오류 수정**
-- **🔒 Electron 런타임 및 패키지 보안 버전 적용**
+- **🪟 최소화·게임 재실행·장시간 실행 후 창 위치가 달라지는 문제 수정**
+- **🖥️ 창이 모든 화면에서 완전히 사라진 경우에만 안전하게 중앙 복구**
+- **📋 숙제 체크리스트, 브라우저 오버레이와 각종 보조 창에 동일한 복구 규칙 적용**
+- **🎯 경험치·버프·어벤던로드·퀘스트 HUD 위치 복원 안정성 개선**
+- **📱 독 런처의 펼침 메뉴가 영역 폭에 맞춰 자동 줄바꿈되도록 개선**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -70,7 +70,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.3.0.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.3.1.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 

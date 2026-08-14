@@ -654,7 +654,7 @@
           <div>
             <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">좌측 여백 (Left)</div>
             <div style="position:relative;">
-              <input type="number" id="hud-pos-left" min="0" max="3000"
+              <input type="number" id="hud-pos-left" min="-3000" max="3000"
                 style="width:100%;padding:5px 28px 5px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;outline:none;">
               <span
                 style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text-muted);font-weight:700;">px</span>
@@ -663,7 +663,7 @@
           <div>
             <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">하단 여백 (Bottom)</div>
             <div style="position:relative;">
-              <input type="number" id="hud-pos-bottom" min="0" max="3000"
+              <input type="number" id="hud-pos-bottom" min="-3000" max="3000"
                 style="width:100%;padding:5px 28px 5px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;outline:none;">
               <span
                 style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text-muted);font-weight:700;">px</span>
@@ -976,7 +976,7 @@
       warnSeconds = (config.buffTimerWarnSeconds ?? [60]).filter(s => s > 5);
       buffEnabled = { ...(config.buffTimerBuffs ?? { exp_heart: true, rare_heart: true, stat_exorcist: true, stat_sami_sunryeong: true, rare_loto: true, util_ampoule: true, dmg_izabel: true, util_illumination: true, insight_elixir_large: true, insight_elixir_special: true, exp_eos_supreme: true, exp_sweetpotato_legend: true, exp_earlybird: true }) };
 
-      const hudPos = config.buffTimerHudPos ?? { left: 20, bottom: 140 };
+      const hudPos = config.buffTimerHudPos ?? window.electronAPI.DEFAULT_CONFIG.buffTimerHudPos;
       const posLeft = document.getElementById('hud-pos-left');
       if (posLeft) posLeft.value = hudPos.left;
       const posBottom = document.getElementById('hud-pos-bottom');

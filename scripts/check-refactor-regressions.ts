@@ -465,6 +465,8 @@ function checkContentsChecklistOrdering(): void {
 function checkWindowRestoreAndSettingsNavigationContracts(): void {
   const manager = read('src/modules/windowManager.ts');
   const settings = read('src/settings.html');
+  const configSource = read('src/modules/config.ts');
+  const sharedTypes = read('src/shared/types.ts');
 
   assert.match(
     manager,
@@ -486,6 +488,141 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
   const contentsRestore = manager.indexOf('// --- 숙제 체크리스트 자동 동기화 및 띄우기 ---');
   assert.ok(currentRectPublish >= 0 && currentRectPublish < contentsRestore,
     '게임 복원 좌표가 숙제 체크리스트 자동 생성보다 먼저 게시되어야 합니다.');
+
+  assert.doesNotMatch(
+    manager,
+    /programmaticMoveTimeMap|Date\.now\(\) - lastTime/,
+    '프로그램 이동 판별이 다시 고정 시간 추정에 의존하고 있습니다.',
+  );
+  assert.match(
+    manager,
+    /reachedTarget[\s\S]*?delete programmaticMoves\[key\]/,
+    '프로그램이 명령한 목표 좌표를 실제 move 좌표와 대조하는 방어가 없습니다.',
+  );
+  assert.match(
+    manager,
+    /fromX: bounds\.x[\s\S]*?fromY: bounds\.y[\s\S]*?isNativeIntermediateMove[\s\S]*?&& isNativeIntermediateMove/,
+    '프로그램 이동 경로 밖의 빠른 사용자 드래그까지 시간 기준으로 무시할 수 있습니다.',
+  );
+  assert.doesNotMatch(
+    manager,
+    /if \(Date\.now\(\) <= pending\.ignoreMismatchUntil\) return true;/,
+    '목표와 다른 모든 이동을 일정 시간 무조건 무시하는 판별이 남아 있습니다.',
+  );
+  assert.match(
+    manager,
+    /let isInitialPositionApplied = false;[\s\S]*?!isInitialPositionApplied/,
+    '창 초기 위치가 적용되기 전 발생하는 move 이벤트의 저장 방어가 없습니다.',
+  );
+  assert.match(
+    manager,
+    /export function resetGameSessionState\(\)[\s\S]*?lastForegroundSize = null;/,
+    '게임 재실행 시 이전 세션의 해상도 캐시를 폐기하지 않습니다.',
+  );
+  assert.match(
+    read('src/modules/pollingLoop.ts'),
+    /'notRunning' in currentRect[\s\S]*?resetGameSessionState\(\)/,
+    '게임 종료 감지와 세션 좌표 상태 초기화가 연결되어 있지 않습니다.',
+  );
+  assert.doesNotMatch(
+    manager,
+    /minOverlapArea|totalOverlap\s*>=/,
+    '화면에 일부 걸친 창을 화면 밖으로 오인하는 최소 노출 면적 기준이 다시 추가되었습니다.',
+  );
+  assert.match(
+    manager,
+    /function isVisibleOnScreens[\s\S]*?return overlapArea > 0;/,
+    '창이 모든 화면에서 완전히 사라진 경우만 감지하는 교차 면적 검사가 없습니다.',
+  );
+  assert.match(
+    manager,
+    /function recoverCompletelyOffscreenWindow[\s\S]*?savePosition\(key, winCfg\.pos\)/,
+    '완전히 화면을 이탈한 보조 창의 위치 복구 및 저장 로직이 없습니다.',
+  );
+  assert.match(
+    manager,
+    /recoverCompletelyOffscreenWindow\(key, gameRect, x, y, finalW, finalH\)/,
+    '숙제 체크리스트를 포함한 공통 보조 창 생성 경로에 화면 이탈 복구가 적용되지 않았습니다.',
+  );
+  assert.match(
+    manager,
+    /function recoverCompletelyOffscreenBrowserOverlay[\s\S]*?savePosition\('overlay', overlayPos\)/,
+    '브라우저 오버레이의 완전 화면 이탈 복구 및 위치 저장 로직이 없습니다.',
+  );
+  assert.match(
+    manager,
+    /recoverCompletelyOffscreenBrowserOverlay\(\s*scaledGameRect,[\s\S]*?recoveredOverlay\.recovered/,
+    '브라우저 오버레이 동기화 경로에 완전 화면 이탈 복구가 연결되지 않았습니다.',
+  );
+  assert.match(
+    manager,
+    /const recoveryBounds = skipPositionSync\s*\? \{ x: b\.x, y: b\.y, width: b\.width, height: b\.height \}[\s\S]*?recoverCompletelyOffscreenBrowserOverlay/,
+    '게임 추적 중단 시 브라우저 오버레이의 실제 현재 위치를 기준으로 복구하지 않습니다.',
+  );
+  assert.match(
+    manager,
+    /const recovery = recoverCompletelyOffscreenWindow\([\s\S]*?skipPositionSync \? b\.x : x[\s\S]*?skipPositionSync \? b\.y : y[\s\S]*?\(!skipPositionSync \|\| recovery\.recovered\)/,
+    '실행 중인 일반 보조 창의 현재/예정 위치별 완전 이탈 복구가 없습니다.',
+  );
+  assert.doesNotMatch(
+    manager,
+    /settings:\s*\{[\s\S]{0,400}?getPrimaryDisplay\(\)/,
+    '설정 창 위치가 다시 주 모니터 좌표로 강제 제한되고 있습니다.',
+  );
+  assert.match(
+    manager,
+    /recoverCompletelyOffscreenWindow\('uniformColor'/,
+    '의상 염색 창의 완전 화면 이탈 복구가 없습니다.',
+  );
+  assert.match(
+    manager,
+    /recoverCompletelyOffscreenWindow\('swordEnhance'/,
+    '검 강화 창의 완전 화면 이탈 복구가 없습니다.',
+  );
+  assert.match(
+    manager,
+    /config\.hasStoredPosition\(key as WindowPositionKey\)/,
+    '기본 위치와 사용자가 실제 저장한 위치를 구분하지 않습니다.',
+  );
+  assert.match(
+    configSource,
+    /storedPositionKeys: \[\.\.\._storedPositionKeys\]/,
+    '실제 저장 위치 키가 설정 파일에 보존되지 않습니다.',
+  );
+  assert.match(
+    configSource,
+    /copyFileSync\(configPath, backupPath\)[\s\S]*?_loadWarning/,
+    '손상된 설정 파일의 원본 보존 또는 사용자 경고가 없습니다.',
+  );
+  assert.match(
+    sharedTypes,
+    /positions\?: Partial<Record<WindowPositionKey, WindowPosition>>;/,
+    '창 위치 타입이 전체 레지스트리 키를 포괄하지 않습니다.',
+  );
+
+  const sharedPositionSource = read('src/shared/windowPositions.ts');
+  assert.match(sharedPositionSource, /export const DEFAULT_WINDOW_POSITIONS/);
+  assert.match(manager, /copyDefaultWindowPosition\('settings'\)/);
+  assert.match(read('src/modules/constants.ts'), /positions: \{ \.\.\.DEFAULT_WINDOW_POSITIONS \}/);
+
+  const ipcHandlers = read('src/modules/ipcHandlers.ts');
+  assert.match(
+    ipcHandlers,
+    /const trackedGameRect = wm\.getGameRect\(\);[\s\S]*?getDisplayNearestPoint\(screen\.getCursorScreenPoint\(\)\)\.bounds/,
+    '게임 오버레이 임시 복구가 게임/현재 디스플레이 대신 주 모니터 원점에 의존합니다.',
+  );
+
+  const gameOverlay = read('src/game-overlay.html');
+  assert.match(gameOverlay, /function recoverHudPosition\(element, position\)/);
+  assert.match(gameOverlay, /left \+ width > 0[\s\S]*?top < window\.innerHeight/);
+  assert.match(gameOverlay, /window\.addEventListener\('resize',[\s\S]*?applySafeHudPositions/);
+  assert.doesNotMatch(gameOverlay, /config\.questHudPos/,
+    '구형 퀘스트 HUD 위치가 새 위치 설정보다 우선할 수 있습니다.');
+  assert.match(
+    configSource,
+    /if \(parsed\.questHudPos\)[\s\S]*?parsed\.forgeQuestHudPos = \{ \.\.\.parsed\.questHudPos \};[\s\S]*?delete parsed\.questHudPos;/,
+    '구형 퀘스트 HUD 위치를 새 필드로 이전하는 마이그레이션이 없습니다.',
+  );
 }
 
 function checkDependencyOverrideContracts(): void {
@@ -815,18 +952,36 @@ function checkSharedConstants() {
 
 function checkPreloadDefaultConfigCompatibility() {
   const preloadSource = read('src/preload.ts');
+  assert.match(
+    preloadSource,
+    /const MAIN_DEFAULT_CONFIG = ipcRenderer\.sendSync\('get-default-config-sync'\)/,
+    'preload이 메인 프로세스의 단일 기본 설정 원본을 조회하지 않습니다.',
+  );
   const objectMatch = preloadSource.match(
     /const DEFAULT_CONFIG: AppConfig = (\{[\s\S]*?\r?\n\});\r?\n\r?\nfunction bindIpcListener/,
   );
   assert.ok(objectMatch, 'sandbox preload의 독립 DEFAULT_CONFIG 객체를 찾지 못했습니다.');
 
+  const sharedPositions = require(
+    path.join(projectRoot, 'dist/shared/windowPositions.js'),
+  ) as {
+    DEFAULT_WINDOW_POSITIONS: Record<string, { offsetX: number; offsetY: number }>;
+    DEFAULT_HUD_POSITIONS: Record<string, { left: number; bottom: number }>;
+  };
+  const mainDefaultConfig = {
+    positions: sharedPositions.DEFAULT_WINDOW_POSITIONS,
+    xpWidgetPos: sharedPositions.DEFAULT_HUD_POSITIONS.xp,
+    buffTimerHudPos: sharedPositions.DEFAULT_HUD_POSITIONS.buffTimer,
+    abandonedWidgetPos: sharedPositions.DEFAULT_HUD_POSITIONS.abandoned,
+    forgeQuestHudPos: sharedPositions.DEFAULT_HUD_POSITIONS.quest,
+  };
   const compatibilityHash = crypto
     .createHash('sha256')
-    .update(JSON.stringify(vm.runInNewContext(`(${objectMatch[1]})`)))
+    .update(JSON.stringify(vm.runInNewContext(`(${objectMatch[1]})`, { MAIN_DEFAULT_CONFIG: mainDefaultConfig })))
     .digest('hex');
   assert.equal(
     compatibilityHash,
-    '46df262d3f1d64ba7339d8c7362bae8a52af8ff69f9703eea94a647aa98f233d',
+    '4e237a709400000bd55688aacfb45634c58f477532cb9801e9d8c1153cfe4df9',
     'preload DEFAULT_CONFIG의 기존 값 또는 열거 순서가 변경되었습니다.',
   );
 
@@ -852,6 +1007,10 @@ function checkPreloadDefaultConfigCompatibility() {
     const exposedGlobals: Record<string, any> = {};
     const ipcRenderer = {
       send() {},
+      sendSync(channel: string) {
+        assert.equal(channel, 'get-default-config-sync');
+        return mainDefaultConfig;
+      },
       invoke() {},
       removeAllListeners() {},
       on() {},
@@ -1130,6 +1289,18 @@ function checkBuffTimerChatTriggers(): void {
   }
 }
 
+function checkResponsiveDockFlyouts(): void {
+  const dock = read('src/dock.html');
+  assert.match(dock, /\.dock-flyout-submenu\s*\{[\s\S]*?max-width:\s*calc\(100vw - 24px\)/,
+    '독 펼침 메뉴의 최대 너비가 독 창 영역으로 제한되지 않습니다.');
+  assert.match(dock, /\.dock-flyout-submenu\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+    '독 펼침 메뉴가 공간 부족 시 여러 줄로 배치되지 않습니다.');
+  assert.match(dock, /function fitFlyoutToViewport\(flyout\)[\s\S]*?getBoundingClientRect\(\)[\s\S]*?--dock-flyout-shift/,
+    '독 펼침 메뉴의 좌우 경계 보정이 없습니다.');
+  assert.match(dock, /catItem\.addEventListener\('mouseenter', \(\) => fitFlyoutToViewport\(flyout\)\)/,
+    '독 펼침 메뉴를 열 때 경계 보정이 실행되지 않습니다.');
+}
+
 checkCommonFormatters();
 checkAnalyticsProtocol();
 checkDevtoolsInitializationIsIdempotent();
@@ -1155,5 +1326,6 @@ checkRequestedChatSamples();
 checkNoAuthoredJavaScriptSources();
 checkAgentDocumentationLocations();
 checkBuffTimerChatTriggers();
+checkResponsiveDockFlyouts();
 
 console.log('Refactor regression checks passed.');

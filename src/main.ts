@@ -1,4 +1,4 @@
-import { app, protocol, net } from 'electron';
+import { app, protocol, net, dialog } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { pathToFileURL } from 'url';
@@ -72,6 +72,9 @@ if (!gotTheLock) {
 }
 
 app.whenReady().then(() => {
+  // preload가 시작 시 단일 기본 설정 원본을 동기 조회하므로 창 생성보다 먼저 등록해야 합니다.
+  ipcHandlers.register();
+
   // tw-sound://custom/<file> 또는 tw-sound://default/<file> 형식의 리소스 처리
   protocol.handle('tw-sound', (request) => {
     try {
@@ -111,6 +114,16 @@ app.whenReady().then(() => {
   const sidebar = wm.createMainWindow();
   tray.createTray();
 
+  const configWarning = config.consumeLoadWarning();
+  if (configWarning) {
+    void dialog.showMessageBox(sidebar, {
+      type: 'warning',
+      title: '설정 복구 안내',
+      message: configWarning,
+      buttons: ['확인'],
+    });
+  }
+
   diaryDb.initDb();
 
   try {
@@ -139,7 +152,6 @@ app.whenReady().then(() => {
   }, 24 * 60 * 60 * 1000);
 
   analytics.trackEvent('app_open');
-  ipcHandlers.register();
   tracker.start();
   tracker.setForegroundChangeListener((isGameFocused, focusedHwndStr) => {
     const electronHwnds = wm.getAllWindowHwnds();

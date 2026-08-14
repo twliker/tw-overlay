@@ -97,6 +97,20 @@ export interface WindowPosition {
     offsetY: number;
 }
 
+export interface HudPosition {
+    left: number;
+    bottom: number;
+}
+
+export type WindowPositionKey =
+    | 'overlay' | 'settings' | 'gallery' | 'abbreviation' | 'equipmentDic' | 'buffs'
+    | 'bossSettings' | 'etaRanking' | 'trade' | 'coefficientCalculator' | 'contentsChecker'
+    | 'focusedChat' | 'evolutionCalculator' | 'thesisCoreCalculator' | 'magicStoneCalculator'
+    | 'customAlert' | 'diary' | 'uniformColor' | 'swordEnhance' | 'shoutHistory'
+    | 'gameOverlay' | 'buffTimer' | 'xpHud' | 'scamDetector' | 'sienaAura' | 'wordAlarm'
+    | 'discordAlarm' | 'huntingPathSimulator' | 'stopwatch' | 'chatOverlay'
+    | 'chatOverlaySub' | 'chatOverlaySub2' | 'dock';
+
 export interface XpStats {
     total: number;
     epm: number;
@@ -329,29 +343,8 @@ export interface AppConfig {
     fieldBossNotifyOffsets?: number[];
     fieldBossNotifyVolume?: number;
     fieldBossSettings?: Record<string, BossSetting>;
-    positions?: {
-        overlay?: WindowPosition;
-        settings?: WindowPosition;
-        gallery?: WindowPosition;
-        abbreviation?: WindowPosition;
-        buffs?: WindowPosition;
-        bossSettings?: WindowPosition;
-        etaRanking?: WindowPosition;
-        trade?: WindowPosition;
-        coefficientCalculator?: WindowPosition;
-        contentsChecker?: WindowPosition;
-        evolutionCalculator?: WindowPosition;
-        magicStoneCalculator?: WindowPosition;
-        customAlert?: WindowPosition;
-        diary?: WindowPosition;
-        buffTimer?: WindowPosition;
-        scamDetector?: WindowPosition;
-        chatOverlay?: WindowPosition;
-        chatOverlaySub?: WindowPosition;
-        chatOverlaySub2?: WindowPosition;
-        focusedChat?: WindowPosition;
-        stopwatch?: WindowPosition;
-      };
+    positions?: Partial<Record<WindowPositionKey, WindowPosition>>;
+    storedPositionKeys?: WindowPositionKey[];
     tradeServer?: string;
     tradeKeywords?: string[];
     tradeNotify?: boolean;
@@ -384,7 +377,7 @@ export interface AppConfig {
     showXpWidget?: boolean;
     xpAutoStart?: boolean;
     ignoreNegativeXp?: boolean;
-    xpWidgetPos?: { left: number; bottom: number };
+    xpWidgetPos?: HudPosition;
     waveMonsterWarningEnabled?: boolean;
     waveMonsterWarningSound?: string;
     waveMonsterWarningVolume?: number;
@@ -407,7 +400,7 @@ export interface AppConfig {
     buffTimerSound?: string;
     buffTimerBuffs?: { [buffId: string]: boolean }; // buffId → 감지 활성화 여부
     buffTimerCenterAlert?: boolean;
-    buffTimerHudPos?: { left: number; bottom: number };
+    buffTimerHudPos?: HudPosition;
 
     // --- Essence Alert Settings ---
     essenceAlertEnabled?: boolean;
@@ -417,7 +410,7 @@ export interface AppConfig {
     // --- Abandoned Road Settings ---
     abandonedAutoHideMinutes?: number;
     abandonedEnabled?: boolean;
-    abandonedWidgetPos?: { left: number; bottom: number };
+    abandonedWidgetPos?: HudPosition;
 
     // --- Scam Detector Settings ---
     scamDetectorEnabled?: boolean;
@@ -480,7 +473,8 @@ export interface AppConfig {
     chatOverlayNicknameColorClub?: string;
     chatOverlayNicknameColorShout?: string;
     focusedChatSelfNickname?: string;
-    forgeQuestHudPos?: { left: number; bottom: number };
+    forgeQuestHudPos?: HudPosition;
+    questHudPos?: HudPosition;
     showSidebarToastOnOverlay?: boolean;
 }
 

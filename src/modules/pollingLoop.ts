@@ -74,6 +74,7 @@ export function start(): void {
         // 1. 게임 미실행 상태
         if (currentRect && 'notRunning' in currentRect) {
             if (_currentStatus !== 'not-running') {
+                wm.resetGameSessionState();
                 if (gameWasEverFound) {
                     gameWasEverFound = false;
                     wm.hideAll(); // 종료 리마인더를 위해 한 번만 hideAll
