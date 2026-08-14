@@ -598,7 +598,7 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
   `) as { expectationText: string; simulationVisible: boolean; simulationText: string; currentGuide: string };
   assert.match(result.expectationText, /25회/);
   assert.match(result.expectationText, /달의 파편 750개/);
-  assert.match(result.expectationText, /61,250만/);
+  assert.match(result.expectationText, /6억 1,250만 SEED/);
   assert.equal(result.simulationVisible, true);
   assert.match(result.simulationText, /달의 파편/);
   assert.match(result.currentGuide, /합계 MAX 1,000/);
