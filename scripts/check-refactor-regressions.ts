@@ -2170,6 +2170,8 @@ function checkRelicCalculator(): void {
   assert.match(html, /data-tab="simulation"/);
   assert.match(html, /data-tab="expectation"/);
   assert.match(html, /id="stat-inputs"/);
+  assert.match(html, /펜던트 \(렐릭 오른쪽\)[\s\S]*?브라이슬릿 \(렐릭 왼쪽\)/,
+    '렐릭 장비 종류가 게임 내 명칭으로 표시되지 않습니다.');
   assert.match(html, /shared\/relicCalculator\.js/);
   assert.match(renderer, /Math\.round\(seedMan \* 10_000\)/,
     'TSV의 만 단위 강화 비용을 실제 SEED로 환산하지 않습니다.');
