@@ -359,6 +359,59 @@ function checkRendererResources() {
 
   const gameOverlay = read('src/game-overlay.html');
   const settingsPage = read('src/settings.html');
+  assert.deepEqual(
+    [...settingsPage.matchAll(/class="nav-item(?: active| relative| active relative)?" data-settings-group="[^"]+"[^>]*>[\s\S]*?<\/i>\s*([^<]+)/g)].map(match => match[1].trim()),
+    ['일반', '화면 & 메뉴', '채팅 & 커뮤니티', '게임 알림 & HUD', '소리 & 알림 기록', '단축키', '데이터 관리', '고급 설정', '앱 정보'],
+  );
+  assert.equal(
+    [...settingsPage.matchAll(/data-settings-group="[^"]+" onclick="showSettingsGroup/g)].length,
+    9,
+    '좌측 설정 메뉴는 9개의 1depth 항목만 표시해야 합니다.',
+  );
+  const settingsRouteBlock = settingsPage.match(/const SETTINGS_NAV_GROUPS = \{([\s\S]*?)\n    \};/)?.[1] || '';
+  const settingsRoutes = [...settingsRouteBlock.matchAll(
+    /\{ label: '([^']+)', icon: '[^']+', section: '([^']+)'(?:, subTab: '([^']+)')?(?:, anchor: '([^']+)')? \}/g,
+  )].map(([, label, section, subTab, anchor]) => ({ label, section, subTab, anchor }));
+  assert.deepEqual(
+    settingsRoutes.map(route => route.label),
+    [
+      '앱 동작', '종료 리마인더',
+      '사이드바 & 독', '브라우저 오버레이', '퀵슬롯',
+      '채팅 로그', '채팅 오버레이', '득템 & 외치기', '갤러리 알림', '거래 게시판',
+      '기믹 알림', '도전과제 완료 알림', '오늘 요약 HUD',
+      '효과음 볼륨', '알림 기록', '커스텀 알림음',
+      '단축키 설정', '백업 & 복구', '데이터 보관', '네트워크 최적화', '버전 & 업데이트',
+    ],
+    '설정 2depth 메뉴 21개가 의도한 순서와 구성으로 연결되어야 합니다.',
+  );
+  settingsRoutes.forEach(route => {
+    assert.match(settingsPage, new RegExp(`id="section-${route.section}"`),
+      `${route.label} 메뉴의 설정 섹션이 없습니다.`);
+    if (route.subTab) {
+      assert.match(settingsPage, new RegExp(`id="${route.subTab}"`),
+        `${route.label} 메뉴의 내부 탭이 없습니다.`);
+    }
+    if (route.anchor) {
+      assert.match(settingsPage, new RegExp(`id="${route.anchor}"`),
+        `${route.label} 메뉴의 이동 위치가 없습니다.`);
+    }
+  });
+  assert.match(settingsPage, /id="settings-context-tabs" class="settings-context-tabs"/,
+    '설정 화면의 가로 2depth 메뉴 영역이 없습니다.');
+  assert.match(settingsPage, /label: '도전과제 완료 알림'[^\n]*anchor: 'challenge-tracker-card'/,
+    '도전과제 완료 알림이 game-overlay 알림 설정으로 연결되지 않습니다.');
+  assert.match(settingsPage, /function showSettingsGroup\(/,
+    '설정 1depth와 가로 2depth 메뉴 연결 함수가 없습니다.');
+  assert.match(settingsPage, /label: '앱 동작', icon: 'power', section: 'general' \}/,
+    '일반 메뉴 진입 시 설정 화면 최상단이 표시되어야 합니다.');
+  assert.match(settingsPage, /const stickyOffset = \(contextTabs\?\.offsetHeight \|\| 0\) \+ 12/,
+    '설정 중간 항목 이동 시 고정된 2depth 메뉴 높이가 반영되지 않습니다.');
+  assert.match(settingsPage, /if \(route\.anchor\) scrollToSettingsAnchor\(route\.anchor\);\s*else scrollSettingsToTop\(\);/,
+    '설정 2depth 메뉴 전환 완료 후 최상단 스크롤이 보장되지 않습니다.');
+  assert.match(settingsPage, /\.sub-tab-bar\s*\{\s*display:\s*none/,
+    '동적 가로 2depth 메뉴와 기존 서브탭이 중복 표시됩니다.');
+  assert.match(settingsPage, /\.nav-container\s*\{[\s\S]*?overflow-y:\s*hidden/,
+    '좌측 1depth 메뉴에 스크롤이 생길 수 있습니다.');
   assert.ok(
     settingsPage.indexOf('renderer/settings/form-collection.js') < settingsPage.indexOf('let currentSlots = []'),
     '설정 폼 수집 모듈이 인라인 설정 초기화보다 늦게 로드됩니다.',

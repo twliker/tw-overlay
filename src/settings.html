@@ -54,7 +54,7 @@
       flex: 1;
       -webkit-app-region: no-drag;
       padding: 10px 0;
-      overflow-y: auto;
+      overflow-y: hidden;
     }
 
     .nav-item {
@@ -185,7 +185,7 @@
 
     /* ─── 가로 서브 탭 스타일 ─── */
     .sub-tab-bar {
-      display: flex;
+      display: none;
       flex-wrap: wrap;
       gap: 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -198,6 +198,36 @@
       margin-top: -20px;
       padding-top: 20px;
     }
+
+    .settings-context-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 800px;
+      margin: -20px 0 24px;
+      padding: 20px 0 10px;
+      position: sticky;
+      top: -40px;
+      z-index: 60;
+      background: rgba(15, 18, 30, 0.98);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .settings-context-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    .settings-context-item:hover { color: white; background: rgba(255, 255, 255, 0.05); }
+    .settings-context-item.active { color: white; background: rgba(168, 85, 247, 0.18); }
+    .settings-context-item i, .settings-context-item svg { width: 14px; height: 14px; }
 
     .sub-tab-item {
       padding: 8px 16px;
@@ -289,43 +319,15 @@
       </div>
 
       <div class="nav-container custom-scroll">
-        <div class="nav-item active" onclick="showSection('general', this)">
-          <i data-lucide="settings-2" class="w-4 h-4"></i> 일반 설정
-        </div>
-        <div class="nav-item" onclick="showSection('sound', this)">
-          <i data-lucide="volume-2" class="w-4 h-4"></i> 소리 및 알림
-        </div>
-        <div class="nav-item" onclick="showSection('overlay', this)">
-          <i data-lucide="layout" class="w-4 h-4"></i> 오버레이 설정
-        </div>
-        <div class="nav-item" onclick="showSection('gallery', this)">
-          <i data-lucide="bell" class="w-4 h-4"></i> 갤러리 알림
-        </div>
-        <div class="nav-item" onclick="showSection('trade', this)">
-          <i data-lucide="store" class="w-4 h-4"></i> 거래 게시판
-        </div>
-        <div class="nav-item" onclick="showSection('chatlog', this)">
-          <i data-lucide="message-square-more" class="w-4 h-4"></i> 채팅 로그 설정
-        </div>
-
-
-
-        <div class="nav-item" onclick="showSection('slots', this)">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i> 퀵슬롯 관리
-        </div>
-        <div class="nav-item" onclick="showSection('optimize', this)">
-          <i data-lucide="zap" class="w-4 h-4"></i> 게임 최적화 (패스트핑)
-        </div>
-        <div class="nav-item" onclick="showSection('shortcuts', this)">
-          <i data-lucide="keyboard" class="w-4 h-4"></i> 단축키 설정
-        </div>
-        <div class="nav-item" onclick="showSection('data', this)">
-          <i data-lucide="database" class="w-4 h-4"></i> 데이터 관리
-        </div>
-        <div class="nav-item relative" onclick="showSection('about', this)">
-          <i data-lucide="info" class="w-4 h-4"></i> 앱 정보
-          <span id="update-badge" class="absolute top-1/2 right-4 -translate-y-1/2 w-2 h-2 bg-red-500 rounded-full hidden"></span>
-        </div>
+        <div class="nav-item active" data-settings-group="general" onclick="showSettingsGroup('general', this)"><i data-lucide="settings-2"></i>일반</div>
+        <div class="nav-item" data-settings-group="display" onclick="showSettingsGroup('display', this)"><i data-lucide="panels-top-left"></i>화면 & 메뉴</div>
+        <div class="nav-item" data-settings-group="community" onclick="showSettingsGroup('community', this)"><i data-lucide="messages-square"></i>채팅 & 커뮤니티</div>
+        <div class="nav-item" data-settings-group="game" onclick="showSettingsGroup('game', this)"><i data-lucide="monitor-dot"></i>게임 알림 & HUD</div>
+        <div class="nav-item" data-settings-group="sound" onclick="showSettingsGroup('sound', this)"><i data-lucide="volume-2"></i>소리 & 알림 기록</div>
+        <div class="nav-item" data-settings-group="shortcuts" onclick="showSettingsGroup('shortcuts', this)"><i data-lucide="keyboard"></i>단축키</div>
+        <div class="nav-item" data-settings-group="data" onclick="showSettingsGroup('data', this)"><i data-lucide="database"></i>데이터 관리</div>
+        <div class="nav-item" data-settings-group="advanced" onclick="showSettingsGroup('advanced', this)"><i data-lucide="wrench"></i>고급 설정</div>
+        <div class="nav-item relative" data-settings-group="about" onclick="showSettingsGroup('about', this)"><i data-lucide="info"></i>앱 정보<span id="update-badge" class="absolute top-1/2 right-4 -translate-y-1/2 w-2 h-2 bg-red-500 rounded-full hidden"></span></div>
       </div>
 
       <div class="mt-auto p-4 space-y-2 mb-2">
@@ -336,13 +338,14 @@
     </div>
 
     <div class="content-area custom-scroll">
+      <div id="settings-context-tabs" class="settings-context-tabs" aria-label="세부 설정"></div>
       <!-- 0. 일반 설정 -->
       <div id="section-general" class="settings-section space-y-8">
         <div class="settings-group">
           <h2 class="text-lg font-bold mb-6 flex items-center gap-2"><i data-lucide="settings-2"
               class="w-5 h-5 text-purple-500"></i> 앱 일반 설정</h2>
 
-          <div class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-8">
+          <div id="general-app-card" class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-8">
             <div class="grid grid-cols-2 gap-4">
               <label
                 class="flex items-center gap-4 cursor-pointer group p-4 bg-white/5 rounded-xl border border-white/5 hover:border-purple-500/30 transition-all">
@@ -398,7 +401,7 @@
               </div>
             </div>
 
-            <div class="pt-6 border-t border-white/5 space-y-4">
+            <div id="sidebar-settings-section" class="pt-6 border-t border-white/5 space-y-4">
               <label class="section-label flex items-center gap-2 mb-4">
                 <i data-lucide="layout" class="w-4 h-4 text-purple-400"></i> 사이드바 배치 설정
               </label>
@@ -453,7 +456,7 @@
               </div>
             </div>
 
-            <div class="pt-6 border-t border-white/5 space-y-4">
+            <div id="game-exit-reminder-section" class="pt-6 border-t border-white/5 space-y-4">
               <label class="section-label flex items-center gap-2 mb-4">
                 <i data-lucide="message-square-warning" class="w-4 h-4 text-purple-400"></i> 게임 종료 리마인더
               </label>
@@ -810,7 +813,7 @@
       <div id="section-chatlog" class="settings-section space-y-8 hidden">
         <div class="settings-group">
           <h2 class="text-lg font-bold mb-6 flex items-center gap-2"><i data-lucide="message-square-more"
-              class="w-5 h-5 text-indigo-500"></i> 테일즈위버 채팅 로그 설정</h2>
+              class="w-5 h-5 text-indigo-500"></i><span id="chatlog-section-title">채팅 & 커뮤니티 설정</span></h2>
 
           <!-- 가로 서브 탭 바 -->
           <div class="sub-tab-bar">
@@ -1434,16 +1437,16 @@
               </div>
             </div>
 
-            <!-- 도전과제 HUD 위치 설정 및 가이드 (신설) -->
-            <div class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6">
+            <!-- 도전과제 완료 알림 위치 설정 및 가이드 -->
+            <div id="challenge-tracker-card" class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6">
               <label class="section-label flex items-center gap-2">
-                <i data-lucide="swords" class="w-4 h-4 text-indigo-400"></i> 도전과제 트래커 설정
+                <i data-lucide="badge-check" class="w-4 h-4 text-indigo-400"></i> 도전과제 완료 알림 설정
               </label>
 
               <!-- HUD 위치 설정 -->
               <div class="p-4 bg-black/20 rounded-xl border border-white/5 space-y-4">
                 <h4 class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
-                  <i data-lucide="layout-template" class="w-3.5 h-3.5 text-indigo-400"></i> HUD 표시 위치 (오버레이 기준)
+                  <i data-lucide="layout-template" class="w-3.5 h-3.5 text-indigo-400"></i> 완료 알림 표시 위치 (game-overlay 기준)
                 </h4>
                 <div class="grid grid-cols-2 gap-4">
                   <div class="space-y-1">
@@ -2453,8 +2456,52 @@ window.bindElectronListenerCleanup();
       }
     }
 
+    const SETTINGS_NAV_GROUPS = {
+      general: [
+        { label: '앱 동작', icon: 'power', section: 'general' },
+        { label: '종료 리마인더', icon: 'message-square-warning', section: 'general', anchor: 'game-exit-reminder-section' },
+      ],
+      display: [
+        { label: '사이드바 & 독', icon: 'panel-left', section: 'general', anchor: 'sidebar-settings-section' },
+        { label: '브라우저 오버레이', icon: 'globe-2', section: 'overlay' },
+        { label: '퀵슬롯', icon: 'layout-grid', section: 'slots' },
+      ],
+      community: [
+        { label: '채팅 로그', icon: 'file-text', section: 'chatlog', subTab: 'sub-tab-general' },
+        { label: '채팅 오버레이', icon: 'message-square-more', section: 'chatlog', subTab: 'sub-tab-overlay' },
+        { label: '득템 & 외치기', icon: 'gem', section: 'chatlog', subTab: 'sub-tab-loot' },
+        { label: '갤러리 알림', icon: 'bell', section: 'gallery' },
+        { label: '거래 게시판', icon: 'store', section: 'trade' },
+      ],
+      game: [
+        { label: '기믹 알림', icon: 'shield-alert', section: 'chatlog', subTab: 'sub-tab-gimmick' },
+        { label: '도전과제 완료 알림', icon: 'badge-check', section: 'chatlog', subTab: 'sub-tab-gimmick', anchor: 'challenge-tracker-card' },
+        { label: '오늘 요약 HUD', icon: 'notebook-tabs', section: 'chatlog', subTab: 'sub-tab-today-summary' },
+      ],
+      sound: [
+        { label: '효과음 볼륨', icon: 'volume-2', section: 'sound', subTab: 'sub-tab-sound-settings' },
+        { label: '알림 기록', icon: 'history', section: 'sound', subTab: 'sub-tab-alarm-log' },
+        { label: '커스텀 알림음', icon: 'music', section: 'sound', subTab: 'sub-tab-custom-sounds' },
+      ],
+      shortcuts: [
+        { label: '단축키 설정', icon: 'keyboard', section: 'shortcuts' },
+      ],
+      data: [
+        { label: '백업 & 복구', icon: 'archive', section: 'data' },
+        { label: '데이터 보관', icon: 'calendar-clock', section: 'data', anchor: 'diary-keep-days-card' },
+      ],
+      advanced: [
+        { label: '네트워크 최적화', icon: 'zap', section: 'optimize' },
+      ],
+      about: [
+        { label: '버전 & 업데이트', icon: 'info', section: 'about' },
+      ],
+    };
+
     function showSection(id, el) {
       document.querySelectorAll('.settings-section').forEach(s => s.classList.add('hidden'));
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
       const activeSection = document.getElementById('section-' + id);
       if (activeSection) {
         activeSection.classList.remove('hidden');
@@ -2478,8 +2525,8 @@ window.bindElectronListenerCleanup();
           }
         }
       }
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      el.classList.add('active');
+      document.querySelectorAll('.nav-item[data-settings-group]').forEach(n => n.classList.remove('active'));
+      if (el) el.classList.add('active');
       window.refreshIcons();
       if (id === 'sound') {
         const logSubTab = document.getElementById('sub-tab-alarm-log');
@@ -2509,14 +2556,8 @@ window.bindElectronListenerCleanup();
     }
 
     function jumpToGimmickSettings() {
-      const chatlogTabBtn = document.querySelector(`.nav-item[onclick*="chatlog"]`);
-      if (chatlogTabBtn) {
-        showSection('chatlog', chatlogTabBtn);
-      }
-      const gimmickSubTabBtn = document.querySelector(`.sub-tab-item[onclick*="sub-tab-gimmick"]`);
-      if (gimmickSubTabBtn) {
-        showSubSection('sub-tab-gimmick', gimmickSubTabBtn);
-      }
+      const navEl = document.querySelector('.nav-item[data-settings-group="game"]');
+      showSettingsGroup('game', navEl, 0);
     }
 
     function toggleNicknameColorPickers() {
@@ -2716,25 +2757,11 @@ window.bindElectronListenerCleanup();
 
     // 설정 탭 강제 전환 IPC (다른 창에서 호출 시)
     window.electronAPI.onOpenSettingsTab((tabId) => {
-      let mainTabId = tabId;
-      let subTabId = null;
-      if (tabId && tabId.includes(':')) {
-        const parts = tabId.split(':');
-        mainTabId = parts[0];
-        subTabId = parts[1];
-      }
-
-      const tabEl = document.querySelector(`.nav-item[onclick="showSection('${mainTabId}', this)"]`);
-      if (tabEl) {
-        showSection(mainTabId, tabEl);
+      const target = resolveSettingsRoute(tabId);
+      if (target) {
+        const navEl = document.querySelector(`.nav-item[data-settings-group="${target.groupId}"]`);
+        showSettingsGroup(target.groupId, navEl, target.routeIndex);
         triggerSectionHighlight(tabId);
-
-        if (subTabId) {
-          const subTabEl = document.querySelector(`.sub-tab-item[onclick*="${subTabId}"]`);
-          if (subTabEl) {
-            subTabEl.click();
-          }
-        }
       }
     });
     // 초기 탭 요청은 리스너가 실제 등록된 뒤에만 전달받는다.
@@ -3295,6 +3322,95 @@ window.bindElectronListenerCleanup();
         console.error('Failed to apply today summary HUD settings:', e);
       }
     }
+
+    function scrollToSettingsAnchor(anchorId) {
+      if (!anchorId) return;
+      requestAnimationFrame(() => {
+        const contentArea = document.querySelector('.content-area');
+        const anchor = document.getElementById(anchorId);
+        if (!contentArea || !anchor) return;
+        const contextTabs = document.getElementById('settings-context-tabs');
+        const contentRect = contentArea.getBoundingClientRect();
+        const anchorRect = anchor.getBoundingClientRect();
+        const stickyOffset = (contextTabs?.offsetHeight || 0) + 12;
+        contentArea.scrollTop = Math.max(0, contentArea.scrollTop + anchorRect.top - contentRect.top - stickyOffset);
+      });
+    }
+
+    function scrollSettingsToTop() {
+      requestAnimationFrame(() => {
+        const contentArea = document.querySelector('.content-area');
+        if (contentArea) contentArea.scrollTop = 0;
+      });
+    }
+
+    function renderSettingsContextTabs(groupId, activeRouteIndex) {
+      const tabs = document.getElementById('settings-context-tabs');
+      const routes = SETTINGS_NAV_GROUPS[groupId] || [];
+      if (!tabs) return;
+      tabs.innerHTML = routes.map((route, index) => `
+        <button type="button" class="settings-context-item ${index === activeRouteIndex ? 'active' : ''}"
+          data-settings-route="${groupId}:${index}" onclick="openSettingsRoute('${groupId}', ${index}, this)">
+          <i data-lucide="${route.icon}"></i>${route.label}
+        </button>
+      `).join('');
+    }
+
+    function openSettingsRoute(groupId, routeIndex, contextEl = null) {
+      const route = SETTINGS_NAV_GROUPS[groupId]?.[routeIndex];
+      if (!route) return;
+      const navEl = document.querySelector(`.nav-item[data-settings-group="${groupId}"]`);
+      showSection(route.section, navEl);
+      document.querySelectorAll('.settings-context-item').forEach(item => item.classList.remove('active'));
+      const activeContextEl = contextEl || document.querySelector(`[data-settings-route="${groupId}:${routeIndex}"]`);
+      activeContextEl?.classList.add('active');
+
+      const chatlogTitle = document.getElementById('chatlog-section-title');
+      if (chatlogTitle && route.section === 'chatlog') {
+        chatlogTitle.textContent = groupId === 'game' ? '게임 알림 & HUD 설정' : '채팅 & 커뮤니티 설정';
+      }
+      if (route.subTab) {
+        const section = document.getElementById(`section-${route.section}`);
+        const subTabButton = section?.querySelector(`.sub-tab-item[onclick*="${route.subTab}"]`);
+        if (subTabButton) showSubSection(route.subTab, subTabButton);
+      }
+      if (route.anchor) scrollToSettingsAnchor(route.anchor);
+      else scrollSettingsToTop();
+      window.refreshIcons();
+    }
+
+    function showSettingsGroup(groupId, navEl, routeIndex = 0) {
+      if (!SETTINGS_NAV_GROUPS[groupId]) return;
+      document.querySelectorAll('.nav-item[data-settings-group]').forEach(item => item.classList.remove('active'));
+      navEl?.classList.add('active');
+      renderSettingsContextTabs(groupId, routeIndex);
+      openSettingsRoute(groupId, routeIndex);
+    }
+
+    function resolveSettingsRoute(tabId) {
+      if (!tabId) return null;
+      const [section, subTab] = tabId.split(':');
+      const preferredGroupBySection = {
+        general: 'general', overlay: 'display', slots: 'display', chatlog: 'community',
+        gallery: 'community', trade: 'community', sound: 'sound', shortcuts: 'shortcuts',
+        data: 'data', optimize: 'advanced', about: 'about',
+      };
+      const groupEntries = Object.entries(SETTINGS_NAV_GROUPS);
+      if (subTab) {
+        for (const [groupId, routes] of groupEntries) {
+          const routeIndex = routes.findIndex(route => route.section === section && route.subTab === subTab);
+          if (routeIndex >= 0) return { groupId, routeIndex };
+        }
+      }
+      const preferredGroup = preferredGroupBySection[section];
+      if (preferredGroup) {
+        const routeIndex = SETTINGS_NAV_GROUPS[preferredGroup].findIndex(route => route.section === section);
+        if (routeIndex >= 0) return { groupId: preferredGroup, routeIndex };
+      }
+      return null;
+    }
+
+    showSettingsGroup('general', document.querySelector('.nav-item[data-settings-group="general"]'));
 
     function resetTodaySummaryHudPosition() {
       const defaultPosition = window.electronAPI.DEFAULT_CONFIG.todaySummaryHudPos;
