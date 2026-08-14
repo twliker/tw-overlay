@@ -402,6 +402,27 @@ function checkRendererResources() {
     '도전과제 완료 알림이 독립 설정 화면으로 연결되지 않습니다.');
   assert.match(settingsPage, /function showSettingsGroup\(/,
     '설정 1depth와 가로 2depth 메뉴 연결 함수가 없습니다.');
+  assert.match(settingsPage, /'display:sidebar': \{ groupId: 'display', routeIndex: 0 \}/,
+    '사이드바/독 설정 바로가기 경로가 없습니다.');
+  assert.match(settingsPage, /'data:retention': \{ groupId: 'data', routeIndex: 1 \}/,
+    '모험일지 보관 설정 바로가기 경로가 없습니다.');
+  const settingsShortcutTargets: Array<[string, string]> = [
+    ['src/welcome-guide.html', 'chatlog'],
+    ['src/welcome-guide.html', 'display:sidebar'],
+    ['src/welcome-guide.html', 'sound'],
+    ['src/welcome-guide.html', 'shortcuts'],
+    ['src/diary.html', 'chatlog:sub-tab-loot'],
+    ['src/diary.html', 'data:retention'],
+    ['src/gallery.html', 'gallery'],
+    ['src/trade.html', 'trade'],
+    ['src/word-alarm.html', 'chatlog'],
+    ['src/chatOverlayRenderer.ts', 'chatlog:sub-tab-overlay'],
+    ['src/assets/ui-utils.ts', 'chatlog'],
+  ];
+  settingsShortcutTargets.forEach(([resource, target]) => {
+    assert.match(read(resource), new RegExp(`toggleSettings\\(['"]${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]\\)`),
+      `${resource}의 설정 바로가기(${target})가 올바르게 연결되지 않았습니다.`);
+  });
   assert.match(settingsPage, /applySettingsRouteView\(route\);\s*scrollSettingsToTop\(\);/,
     '설정 2depth 메뉴 전환 완료 후 최상단 스크롤이 보장되지 않습니다.');
   ['sidebar-settings-section', 'game-exit-reminder-section'].forEach(id => {

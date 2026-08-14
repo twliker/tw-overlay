@@ -1351,7 +1351,7 @@
 
     function openDataSettingsDirect() {
       if (window.electronAPI && window.electronAPI.toggleSettings) {
-        window.electronAPI.toggleSettings('data');
+        window.electronAPI.toggleSettings('data:retention');
       }
     }
 

@@ -3389,6 +3389,11 @@ window.bindElectronListenerCleanup();
 
     function resolveSettingsRoute(tabId) {
       if (!tabId) return null;
+      const directRoutes = {
+        'display:sidebar': { groupId: 'display', routeIndex: 0 },
+        'data:retention': { groupId: 'data', routeIndex: 1 },
+      };
+      if (directRoutes[tabId]) return directRoutes[tabId];
       const [section, subTab] = tabId.split(':');
       const preferredGroupBySection = {
         general: 'general', overlay: 'display', slots: 'display', chatlog: 'community',
