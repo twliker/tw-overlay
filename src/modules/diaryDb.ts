@@ -4,6 +4,7 @@ import Database = require('better-sqlite3');
 import { log } from './logger';
 import { DiaryEntry, HomeworkLog, ActivityLog, DiaryData, AlarmLog, TimerRecord } from '../shared/types';
 import { broadcastToAllWindows } from './windowMessaging';
+import { formatLootDiaryContent, parseItemAcquisition } from './itemAcquisition';
 
 let db: Database.Database | null = null;
 
@@ -178,6 +179,8 @@ export function initDb(): void {
       log(`[DiaryDB] Migration check failed: ${e}`);
     }
 
+    normalizeExistingLootContent();
+
     // 마이그레이션: 기존 대장간 이미지 경로를 최신 경로(대장간.png)로 업데이트 및 탭 이름 변경
     try {
       db.prepare(`
@@ -264,6 +267,44 @@ export function initDb(): void {
   } catch (error) {
     log(`[DiaryDB] Failed to initialize database: ${error}`);
     console.error('[DiaryDB] Error:', error);
+  }
+}
+
+/** 과거에 원문 전체나 수량까지 content에 저장된 득템 기록을 표준 형식으로 정리합니다. */
+function normalizeExistingLootContent(): void {
+  if (!db) return;
+  try {
+    const rows = db.prepare("SELECT id, content, amount FROM activity_logs WHERE type = 'loot'").all() as Array<{
+      id: number;
+      content: string;
+      amount: number;
+    }>;
+    const update = db.prepare('UPDATE activity_logs SET content = ?, amount = ? WHERE id = ?');
+    let changed = 0;
+    const transaction = db.transaction(() => {
+      for (const row of rows) {
+        const message = row.content.replace(/^\[득템\]\s*/u, '').trim();
+        const condensed = message
+          .normalize('NFC')
+          .replace(/[\u200B-\u200D\u2060\uFEFF\s\u00A0]+/gu, '');
+        if (!condensed.includes('경험의정수')) continue;
+
+        const acquisition = parseItemAcquisition(message, { isSelfChat: true });
+        const simpleCount = message.match(/^.+?\s+\[?([\d,]+)\]?개$/u);
+        const content = formatLootDiaryContent('경험의 정수');
+        const parsedSimpleCount = simpleCount?.[1]
+          ? Number(simpleCount[1].replace(/,/g, ''))
+          : 0;
+        const amount = row.amount > 0 ? row.amount : (acquisition?.count || parsedSimpleCount || 1);
+        if (content === row.content && amount === row.amount) continue;
+        update.run(content, amount, row.id);
+        changed++;
+      }
+    });
+    transaction();
+    if (changed > 0) log(`[DiaryDB] Normalized ${changed} loot activity records.`);
+  } catch (error) {
+    log(`[DiaryDB] Loot activity normalization failed: ${error}`);
   }
 }
 
@@ -515,12 +556,12 @@ export function getMonthlySummary(yearMonth: string): { totalLoots: number, tota
 
   let totalLoots = 0;
   let totalSeed = 0;
-  const lootList: { date: string, content: string }[] = [];
+  const lootList: { date: string, content: string, amount: number }[] = [];
   const seedList: { date: string, content: string }[] = [];
 
   logs.forEach(log => {
     if (log.type === 'loot') {
-      lootList.push({ date: log.date, content: log.content });
+      lootList.push({ date: log.date, content: log.content, amount: log.amount || 1 });
       if (!log.content.includes('경험의 정수')) {
         totalLoots += log.amount || 1;
       }

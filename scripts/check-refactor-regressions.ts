@@ -330,6 +330,8 @@ function checkRendererResources() {
   const requiredSourceResources = [
     'src/renderer/game-overlay/alerts.ts',
     'src/renderer/game-overlay/devtools.ts',
+    'src/renderer/game-overlay/today-summary.ts',
+    'src/renderer/hunting-exp-calculator.ts',
     'src/renderer/settings/sound-preview.ts',
     'src/renderer/settings/list-rendering.ts',
     'src/renderer/settings/form-collection.ts',
@@ -441,6 +443,7 @@ function checkRendererResources() {
       'dist/shared/chatChannels.js',
       'dist/shared/buffConstants.js',
       'dist/shared/sidebarCategories.js',
+      'dist/shared/huntingExpCalculator.js',
     ])
     .forEach(resource => {
       new vm.Script(read(resource), { filename: resource });
@@ -732,7 +735,8 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
       buffTimer: ['buff-timer.html', 900, 850, false], xpHud: ['xp-hud.html', 420, 1050, false],
       scamDetector: ['scam-detector.html', 480, 780, false], sienaAura: ['siena-aura.html', 1230, 930, false],
       wordAlarm: ['word-alarm.html', 450, 950, false], discordAlarm: ['discord-alarm.html', 450, 950, false],
-      huntingPathSimulator: ['hunting-path-simulator.html', 860, 800, false], stopwatch: ['stopwatch.html', 870, 750, false],
+      huntingPathSimulator: ['hunting-path-simulator.html', 860, 800, false],
+      huntingExpCalculator: ['hunting-exp-calculator.html', 940, 780, false], stopwatch: ['stopwatch.html', 870, 750, false],
       chatOverlay: ['chat-overlay.html', 450, 400, true], chatOverlaySub: ['chat-overlay.html', 450, 400, true],
       chatOverlaySub2: ['chat-overlay.html', 450, 400, true], dock: ['dock.html', 800, 380, false],
     },
@@ -859,7 +863,7 @@ function checkDependencyOverrideContracts(): void {
 
 function checkSidebarMenuRegistryContracts(): void {
   const registry = require(path.join(projectRoot, 'dist', 'shared', 'sidebarMenus.js')) as {
-    SIDEBAR_MENUS: Array<{ id: string; api?: string; action?: string }>;
+    SIDEBAR_MENUS: Array<{ id: string; api?: string; action?: string; category?: string; icon: string; isOneDepth?: boolean }>;
     SIDEBAR_MENU_ACTIONS: readonly string[];
   };
   const menuIds = registry.SIDEBAR_MENUS.map(menu => menu.id);
@@ -867,6 +871,21 @@ function checkSidebarMenuRegistryContracts(): void {
   assert.ok(
     registry.SIDEBAR_MENUS.every(menu => registry.SIDEBAR_MENU_ACTIONS.includes(menu.api ?? menu.action ?? '')),
     '사이드바 메뉴에 등록되지 않은 동작이 연결되었습니다.',
+  );
+  const menuById = (id: string) => registry.SIDEBAR_MENUS.find(menu => menu.id === id);
+  assert.deepEqual(
+    ['scam-detector-btn', 'eta-ranking-btn', 'hunting-path-simulator-btn'].map(id => menuById(id)?.category),
+    ['monitoring', 'information', 'calculators'],
+  );
+  assert.deepEqual(
+    ['contents-checker-btn', 'sword-enhance-btn'].map(id => ({
+      category: menuById(id)?.category,
+      isOneDepth: menuById(id)?.isOneDepth,
+    })),
+    [
+      { category: 'homework', isOneDepth: undefined },
+      { category: 'minigame', isOneDepth: true },
+    ],
   );
 
   const traySource = read('src/modules/tray.ts');
@@ -1281,11 +1300,25 @@ function checkSharedConstants() {
   );
   assert.deepEqual(
     Array.from(sidebarCategories, category => category.id),
-    ['monitoring', 'alarms', 'calculators', 'information', 'utilities', 'records', 'homework'],
+    ['records', 'monitoring', 'alarms', 'calculators', 'information', 'homework', 'minigame'],
   );
   assert.deepEqual(
     Array.from([...sidebarCategories].sort((a, b) => a.trayOrder - b.trayOrder), category => category.id),
-    ['monitoring', 'alarms', 'calculators', 'information', 'utilities', 'homework', 'records'],
+    ['records', 'monitoring', 'alarms', 'calculators', 'information', 'homework', 'minigame'],
+  );
+  assert.deepEqual(
+    Array.from(sidebarCategories.slice(0, 5), category => ({
+      label: category.label,
+      icon: category.icon,
+      color: category.color,
+    })),
+    [
+      { label: '플레이 관리 & 기록', icon: 'clipboard-check', color: 'emerald-400' },
+      { label: '커뮤니티 & 채팅', icon: 'messages-square', color: 'sky-400' },
+      { label: '알림 설정', icon: 'bell-ring', color: 'pink-400' },
+      { label: '계산기 & 시뮬레이터', icon: 'calculator', color: 'indigo-400' },
+      { label: '정보 & 도감', icon: 'book-open', color: 'blue-400' },
+    ],
   );
   assert.equal(sidebarCategories.find(category => category.id === 'homework')?.settingsLabel, '숙제 관리');
 
@@ -1442,6 +1475,7 @@ function checkPreloadDefaultConfigCompatibility() {
   assert.deepEqual(listenerChannels, [
     'trigger-jellyppy-rain', 'trigger-firework', 'sidebar-status', 'overlay-status',
     'chat-overlay-status', 'click-through-status', 'active-windows', 'config-data',
+    'today-summary-config',
     'url-change', 'load-status', 'gallery-posts', 'gallery-new-activity',
     'gallery-watched-update', 'gallery-connection-status', 'update-status',
     'boss-times-data', 'play-sound', 'trade-posts', 'trade-new-activity',
@@ -1685,6 +1719,347 @@ function checkBuffTimerChatTriggers(): void {
   }
 }
 
+function checkChatLogNormalizationAndItemAcquisition(): void {
+  const {
+    ChatLogLineNormalizer,
+    decodeChatLogBuffer,
+    normalizeChatLogLines,
+  } = require(path.join(projectRoot, 'dist/modules/chatLogNormalizer.js')) as {
+    ChatLogLineNormalizer: new () => {
+      push(line: string): string[];
+      flush(): string[];
+    };
+    decodeChatLogBuffer(buffer: Buffer): { content: string; encoding: string; damaged: boolean };
+    normalizeChatLogLines(lines: string[]): string[];
+  };
+  const { parseItemAcquisition, formatLootDiaryContent } = require(path.join(projectRoot, 'dist/modules/itemAcquisition.js')) as {
+    parseItemAcquisition(message: string, context?: { isSelfChat?: boolean }): {
+      itemName: string;
+      count: number;
+      source: string;
+      isOwn: boolean;
+    } | null;
+    formatLootDiaryContent(itemName: string): string;
+  };
+  assert.equal(formatLootDiaryContent(' 경험의\u200B  정수 '), '[득템] 경험의 정수');
+
+  const prefix = '<font size="2" color="white"> [ 0시 25분 12초] </font> <font size="2" color="#ff64ff">';
+  const first = `${prefix}피버 효과 : [공격 피해량 +10%] 적용되었습</font></br>`;
+  const continuation = `${prefix}니다</font></br>`;
+  const merged = normalizeChatLogLines([first, continuation]);
+  assert.equal(merged.length, 1);
+  assert.match(merged[0], /적용되었습니다<\/font>/);
+
+  const distinct = normalizeChatLogLines([
+    `${prefix}[머큐리얼 케이브 코어] 효과가 발동되었습니다.</font></br>`,
+    `${prefix}[어비스 코어] 효과가 발동되었습니다.</font></br>`,
+  ]);
+  assert.equal(distinct.length, 2, '같은 시각의 독립 시스템 메시지가 합쳐졌습니다.');
+
+  const completeRewards = normalizeChatLogLines([
+    `${prefix}풍요로운 발굴 지원 보상을 획득했습니다. (하급 조합 조각 1개)</font></br>`,
+    `${prefix}경험치가 1,234 증가했습니다.</font></br>`,
+    `${prefix}참을 수 없는 힘에 의해 상태이상 [버서크]</font></br>`,
+    `${prefix}스탯 자동 분배 완료</font></br>`,
+  ]);
+  assert.equal(completeRewards.length, 4, '완결된 괄호 메시지가 다음 이벤트와 합쳐졌습니다.');
+
+  const stream = new ChatLogLineNormalizer();
+  assert.deepEqual(stream.push(first), []);
+  assert.equal(stream.push(continuation).length, 1);
+  assert.deepEqual(stream.flush(), []);
+
+  const utf8Decoded = decodeChatLogBuffer(Buffer.from(
+    '<font color="white"> [13시 47분 0초] </font> Date : 2026년 8월 14일',
+    'utf8',
+  ));
+  assert.equal(utf8Decoded.encoding, 'utf8');
+  assert.equal(utf8Decoded.damaged, false);
+  const iconv = require('iconv-lite') as typeof import('iconv-lite');
+  const eucKrDecoded = decodeChatLogBuffer(iconv.encode(
+    '<font color="white"> [13시 47분 0초] </font> Date : 2026년 8월 14일',
+    'euc-kr',
+  ));
+  assert.equal(eucKrDecoded.encoding, 'euc-kr');
+  assert.equal(eucKrDecoded.damaged, false);
+
+  assert.deepEqual(parseItemAcquisition('펫이 [장비 강화석]을(를) 주웠습니다.'), {
+    itemName: '장비 강화석', count: 1, source: 'pet', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[참 잘했어요]을(를) 5개 습득했습니다.'), {
+    itemName: '참 잘했어요', count: 5, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[장비 강화석] 10개를 입수했습니다.'), {
+    itemName: '장비 강화석', count: 10, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('하급 마정석 3개를 획득 하였습니다.'), {
+    itemName: '하급 마정석', count: 3, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('오케스트라 룸 보상으로 경험의 정수 2개를 획득했습니다.'), {
+    itemName: '경험의 정수', count: 2, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[[+12] 일회용 베기 인챈트 주문서]을(를) [1]개 획득하였습니다.'), {
+    itemName: '[+12] 일회용 베기 인챈트 주문서', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('누군가 프시키의 문양을 획득 하였습니다.'), {
+    itemName: '프시키의 문양', count: 1, source: 'other', isOwn: false,
+  });
+  assert.deepEqual(parseItemAcquisition('누군가 어밴던로드에서 주문을 통해 하급 마정석 1000개를 획득 하였습니다.'), {
+    itemName: '하급 마정석', count: 1000, source: 'other', isOwn: false,
+  });
+  assert.deepEqual(parseItemAcquisition('테일즈 패스 보상을 획득하였습니다 : [테일즈 패스] 보급 상자'), {
+    itemName: '보급 상자', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[엘소 50포인트]을(를) [2]개 획득하였습니다.'), {
+    itemName: 'ELSO', count: 100, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('테스터 : 금화 주머니를 획득했습니다.', { isSelfChat: true }), {
+    itemName: '금화 주머니', count: 1, source: 'direct', isOwn: true,
+  });
+  [
+    '콘텐츠 클리어 보상으로 3500만 SEED를 획득했습니다.',
+    '탐험 포인트를 10만큼 획득하였습니다.',
+    '수호의 가호(피해 저항 +15%) 효과를 획득했습니다.',
+  ].forEach(message => assert.equal(
+    parseItemAcquisition(message),
+    null,
+    `아이템이 아닌 획득 문구를 잘못 분류했습니다: ${message}`,
+  ));
+
+  const { chatParser } = require(path.join(projectRoot, 'dist/modules/chatParser.js')) as {
+    chatParser: {
+      once(event: string, listener: (data: { itemName: string; count: number; source: string; isOwn: boolean }) => void): void;
+      parseLine(line: string): void;
+    };
+  };
+  const acquisitions: Array<{ itemName: string; count: number; source: string; isOwn: boolean }> = [];
+  chatParser.once('ITEM_LOOTED', data => { acquisitions.push(data); });
+  chatParser.parseLine(`${prefix}펫이 [머큐리얼 케이브 코어]을(를) 주웠습니다.</font></br>`);
+  assert.deepEqual(
+    acquisitions[0] && {
+      itemName: acquisitions[0].itemName,
+      count: acquisitions[0].count,
+      source: acquisitions[0].source,
+    },
+    { itemName: '머큐리얼 케이브 코어', count: 1, source: 'pet' },
+  );
+  const rewardAcquisitions: Array<{ itemName: string; count: number; source: string; isOwn: boolean }> = [];
+  chatParser.once('ITEM_LOOTED', data => { rewardAcquisitions.push(data); });
+  chatParser.parseLine(`${prefix}오케스트라 룸 보상으로 경험의 정수 2개를 획득했습니다.</font></br>`);
+  assert.deepEqual(
+    rewardAcquisitions[0] && {
+      itemName: rewardAcquisitions[0].itemName,
+      count: rewardAcquisitions[0].count,
+      source: rewardAcquisitions[0].source,
+      isOwn: rewardAcquisitions[0].isOwn,
+    },
+    { itemName: '경험의 정수', count: 2, source: 'direct', isOwn: true },
+  );
+}
+
+function checkTodaySummary(): void {
+  const { resolveLootCount } = require(
+    path.join(projectRoot, 'dist/renderer/diary/log-utils.js'),
+  ) as { resolveLootCount(content: string, storedAmount: unknown): number };
+  assert.equal(resolveLootCount('[득템] 경험의 정수', 2), 2);
+  assert.equal(resolveLootCount('[득템] 경험의 정수 3개', 0), 3);
+  assert.equal(resolveLootCount('[득템] 경험의 정수', 0), 1);
+
+  const { buildTodaySummary, getLocalDateKey } = require(
+    path.join(projectRoot, 'dist/modules/todaySummary.js'),
+  ) as {
+    buildTodaySummary(config: any, diaryData: any, date: string): any;
+    getLocalDateKey(date: Date): string;
+  };
+  assert.equal(getLocalDateKey(new Date(2026, 7, 15, 0, 0, 0)), '2026-08-15');
+
+  const makeHomework = (id: string, name: string, state: Record<string, unknown>, isVisible = true) => ({
+    id, name, category: '레이드', isVisible,
+    resetRule: { type: 'weekly' }, maxCount: 7,
+    completedState: { selected: state },
+  });
+  const config = {
+    characterPresets: [{ id: 'other', name: '부캐' }, { id: 'selected', name: '본캐' }],
+    selectedCharacterId: 'selected',
+    contentsCheckerItems: [
+      makeHomework('done', '완료 숙제', { isCompleted: true, currentCount: 7 }),
+      makeHomework('one', '남은 숙제 1', { isCompleted: false, currentCount: 2 }),
+      makeHomework('two', '남은 숙제 2', { isCompleted: false }),
+      makeHomework('excluded', '제외 숙제', { isCompleted: false, isExcluded: true }),
+      makeHomework('hidden', '숨김 숙제', { isCompleted: false }, false),
+    ],
+  };
+  const summary = buildTodaySummary(config, {
+    diary: null,
+    homeworkLogs: [],
+    activityLogs: [
+      { type: 'calc', amount: 12_000_000, content: '[자동] SEED', time: '10:00:00' },
+      { type: 'elso', amount: 3500, content: '엘소 포인트 획득', time: '10:01:00' },
+      { type: 'boss', amount: 0, content: '[보스 처치] 테스트', time: '10:02:00' },
+      { type: 'loot', amount: 2, content: '[득템] [장비 강화석]을(를) [2]개 획득하였습니다.', time: '10:03:00' },
+      { type: 'loot', amount: 1, content: '[득템] 펫이 [장비 강화석]을(를) 주웠습니다.', time: '10:04:00' },
+      { type: 'loot', amount: 2, content: '[득템] 경험의 정수', time: '10:05:00' },
+      { type: 'loot', amount: 1, content: '[득템] 경험의\u200B 정수', time: '10:06:00' },
+    ],
+  }, '2026-08-15');
+
+  assert.equal(summary.totalSeed, 12_000_000);
+  assert.equal(summary.totalElso, 3500);
+  assert.equal(summary.bossKills, 1);
+  assert.equal(summary.totalLootCount, 6);
+  assert.deepEqual(summary.lootItems, [
+    { name: '경험의 정수', count: 3 },
+    { name: '장비 강화석', count: 3 },
+  ]);
+  assert.deepEqual(summary.homework, {
+    characterName: '본캐',
+    completedCount: 1,
+    totalCount: 3,
+    remainingCount: 2,
+    remainingItems: [
+      { name: '남은 숙제 1', category: '레이드', type: 'weekly', currentCount: 2, maxCount: 7 },
+      { name: '남은 숙제 2', category: '레이드', type: 'weekly', currentCount: 0, maxCount: 7 },
+    ],
+  });
+
+  assert.match(read('src/modules/chatLogProcessor.ts'),
+    /isAlwaysTrackedItem = data\.itemName === '경험의 정수'[\s\S]*?if \(data\.isOwn && \(matchedKeyword \|\| isAlwaysTrackedItem\)\)/,
+    '경험의 정수가 사용자 득템 키워드와 관계없이 기록되지 않습니다.');
+  assert.match(read('src/modules/chatLogProcessor.ts'), /data\.isOwn/,
+    '타인의 획득 알림이 모험일지에 기록될 수 있습니다.');
+  assert.match(read('src/modules/chatLogProcessor.ts'),
+    /isAlwaysTrackedItem[\s\S]*?formatLootDiaryContent\(data\.itemName\)[\s\S]*?: `\[득템\] \$\{data\.message\}`/,
+    '경험의 정수 외 아이템까지 저장 형식이 변경될 수 있습니다.');
+  assert.match(read('src/modules/diaryDb.ts'),
+    /normalizeExistingLootContent\(\)[\s\S]*?if \(!condensed\.includes\('경험의정수'\)\) continue/,
+    '기존 비정규 득템 기록을 정리하는 마이그레이션이 누락되었습니다.');
+  assert.match(read('src/modules/diaryDb.ts'),
+    /lootList\.push\(\{ date: log\.date, content: log\.content, amount: log\.amount \|\| 1 \}\)/,
+    '월간 득템 상세 목록에서 실제 수량이 누락될 수 있습니다.');
+  const diaryPage = read('src/diary.html');
+  assert.match(diaryPage, /parseLootItem\(item\.content, item\.amount\)/,
+    '월간 득템 목록이 별도 수량 필드를 사용하지 않습니다.');
+  assert.match(diaryPage, /formatTimelineLogContent\(log\)/,
+    '모험일지 타임라인에서 별도 수량 필드가 표시되지 않습니다.');
+  assert.doesNotMatch(read('src/modules/xpTracker.ts'), /ESSENCE_GAINED/,
+    '경험의 정수 전용 감지가 공통 아이템 감지와 중복 실행될 수 있습니다.');
+  assert.match(read('src/game-overlay.html'), /id="today-summary-hud"/);
+  assert.doesNotMatch(read('src/game-overlay.html'), /id="today-summary-toggle"/,
+    '오늘 요약 HUD 타이틀에 클릭 영역이 남아 있습니다.');
+  assert.match(read('src/game-overlay.html'), /renderer\/game-overlay\/today-summary\.js/);
+  assert.match(read('src/modules/ipcHandlers.ts'), /ipcMain\.handle\('today-summary-get'/);
+  assert.match(read('src/renderer/game-overlay/today-summary.ts'), /new MutationObserver\(positionSummary\)/,
+    '활성 HUD와 오늘 요약의 겹침을 다시 계산하지 않습니다.');
+  const settings = read('src/settings.html');
+  assert.match(settings, /id="sub-tab-today-summary"/);
+  assert.match(settings, /id="today-summary-show-input"/);
+  assert.match(settings, /id="today-summary-collapsed-input"/);
+  assert.match(settings, /id="today-summary-pos-left"/);
+  assert.match(settings, /id="shortcut-toggleTodaySummaryHud"/);
+  const shortcutManager = read('src/modules/shortcutManager.ts');
+  assert.match(shortcutManager,
+    /showTodaySummaryHud === false[\s\S]*?showTodaySummaryHud:\s*true,\s*todaySummaryCollapsed:\s*true/,
+    '숨겨진 오늘 요약 HUD가 접힌 상태로 다시 표시되지 않습니다.');
+  assert.match(shortcutManager,
+    /todaySummaryCollapsed \?\? true[\s\S]*?todaySummaryCollapsed:\s*false[\s\S]*?showTodaySummaryHud:\s*false/,
+    '오늘 요약 HUD가 접힘 → 펼침 → 숨김 순서로 순환하지 않습니다.');
+  assert.match(read('src/modules/constants.ts'), /toggleTodaySummaryHud:\s*'CommandOrControl\+Shift\+Y'/);
+  assert.doesNotMatch(settings, /shortcut-toggleTodaySummaryCollapsed/);
+  assert.match(read('src/modules/constants.ts'), /todaySummaryCollapsed:\s*true/);
+  assert.match(read('src/modules/windowManager.ts'), /gameOverlayWindow\.setIgnoreMouseEvents\(true, \{ forward: true \}\)/);
+  assert.match(read('src/preload.ts'), /onTodaySummaryConfig:[\s\S]*?today-summary-config/);
+  assert.match(read('src/modules/windowManager.ts'), /webContents\.send\('today-summary-config', updated\)/);
+  assert.match(read('src/renderer/game-overlay/today-summary.ts'), /api\.onTodaySummaryConfig\(config =>/);
+  assert.match(read('src/modules/config.ts'), /todaySummaryHudPos\?\.left === 200[\s\S]*?bottom === 71/);
+}
+
+function checkHuntingExpCalculator(): void {
+  const calculator = require(path.join(projectRoot, 'dist/shared/huntingExpCalculator.js')) as {
+    EXPERIENCE_ESSENCE_XP: number;
+    DEFAULT_DOPINGS: Array<{ id: string; name: string; percent: number; duration: string; enabled: boolean }>;
+    DEFAULT_GROUNDS: Array<{ id: string; name: string; baseXp: number }>;
+    calculate(input: {
+      dopings: Array<{ percent: number; enabled: boolean }>;
+      baseXp: number;
+      killsPerHour: number;
+      happyHour: boolean;
+    }): { appliedPercent: number; experiencePerKill: number; experiencePerHour: number; experienceEssencePerHour: number };
+  };
+  assert.equal(calculator.EXPERIENCE_ESSENCE_XP, 10_000_000_000);
+  const result = calculator.calculate({
+    dopings: calculator.DEFAULT_DOPINGS,
+    baseXp: 200_000,
+    killsPerHour: 40_000,
+    happyHour: true,
+  });
+  assert.deepEqual(result, {
+    appliedPercent: 4825,
+    experiencePerKill: 14_775_000,
+    experiencePerHour: 591_000_000_000,
+    experienceEssencePerHour: 59.1,
+  });
+  assert.deepEqual(calculator.calculate({
+    dopings: calculator.DEFAULT_DOPINGS,
+    baseXp: 200_000,
+    killsPerHour: 40_000,
+    happyHour: false,
+  }), {
+    appliedPercent: 4825,
+    experiencePerKill: 9_850_000,
+    experiencePerHour: 394_000_000_000,
+    experienceEssencePerHour: 39.4,
+  });
+  assert.deepEqual(calculator.DEFAULT_GROUNDS, [
+    { id: 'forge', name: '대장간', baseXp: 200_000 },
+    { id: 'golgotha', name: '골고다', baseXp: 720_000 },
+    { id: 'void', name: '공허', baseXp: 980_000 },
+  ]);
+  assert.equal(calculator.DEFAULT_DOPINGS.find(item => item.id === 'exp-heart')?.duration, '20분');
+  assert.equal(calculator.DEFAULT_DOPINGS.find(item => item.id === 'supreme-eos')?.percent, 500);
+  assert.equal(calculator.DEFAULT_DOPINGS.find(item => item.id === 'earlybird-exp')?.percent, 300);
+  assert.equal(calculator.DEFAULT_DOPINGS.find(item => item.id === 'stray-cat-1-exp')?.percent, 30);
+
+  const buffs = JSON.parse(read('src/assets/data/buffs.json')) as Array<{
+    id: string; category: string; effect: string; duration: string; description: string; effects?: { exp?: number; rare?: number };
+  }>;
+  assert.equal(buffs.find(item => item.id === 'exp_heart')?.duration, '20분');
+  assert.equal(buffs.find(item => item.id === 'exp_eos_supreme')?.effects?.exp, 500);
+  assert.equal(buffs.find(item => item.id === 'exp_earlybird')?.effects?.exp, 300);
+  assert.equal(buffs.find(item => item.id === 'exp_stamp')?.description.includes('500개'), true);
+  assert.equal(buffs.find(item => item.id === 'exp_club_e2')?.effects?.exp, 200);
+  assert.deepEqual(buffs.find(item => item.id === 'rare_lucky')?.effects, { rare: 30 });
+
+  const html = read('src/hunting-exp-calculator.html');
+  const renderer = read('src/renderer/hunting-exp-calculator.ts');
+  assert.match(html, /id="doping-list"/);
+  assert.match(html, /id="ground-select"/);
+  assert.match(html, /id="happy-hour-input"/);
+  assert.match(html, /id="essence-per-hour"/);
+  assert.match(html, /assets\/img\/경험의정수\.png/);
+  assert.match(renderer, /assets\/img\/buffs\/경험의심장\.png/);
+  assert.match(html, /shared\/huntingExpCalculator\.js/);
+  assert.match(html, /renderer\/hunting-exp-calculator\.js/);
+  assert.doesNotMatch(renderer, /innerHTML\s*=/,
+    '사용자 도핑 또는 사냥터 이름이 innerHTML로 렌더링될 수 있습니다.');
+  assert.match(renderer, /huntingExpDopings:\s*cloneDopings\(dopings\)/,
+    '사용자 도핑 목록이 설정에 저장되지 않습니다.');
+  assert.match(renderer, /huntingExpGrounds:\s*cloneGrounds\(grounds\)/,
+    '사용자 사냥터 목록이 설정에 저장되지 않습니다.');
+
+  const menuData = JSON.parse(read('src/assets/data/sidebar_menus.json')) as Array<{ id: string; api?: string; category?: string }>;
+  assert.deepEqual(
+    menuData.find(item => item.id === 'hunting-exp-calculator-btn'),
+    {
+      id: 'hunting-exp-calculator-btn', label: '사냥 경험치 계산기', icon: 'chart-no-axes-combined',
+      tooltip: '사냥 도핑 및 예상 경험치 계산기', color: 'teal-400',
+      api: 'toggleHuntingExpCalculator', category: 'calculators',
+    },
+  );
+  assert.match(read('src/modules/ipcHandlers.ts'), /toggle-hunting-exp-calculator/);
+  assert.match(read('src/preload.ts'), /toggleHuntingExpCalculator/);
+  assert.match(read('src/modules/windowManager.ts'), /toggleHuntingExpCalculatorWindow/);
+}
+
 function checkResponsiveDockFlyouts(): void {
   const dock = read('src/dock.html');
   assert.match(dock, /\.dock-flyout-submenu\s*\{[\s\S]*?max-width:\s*calc\(100vw - 24px\)/,
@@ -1722,6 +2097,9 @@ checkSharedConstants();
 checkPreloadDefaultConfigCompatibility();
 checkRequestedFeatureContracts();
 checkRequestedChatSamples();
+checkChatLogNormalizationAndItemAcquisition();
+checkTodaySummary();
+checkHuntingExpCalculator();
 checkNoAuthoredJavaScriptSources();
 checkAgentDocumentationLocations();
 checkBuffTimerChatTriggers();

@@ -25,6 +25,7 @@ import { buffTimerManager } from './buffTimerManager';
 import * as scam from './scamMonitor';
 import { discordNotifier } from './discordNotifier';
 import { chatParser } from './chatParser';
+import { buildTodaySummary, getLocalDateKey } from './todaySummary';
 import {
   broadcastToAllWindows,
   broadcastToAllWindowsExcept,
@@ -240,6 +241,7 @@ export function register(): void {
     'toggle-evolution-calculator': wm.toggleEvolutionCalculatorWindow,
     'toggle-thesis-core-calculator': wm.toggleThesisCoreCalculatorWindow,
     'toggle-magic-stone-calculator': wm.toggleMagicStoneCalculatorWindow,
+    'toggle-hunting-exp-calculator': wm.toggleHuntingExpCalculatorWindow,
     'toggle-custom-alert': wm.toggleCustomAlertWindow,
     'toggle-uniform-color': wm.toggleUniformColorWindow,
     'toggle-sword-enhance': wm.toggleSwordEnhanceWindow,
@@ -708,6 +710,10 @@ export function register(): void {
     const { chatLogManager } = await import('./chatLogManager');
     chatLogManager.resetLastReadIndex(category);
     return chatLogProcessor.getChatHistory(category);
+  });
+  ipcMain.handle('today-summary-get', () => {
+    const date = getLocalDateKey();
+    return buildTodaySummary(config.load(), diaryDb.getDiaryByDate(date), date);
   });
 
   ipcMain.handle('focused-chat-get-history', async () => {

@@ -61,6 +61,25 @@ export function registerAll(): void {
     }
   }
 
+  // 3-2. 오늘 요약 HUD 상태 순환: 접힘 → 펼침 → 숨김 → 접힘
+  if (shortcuts.toggleTodaySummaryHud) {
+    const registered = globalShortcut.register(shortcuts.toggleTodaySummaryHud, () => {
+      if (!tracker.isGameOrAppForeground()) return;
+      log('[SHORTCUT] Cycle Today Summary HUD');
+      const current = config.load();
+      if (current.showTodaySummaryHud === false) {
+        wm.applySettings({ showTodaySummaryHud: true, todaySummaryCollapsed: true });
+      } else if (current.todaySummaryCollapsed ?? true) {
+        wm.applySettings({ todaySummaryCollapsed: false });
+      } else {
+        wm.applySettings({ showTodaySummaryHud: false });
+      }
+    });
+    if (!registered) {
+      log(`[SHORTCUT] 단축키 등록 실패 (이미 사용 중): ${shortcuts.toggleTodaySummaryHud}`);
+    }
+  }
+
   // 4. Dock 바 토글
   if (shortcuts.toggleDock) {
     const registered = globalShortcut.register(shortcuts.toggleDock, () => {

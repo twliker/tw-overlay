@@ -245,6 +245,330 @@ async function checkBuffRefreshPolicy(): Promise<void> {
   buffTimerManager.clearAllBuffs();
 }
 
+async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
+  const defaultConfig = (require(path.join(projectRoot, 'dist', 'modules', 'constants.js')) as {
+    DEFAULT_CONFIG: Record<string, unknown>;
+  }).DEFAULT_CONFIG;
+  const gameOverlayHtml = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'game-overlay.html'),
+    'utf8',
+  ).replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, '');
+  const todaySummaryCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'game-overlay', 'today-summary.js'),
+    'utf8',
+  );
+  await window.loadURL(`data:text/html;base64,${Buffer.from(gameOverlayHtml).toString('base64')}`);
+
+  const result = await window.webContents.executeJavaScript(`
+    (async () => {
+      window.formatSeedAmount = value => Number(value).toLocaleString('ko-KR');
+      let diaryUpdatedCallback = null;
+      let configDataCallback = null;
+      window.electronAPI = {
+        DEFAULT_CONFIG: ${JSON.stringify(defaultConfig)},
+        getTodaySummary: async () => ({
+          date: '2026-08-15',
+          totalSeed: 12345678,
+          totalElso: 3500,
+          bossKills: 4,
+          totalLootCount: 9,
+          lootItems: [
+            { name: '<img id="injected-summary">장비 강화석', count: 5 },
+            { name: '융합된 기운', count: 3 },
+            { name: '스페셜 스킬 조각', count: 1 }
+          ],
+          homework: {
+            characterName: '본캐', completedCount: 8, totalCount: 12, remainingCount: 4,
+            remainingItems: [
+              { name: '어비스 심층', category: '주간', type: 'weekly', currentCount: 2, maxCount: 5 },
+              { name: '거인족 섬멸전', category: '주간', type: 'weekly', currentCount: 0, maxCount: 1 },
+              { name: '신조의 둥지', category: '주간', type: 'weekly', currentCount: 0, maxCount: 1 },
+              { name: '외전 콘텐츠', category: '주간', type: 'weekly', currentCount: 0, maxCount: 1 }
+            ]
+          }
+        }),
+        onDiaryUpdated: callback => { diaryUpdatedCallback = callback; },
+        onTodaySummaryConfig: callback => {
+          configDataCallback = callback;
+          callback(${JSON.stringify(defaultConfig)});
+        }
+      };
+      ${todaySummaryCode}
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const summary = document.getElementById('today-summary-hud');
+      const initialBottom = Number.parseFloat(summary.style.bottom);
+      const defaultCollapsed = summary.classList.contains('collapsed');
+      configDataCallback({ ...${JSON.stringify(defaultConfig)}, todaySummaryCollapsed: true });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      const collapsedApplied = summary.classList.contains('collapsed');
+      const compactVisible = getComputedStyle(document.getElementById('today-summary-compact')).display !== 'none';
+      configDataCallback({ ...${JSON.stringify(defaultConfig)}, showTodaySummaryHud: false });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      const hiddenApplied = summary.classList.contains('hidden');
+      configDataCallback({ ...${JSON.stringify(defaultConfig)}, todaySummaryCollapsed: false });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      const restoredVisible = !summary.classList.contains('hidden') && !summary.classList.contains('collapsed');
+      configDataCallback({ ...${JSON.stringify(defaultConfig)}, todaySummaryCollapsed: false });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      const abandoned = document.getElementById('abandoned-widget');
+      abandoned.style.left = '200px';
+      abandoned.style.bottom = '63px';
+      abandoned.classList.remove('hidden');
+      abandoned.classList.add('active');
+      await new Promise(resolve => setTimeout(resolve, 50));
+      const stackedBottom = Number.parseFloat(summary.style.bottom);
+      diaryUpdatedCallback?.();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      return {
+        date: document.getElementById('today-summary-date')?.textContent,
+        seed: document.getElementById('today-summary-seed')?.textContent,
+        elso: document.getElementById('today-summary-elso')?.textContent,
+        compact: document.getElementById('today-summary-compact')?.textContent,
+        lootRows: Array.from(document.querySelectorAll('#today-summary-loot-list .today-summary-list-name'))
+          .map(node => node.textContent),
+        homeworkTitle: document.getElementById('today-summary-homework-character')?.textContent,
+        homeworkProgress: document.getElementById('today-summary-homework-progress')?.textContent,
+        homeworkRows: Array.from(document.querySelectorAll('#today-summary-homework-list .today-summary-list-name'))
+          .map(node => node.textContent),
+        homeworkOverflow: document.querySelector('#today-summary-homework-list .today-summary-empty')?.textContent,
+        injectedCount: document.querySelectorAll('#injected-summary').length,
+        initialBottom,
+        stackedBottom,
+        collapsedApplied,
+        defaultCollapsed,
+        compactVisible,
+        hiddenApplied,
+        restoredVisible,
+        interactiveTogglePresent: document.getElementById('today-summary-toggle') !== null,
+        summaryPointerEvents: getComputedStyle(summary).pointerEvents
+      };
+    })()
+  `) as {
+    date: string;
+    seed: string;
+    elso: string;
+    compact: string;
+    lootRows: string[];
+    homeworkTitle: string;
+    homeworkProgress: string;
+    homeworkRows: string[];
+    homeworkOverflow: string;
+    injectedCount: number;
+    initialBottom: number;
+    stackedBottom: number;
+    collapsedApplied: boolean;
+    defaultCollapsed: boolean;
+    compactVisible: boolean;
+    hiddenApplied: boolean;
+    restoredVisible: boolean;
+    interactiveTogglePresent: boolean;
+    summaryPointerEvents: string;
+  };
+
+  assert.equal(result.date, '08.15');
+  assert.equal(result.seed, '12,345,678');
+  assert.equal(result.elso, '3,500 P');
+  assert.equal(result.compact, 'SEED 12,345,678 · ELSO 3,500 P\n아이템 3종 · 숙제 4개');
+  assert.deepEqual(result.lootRows, [
+    '<img id="injected-summary">장비 강화석', '융합된 기운', '스페셜 스킬 조각',
+  ]);
+  assert.equal(result.homeworkTitle, '본캐 숙제');
+  assert.equal(result.homeworkProgress, '8/12 · 4개 남음');
+  assert.deepEqual(result.homeworkRows, ['어비스 심층', '거인족 섬멸전', '신조의 둥지']);
+  assert.equal(result.homeworkOverflow, '외 1개 미완료');
+  assert.equal(result.injectedCount, 0);
+  assert.ok(result.initialBottom >= 0);
+  assert.ok(result.stackedBottom > result.initialBottom, '활성 위젯과 오늘 요약 HUD가 겹칩니다.');
+  assert.equal(result.collapsedApplied, true);
+  assert.equal(result.defaultCollapsed, true);
+  assert.equal(result.compactVisible, true);
+  assert.equal(result.hiddenApplied, true);
+  assert.equal(result.restoredVisible, true);
+  assert.equal(result.interactiveTogglePresent, false);
+  assert.equal(result.summaryPointerEvents, 'none');
+
+}
+
+async function checkTodaySummarySettingsLayout(window: BrowserWindow): Promise<void> {
+  window.setContentSize(1100, 720);
+  await window.loadFile(path.join(projectRoot, 'dist', 'settings.html'));
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      document.getElementById('loading-overlay')?.remove();
+      document.querySelectorAll('.settings-section').forEach(section => section.classList.add('hidden'));
+      const chatlogSection = document.getElementById('section-chatlog');
+      chatlogSection.classList.remove('hidden');
+      chatlogSection.querySelectorAll('.sub-tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('sub-tab-today-summary').classList.add('active');
+      const tabBar = chatlogSection.querySelector('.sub-tab-bar');
+      tabBar.querySelectorAll('.sub-tab-item').forEach(tab => tab.classList.remove('active'));
+      tabBar.querySelector('[onclick*="sub-tab-today-summary"]').classList.add('active');
+      document.querySelector('.content-area').scrollTop = 0;
+      const barRect = tabBar.getBoundingClientRect();
+      const tabRects = Array.from(tabBar.querySelectorAll('.sub-tab-item'))
+        .map(tab => tab.getBoundingClientRect());
+      const card = document.getElementById('today-summary-hud-settings-card');
+      const cardRect = card.getBoundingClientRect();
+      return {
+        cardVisible: cardRect.width > 0 && cardRect.height > 0,
+        cardInViewport: cardRect.top >= barRect.bottom - 1
+          && cardRect.top < window.innerHeight
+          && cardRect.left >= 0
+          && cardRect.left < window.innerWidth,
+        allTabsInside: tabRects.every(rect => rect.left >= barRect.left && rect.right <= barRect.right),
+        wrappedRows: new Set(tabRects.map(rect => Math.round(rect.top))).size,
+        controlsVisible: [
+          'today-summary-show-input', 'today-summary-collapsed-input',
+          'today-summary-pos-left', 'today-summary-pos-bottom'
+        ].every(id => document.getElementById(id)?.getBoundingClientRect().width > 0)
+      };
+    })()
+  `) as {
+    cardVisible: boolean;
+    cardInViewport: boolean;
+    allTabsInside: boolean;
+    wrappedRows: number;
+    controlsVisible: boolean;
+  };
+  assert.equal(result.cardVisible, true);
+  assert.equal(result.cardInViewport, true);
+  assert.equal(result.allTabsInside, true);
+  assert.ok(result.wrappedRows <= 2, '채팅 로그 서브 메뉴가 지나치게 여러 줄로 배치됩니다.');
+  assert.equal(result.controlsVisible, true);
+
+}
+
+async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
+  const defaultConfig = (require(path.join(projectRoot, 'dist', 'modules', 'constants.js')) as {
+    DEFAULT_CONFIG: Record<string, unknown>;
+  }).DEFAULT_CONFIG;
+  const html = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'hunting-exp-calculator.html'),
+    'utf8',
+  ).replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, '');
+  const calculatorCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'shared', 'huntingExpCalculator.js'),
+    'utf8',
+  );
+  const rendererCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'hunting-exp-calculator.js'),
+    'utf8',
+  );
+  await window.loadURL(`data:text/html;base64,${Buffer.from(html).toString('base64')}`);
+
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      const saved = [];
+      window.lucide = { createIcons() {} };
+      window.electronAPI = {
+        DEFAULT_CONFIG: ${JSON.stringify(defaultConfig)},
+        onConfigData(callback) { callback(${JSON.stringify(defaultConfig)}); },
+        applySettings(settings) { saved.push(settings); }
+      };
+      ${calculatorCode}
+      ${rendererCode}
+
+      const initial = {
+        applied: document.getElementById('applied-percent').textContent,
+        perKill: document.getElementById('xp-per-kill').textContent,
+        perHour: document.getElementById('xp-per-hour').textContent,
+        eok: document.getElementById('xp-per-hour-eok').textContent,
+        essence: document.getElementById('essence-per-hour').textContent,
+        essenceImage: document.querySelector('.essence-icon')?.getAttribute('src'),
+        dopingImages: Array.from(document.querySelectorAll('.doping-icon img')).map(image => image.getAttribute('src')),
+        count: document.getElementById('doping-count').textContent
+      };
+      const dopingList = document.getElementById('doping-list');
+      const scrollMetrics = {
+        clientHeight: dopingList.clientHeight,
+        scrollHeight: dopingList.scrollHeight,
+        initialTop: dopingList.scrollTop
+      };
+      dopingList.scrollTop = 120;
+      scrollMetrics.scrolledTop = dopingList.scrollTop;
+      const firstToggle = document.querySelector('[data-action="toggle-doping"]');
+      firstToggle.checked = false;
+      firstToggle.dispatchEvent(new Event('change', { bubbles: true }));
+      const afterToggle = document.getElementById('applied-percent').textContent;
+
+      const ground = document.getElementById('ground-select');
+      ground.value = 'void';
+      ground.dispatchEvent(new Event('change', { bubbles: true }));
+      const kills = document.getElementById('kills-per-hour');
+      kills.value = '1000';
+      kills.dispatchEvent(new Event('input', { bubbles: true }));
+      kills.dispatchEvent(new Event('change', { bubbles: true }));
+      const happy = document.getElementById('happy-hour-input');
+      happy.checked = false;
+      happy.dispatchEvent(new Event('change', { bubbles: true }));
+
+      document.getElementById('add-doping-btn').click();
+      document.getElementById('editor-name').value = '<img id="injected-hunting">테스트 도핑';
+      document.getElementById('editor-value').value = '25';
+      document.getElementById('editor-duration').value = '15분';
+      document.getElementById('editor-note').value = '사용자 추가';
+      document.getElementById('editor-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+      return {
+        initial,
+        scrollMetrics,
+        afterToggle,
+        finalPerKill: document.getElementById('xp-per-kill').textContent,
+        finalPerHour: document.getElementById('xp-per-hour').textContent,
+        finalEssence: document.getElementById('essence-per-hour').textContent,
+        injectedCount: document.querySelectorAll('#injected-hunting').length,
+        customName: Array.from(document.querySelectorAll('.doping-name')).at(-1)?.textContent,
+        savedCount: saved.length,
+        lastSaved: saved.at(-1)
+      };
+    })()
+  `) as {
+    initial: { applied: string; perKill: string; perHour: string; eok: string; essence: string; essenceImage: string; dopingImages: string[]; count: string };
+    scrollMetrics: { clientHeight: number; scrollHeight: number; initialTop: number; scrolledTop: number };
+    afterToggle: string;
+    finalPerKill: string;
+    finalPerHour: string;
+    finalEssence: string;
+    injectedCount: number;
+    customName: string;
+    savedCount: number;
+    lastSaved: { huntingExpDopings: Array<{ name: string; percent: number }> };
+  };
+
+  assert.deepEqual(result.initial, {
+    applied: '4,825%',
+    perKill: '14,775,000',
+    perHour: '591,000,000,000',
+    eok: '5,910억',
+    essence: '약 59.1개',
+    essenceImage: 'assets/img/경험의정수.png',
+    dopingImages: [
+      'assets/img/buffs/경험의심장.png',
+      'assets/img/buffs/최상급_에오스의_파편.png',
+      'assets/img/buffs/얼리버드_경험치_부스터.png',
+      'assets/img/buffs/전설의_군고구마.png',
+      'assets/img/buffs/일루미네이션축체음료.png',
+    ],
+    count: '21/28개 적용',
+  });
+  assert.ok(result.scrollMetrics.clientHeight > 0);
+  assert.ok(result.scrollMetrics.scrollHeight > result.scrollMetrics.clientHeight,
+    '도핑 목록이 창 높이를 넘을 때 내부 스크롤 영역이 생성되지 않습니다.');
+  assert.equal(result.scrollMetrics.initialTop, 0);
+  assert.ok(result.scrollMetrics.scrolledTop > 0,
+    '도핑 목록의 스크롤 위치가 변경되지 않습니다.');
+  assert.equal(result.afterToggle, '4,795%');
+  assert.equal(result.finalPerKill, '47,971,000');
+  assert.equal(result.finalPerHour, '47,971,000,000');
+  assert.equal(result.finalEssence, '약 4.8개');
+  assert.equal(result.injectedCount, 0);
+  assert.equal(result.customName, '<img id="injected-hunting">테스트 도핑');
+  assert.ok(result.savedCount >= 5);
+  assert.equal(result.lastSaved.huntingExpDopings.at(-1)?.percent, 25);
+}
+
 async function checkContentsOrderingPersistence(): Promise<void> {
   const configModule = require(path.join(projectRoot, 'dist/modules/config.js')) as {
     load(): { contentsCheckerItems?: Array<{ id: string; completedState: Record<string, unknown> }> };
@@ -407,6 +731,10 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
       addInput('chat-overlay-user-server-input', '2');
       addInput('wave-warning-enabled', '', true);
       addInput('wave-warning-volume', '65');
+      addInput('today-summary-show-input', '', false);
+      addInput('today-summary-collapsed-input', '', true);
+      addInput('today-summary-pos-left', '315');
+      addInput('today-summary-pos-bottom', '140');
       const dockShortcutInput = addInput('shortcut-toggleDock');
       const clickThroughShortcutInput = addInput('shortcut-toggleClickThrough');
       const dockShortcutGuide = document.createElement('span');
@@ -422,6 +750,7 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
       const lootKeywords = ['득템'];
       const shoutKeywords = ['구매'];
       const alertSettings = window.settingsFormCollection.collectChatAlertSettings(lootKeywords, shoutKeywords);
+      const todaySummarySettings = window.settingsFormCollection.collectTodaySummaryHudSettings();
       const addSelect = id => {
         const select = document.createElement('select');
         select.id = id;
@@ -679,6 +1008,7 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
           waveVolume: alertSettings.waveMonsterWarningVolume,
           ethosVolume: alertSettings.ethosAlertVolume,
         },
+        todaySummarySettings,
         shortcuts: {
           mergedDockShortcut,
           mergedDockGuide,
@@ -731,6 +1061,7 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
     injectedCount: number;
     overlaySettings: Record<string, unknown>;
     alertSettings: Record<string, unknown>;
+    todaySummarySettings: Record<string, unknown>;
     shortcuts: Record<string, unknown>;
     menuManagement: Record<string, unknown>;
     audioControls: Record<string, unknown>;
@@ -758,6 +1089,11 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
     waveSound: 'orb.mp3',
     waveVolume: 65,
     ethosVolume: 40,
+  });
+  assert.deepEqual(result.todaySummarySettings, {
+    showTodaySummaryHud: false,
+    todaySummaryCollapsed: true,
+    todaySummaryHudPos: { left: 315, bottom: 140 },
   });
   assert.deepEqual(result.shortcuts, {
     mergedDockShortcut: 'Alt+F5',
@@ -1061,6 +1397,9 @@ async function main(): Promise<void> {
   try {
     await checkContentsChecklist(window);
     await checkRendererHelpers(window);
+    await checkTodaySummaryRenderer(window);
+    await checkTodaySummarySettingsLayout(window);
+    await checkHuntingExpCalculator(window);
     await checkCoefficientDropdown(window);
     await checkFocusedChat(window);
     console.log('Renderer behavior checks passed.');

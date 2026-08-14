@@ -20,7 +20,7 @@
   {
     "id": "shout-history-btn",
     "label": "외치기 히스토리",
-    "icon": "message-square-more",
+    "icon": "megaphone",
     "tooltip": "최근 24시간 외치기 기록",
     "color": "sky-400",
     "api": "toggleShoutHistory",
@@ -144,6 +144,15 @@
     "category": "calculators"
   },
   {
+    "id": "hunting-exp-calculator-btn",
+    "label": "사냥 경험치 계산기",
+    "icon": "chart-no-axes-combined",
+    "tooltip": "사냥 도핑 및 예상 경험치 계산기",
+    "color": "teal-400",
+    "api": "toggleHuntingExpCalculator",
+    "category": "calculators"
+  },
+  {
     "id": "sword-enhance-btn",
     "label": "검 강화하기",
     "icon": "sword",
@@ -151,7 +160,7 @@
     "tooltip": "검 강화하기 게임 (twliker)",
     "color": "amber-400",
     "api": "toggleSwordEnhance",
-    "category": "homework",
+    "category": "minigame",
     "isOneDepth": true
   },
   {
@@ -161,7 +170,7 @@
     "tooltip": "1:1 대화 실시간 사기꾼 탐지 [BETA]",
     "color": "red-400",
     "api": "toggleScamDetector",
-    "category": "utilities"
+    "category": "monitoring"
   },
   {
     "id": "eta-ranking-btn",
@@ -170,21 +179,21 @@
     "tooltip": "에타 랭킹 조회",
     "color": "yellow-400",
     "api": "toggleEtaRanking",
-    "category": "utilities"
+    "category": "information"
   },
   {
     "id": "hunting-path-simulator-btn",
     "label": "사냥터 동선 시뮬레이션",
-    "icon": "map",
+    "icon": "route",
     "tooltip": "사냥터 동선 시뮬레이션",
     "color": "emerald-500",
     "api": "toggleHuntingPathSimulator",
-    "category": "utilities"
+    "category": "calculators"
   },
   {
     "id": "xp-hud-btn",
     "label": "경험치 HUD",
-    "icon": "activity",
+    "icon": "gauge",
     "tooltip": "경험치 HUD 설정 및 초기화",
     "color": "blue-400",
     "api": "toggleXpHud",
@@ -193,7 +202,7 @@
   {
     "id": "contents-checker-btn",
     "label": "숙제 체크 리스트",
-    "icon": "check-square",
+    "icon": "list-checks",
     "tooltip": "숙제 체크 리스트",
     "color": "violet-400",
     "api": "toggleContentsChecker",
@@ -229,7 +238,7 @@
   {
     "id": "buff-timer-btn",
     "label": "버프 타이머 알림",
-    "icon": "timer",
+    "icon": "timer-reset",
     "tooltip": "버프 타이머 알림 설정",
     "color": "orange-400",
     "api": "toggleBuffTimer",

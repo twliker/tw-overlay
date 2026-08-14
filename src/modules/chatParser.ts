@@ -3,6 +3,7 @@ import { log } from './logger';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { ChatTrigger, ChatPatternType, ChatParserEventMap } from '../shared/types';
+import { parseItemAcquisition } from './itemAcquisition';
 
 const { isNpcSender } = require('../shared/chatConstants') as ChatConstants;
 const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
@@ -149,6 +150,20 @@ class ChatParser extends EventEmitter {
     const timestamp = timeMatch[1];
     const cleanMsg = this.stripHtml(rawLine.replace(/\[.*?\]/, '')); // 시간 부분 제외하고 HTML 제거
     if (cleanMsg.trim().length === 0) return;
+
+    // 표현 방식과 관계없이 모든 아이템 획득을 하나의 공통 이벤트로 먼저 전달합니다.
+    // 콘텐츠 완료·마정석 등 기존 특화 이벤트는 아래에서 별도로 계속 발생합니다.
+    const acquisition = parseItemAcquisition(cleanMsg, {
+      isSelfChat: rawLine.toLowerCase().includes(CHAT_COLORS.selfGeneral),
+    });
+    if (acquisition) {
+      this.emit('ITEM_LOOTED', {
+        date: this._currentDate,
+        timestamp,
+        message: cleanMsg,
+        ...acquisition,
+      });
+    }
 
     // J. 숙제 체크 관련 특화 패턴
     // 0. 공허 특별 몬스터 출현
@@ -631,38 +646,6 @@ class ChatParser extends EventEmitter {
         }
     }
 
-    // 경험의 정수 획득 감지 (3번 유형 및 중복 방지)
-    if (cleanMsg.includes('경험의 정수')) {
-        // 2번 유형 중복 방지: '경험치 100억이 차감되고' 메시지는 XP_CHANGED에서 이미 처리함
-        if (!cleanMsg.includes('경험치 100억이 차감되고')) {
-            const isGained = cleanMsg.includes('획득했습니다') || 
-                             cleanMsg.includes('획득하였습니다') || 
-                             cleanMsg.includes('획득 하였습니다');
-            
-            if (isGained) {
-                let count = 1;
-                // 1. "경험의 정수 N개" 패턴 매칭
-                const countMatch = cleanMsg.match(/경험의\s*정수\s*(\d+)개/);
-                // 2. "[경험의 정수] 아이템을 N개" 패턴 매칭
-                const itemMatch = cleanMsg.match(/\[경험의\s*정수\]\s*아이템을\s*(\d+)개/);
-                
-                if (countMatch) {
-                    count = parseInt(countMatch[1], 10);
-                } else if (itemMatch) {
-                    count = parseInt(itemMatch[1], 10);
-                }
-                
-                this.emit('ESSENCE_GAINED', { 
-                    date: this._currentDate, 
-                    timestamp, 
-                    count, 
-                    message: cleanMsg 
-                });
-                return;
-            }
-        }
-    }
-
     // B. 경험치 변동
     if (cleanMsg.includes('경험치가')) {
         const xpMatch = cleanMsg.match(/경험치가\s+([\[\]\d,억만\s]+)\s*(올랐|상승|감소|차감)/);
@@ -673,6 +656,9 @@ class ChatParser extends EventEmitter {
             return;
         }
     }
+
+    // 공통 아이템 이벤트를 발생시킨 메시지는 일반 채팅/시스템 폴백으로 중복 발행하지 않습니다.
+    if (acquisition) return;
 
     // D. 외치기
     if (rawLine.includes(`color="${CHAT_COLORS.shout}"`) && cleanMsg.includes('외치기 :')) {
@@ -744,24 +730,6 @@ class ChatParser extends EventEmitter {
             }
         }
         // 형식 탈락 시 시스템 메시지로 흐르게 함
-    }
-
-    // E. 아이템 획득
-    if (cleanMsg.includes('획득 하였습니다') || cleanMsg.includes('획득하였습니다') || cleanMsg.includes('획득했습니다') || cleanMsg.includes('획득 했습니다')) {
-        // 어벤던로드 마정석 획득 특화 (예: "하급 마정석 1개를 획득 하였습니다.")
-        const magicStoneGainMatch = cleanMsg.match(/(하급|중급|상급|최상급)\s+마정석\s+(\d+)개를\s+획득\s+하였습니다/);
-        if (magicStoneGainMatch) {
-            // 타인 획득 메시지 (시스템 브로드캐스트)는 제외
-            if (cleanMsg.startsWith('누군가')) {
-                return;
-            }
-            const grade = magicStoneGainMatch[1].trim();
-            const count = parseInt(magicStoneGainMatch[2], 10);
-            this.emit('MAGIC_STONE_GAIN', { date: this._currentDate, timestamp, grade, count, message: cleanMsg });
-            return;
-        }
-        this.emit('ITEM_LOOTED', { date: this._currentDate, timestamp, message: cleanMsg });
-        return;
     }
 
     // F. 버프 사용 감지

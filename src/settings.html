@@ -186,6 +186,7 @@
     /* ─── 가로 서브 탭 스타일 ─── */
     .sub-tab-bar {
       display: flex;
+      flex-wrap: wrap;
       gap: 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       padding-bottom: 8px;
@@ -824,6 +825,9 @@
             </button>
             <button type="button" class="sub-tab-item" onclick="showSubSection('sub-tab-gimmick', this)">
               <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> 기믹 & 도전과제
+            </button>
+            <button type="button" class="sub-tab-item" onclick="showSubSection('sub-tab-today-summary', this)">
+              <i data-lucide="notebook-tabs" class="w-3.5 h-3.5"></i> 오늘 요약 HUD
             </button>
           </div>
 
@@ -1512,6 +1516,63 @@
               </div>
             </div>
           </div>
+
+          <!-- 서브 탭 5: 오늘 요약 HUD -->
+          <div id="sub-tab-today-summary" class="sub-tab-content space-y-6">
+            <div id="today-summary-hud-settings-card" class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-6">
+              <label class="section-label flex items-center gap-2">
+                <i data-lucide="notebook-tabs" class="w-4 h-4 text-teal-400"></i> 오늘 요약 HUD 설정
+              </label>
+
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex items-center gap-3 p-4 bg-black/20 rounded-xl border border-white/5 cursor-pointer group">
+                  <input type="checkbox" id="today-summary-show-input" class="w-5 h-5 accent-teal-600">
+                  <div>
+                    <span class="text-sm font-bold text-slate-200 group-hover:text-white">HUD 표시</span>
+                    <p class="text-xs text-slate-500 mt-0.5">게임 화면에 오늘의 모험과 숙제 요약을 표시합니다.</p>
+                  </div>
+                </label>
+                <label class="flex items-center gap-3 p-4 bg-black/20 rounded-xl border border-white/5 cursor-pointer group">
+                  <input type="checkbox" id="today-summary-collapsed-input" class="w-5 h-5 accent-teal-600">
+                  <div>
+                    <span class="text-sm font-bold text-slate-200 group-hover:text-white">접힌 상태로 표시</span>
+                    <p class="text-xs text-slate-500 mt-0.5">제목과 날짜만 남기고 상세 내용을 접습니다.</p>
+                  </div>
+                </label>
+              </div>
+
+              <div class="p-4 bg-black/20 rounded-xl border border-white/5 space-y-4">
+                <h4 class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                  <i data-lucide="move" class="w-3.5 h-3.5 text-teal-400"></i> HUD 표시 위치 (오버레이 기준)
+                </h4>
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500">가로 좌표 (Left)</label>
+                    <div class="flex items-center gap-1">
+                      <input type="number" id="today-summary-pos-left" min="-2000" max="2000" step="5" value="200" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
+                      <span class="text-xs text-slate-500 font-bold">px</span>
+                    </div>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500">세로 좌표 (Bottom)</label>
+                    <div class="flex items-center gap-1">
+                      <input type="number" id="today-summary-pos-bottom" min="-2000" max="2000" step="5" value="105" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
+                      <span class="text-xs text-slate-500 font-bold">px</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                  <button type="button" onclick="applyTodaySummaryHudSettingsOnly()" class="flex-1 py-2 bg-teal-600/20 hover:bg-teal-600/30 text-teal-300 border border-teal-500/30 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> 설정 즉시 적용
+                  </button>
+                  <button type="button" onclick="resetTodaySummaryHudPosition()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 기본 위치
+                  </button>
+                </div>
+                <p class="text-xs text-slate-500 italic">* 기본 위치는 경험치 HUD 바로 위입니다. 표시/숨김 단축키는 단축키 설정에서 변경할 수 있습니다.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1666,6 +1727,25 @@
                       class="shortcut-input w-48 text-center font-mono text-xs py-2.5 px-4 bg-black/40 border border-white/10 rounded-lg text-purple-400 cursor-pointer focus:border-purple-500/50 outline-none transition-all"
                       placeholder="단축키 입력..." onclick="recordShortcut('toggleBuffHud')">
                     <button onclick="resetShortcut('toggleBuffHud')"
+                      class="absolute -right-2 -top-2 w-5 h-5 bg-slate-800 border border-white/10 rounded-full text-slate-500 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                      <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. 하단 독(Dock) 표시 토글 -->
+              <div class="flex items-center justify-between p-4 bg-black/20 rounded-xl border border-white/5 group">
+                <div class="flex flex-col gap-1">
+                  <span class="text-sm font-bold text-slate-200">오늘 요약 HUD 상태 전환</span>
+                  <p class="text-xs text-slate-500">접힘 → 펼침 → 숨김 순서로 상태를 전환합니다.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="relative">
+                    <input type="text" id="shortcut-toggleTodaySummaryHud" readonly
+                      class="shortcut-input w-48 text-center font-mono text-xs py-2.5 px-4 bg-black/40 border border-white/10 rounded-lg text-purple-400 cursor-pointer focus:border-purple-500/50 outline-none transition-all"
+                      placeholder="단축키 입력..." onclick="recordShortcut('toggleTodaySummaryHud')">
+                    <button onclick="resetShortcut('toggleTodaySummaryHud')"
                       class="absolute -right-2 -top-2 w-5 h-5 bg-slate-800 border border-white/10 rounded-full text-slate-500 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
                       <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
                     </button>
@@ -2773,6 +2853,8 @@ window.bindElectronListenerCleanup();
         targetId = 'chat-overlay-settings-card';
       } else if (tabId === 'chatlog:sub-tab-loot') {
         targetId = 'loot-keyword-card';
+      } else if (tabId === 'chatlog:sub-tab-today-summary') {
+        targetId = 'today-summary-hud-settings-card';
       } else if (tabId === 'shortcuts') {
         targetId = 'shortcuts-list-card';
       } else if (tabId === 'gallery') {
@@ -3166,6 +3248,7 @@ window.bindElectronListenerCleanup();
           chatLogPath: document.getElementById('chat-log-path-input').value,
           chatLogAutoDeleteDays: parseInt(document.getElementById('chat-log-auto-delete-input').value) || 0,
           ...window.settingsFormCollection.collectChatAlertSettings(lootKeywordsList, shoutKeywordsList),
+          ...window.settingsFormCollection.collectTodaySummaryHudSettings(),
           forgeQuestHudPos: document.getElementById('forge-hud-pos-left') && document.getElementById('forge-hud-pos-bottom')
             ? {
                 left: parseInt(document.getElementById('forge-hud-pos-left').value),
@@ -3203,6 +3286,24 @@ window.bindElectronListenerCleanup();
       } catch (e) {
         console.error('채팅 오버레이 즉시 적용 오류:', e);
       }
+    }
+
+    function applyTodaySummaryHudSettingsOnly() {
+      try {
+        window.electronAPI.applySettings(window.settingsFormCollection.collectTodaySummaryHudSettings());
+      } catch (e) {
+        console.error('Failed to apply today summary HUD settings:', e);
+      }
+    }
+
+    function resetTodaySummaryHudPosition() {
+      const defaultPosition = window.electronAPI.DEFAULT_CONFIG.todaySummaryHudPos;
+      const leftInput = document.getElementById('today-summary-pos-left');
+      const bottomInput = document.getElementById('today-summary-pos-bottom');
+      if (!defaultPosition || !leftInput || !bottomInput) return;
+      leftInput.value = defaultPosition.left;
+      bottomInput.value = defaultPosition.bottom;
+      applyTodaySummaryHudSettingsOnly();
     }
 
 

@@ -78,7 +78,7 @@ export function createGameOverlayWindow(): void {
     focusable: false,
     hasShadow: false
   }));
-  gameOverlayWindow.setIgnoreMouseEvents(true);
+  gameOverlayWindow.setIgnoreMouseEvents(true, { forward: true });
   gameOverlayWindow.loadFile(path.join(__dirname, '..', 'game-overlay.html'));
   focusController.attach(gameOverlayWindow);
 
@@ -90,12 +90,16 @@ export function createGameOverlayWindow(): void {
   gameOverlayWindow.once('ready-to-show', () => {
     gameOverlayWindow?.showInactive();
     // 생성 직후 최신 설정 전송 (경험치 HUD 위치 등 반영용)
-    gameOverlayWindow?.webContents.send('config-data', config.load());
+    const currentConfig = config.load();
+    gameOverlayWindow?.webContents.send('config-data', currentConfig);
+    gameOverlayWindow?.webContents.send('today-summary-config', currentConfig);
   });
 
   // HTML 파싱 및 스크립트 로드 완료 후 확실하게 한 번 더 전송 (Race Condition 방지)
   gameOverlayWindow.webContents.on('did-finish-load', () => {
-    gameOverlayWindow?.webContents.send('config-data', config.load());
+    const currentConfig = config.load();
+    gameOverlayWindow?.webContents.send('config-data', currentConfig);
+    gameOverlayWindow?.webContents.send('today-summary-config', currentConfig);
   });
 
   gameOverlayWindow.on('closed', () => {
@@ -775,6 +779,7 @@ export function openThesisCoreCalculatorWindow(): void {
   if (!showExistingManagedWindow('thesisCoreCalculator')) createToggleableWindow('thesisCoreCalculator');
 }
 export function toggleMagicStoneCalculatorWindow(): boolean { return createToggleableWindow('magicStoneCalculator'); }
+export function toggleHuntingExpCalculatorWindow(): boolean { return createToggleableWindow('huntingExpCalculator'); }
 export function toggleCustomAlertWindow(): boolean { return createToggleableWindow('customAlert'); }
 export function toggleUniformColorWindow(): void {
   const winCfg = windowRegistry['uniformColor'];
@@ -1397,6 +1402,10 @@ export function applySettings(newSettings: Partial<AppConfig> & { isSidebarResiz
       winCfg.ref.webContents.send('config-data', updated);
     }
   });
+
+  if (gameOverlayWindow && !gameOverlayWindow.isDestroyed()) {
+    gameOverlayWindow.webContents.send('today-summary-config', updated);
+  }
 
   if (newSettings.chatOverlayClickThrough !== undefined) {
     const chatWin = windowRegistry.chatOverlay.ref;

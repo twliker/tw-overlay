@@ -11,12 +11,19 @@ export const DEFAULT_CHAR_NAME = '본캐';
 
 export interface ChatParserEventMap {
     SEED_GAINED: { date: string; timestamp: string; amount: number; message: string };
-    ESSENCE_GAINED: { date: string; timestamp: string; count: number; message: string };
     ABANDONED_FEE: { date: string; timestamp: string; amount: number; message: string };
     ABANDONED_ENTRY: { date: string; timestamp: string; region: string; count: number; message: string };
     MAGIC_STONE_GAIN: { date: string; timestamp: string; grade: string; count: number; message: string };
     MAGIC_STONE_LOSS: { date: string; timestamp: string; grade: string; count: number; message: string };
-    ITEM_LOOTED: { date: string; timestamp: string; message: string };
+    ITEM_LOOTED: {
+        date: string;
+        timestamp: string;
+        message: string;
+        itemName: string;
+        count: number;
+        source: 'direct' | 'pet' | 'other';
+        isOwn: boolean;
+    };
     XP_CHANGED: { date: string; timestamp: string; amount: number; message: string };
     TRADE_SHOUT: { date: string; timestamp: string; sender: string; message: string };
     BUFF_USED: { date: string; timestamp: string; buffId: string; usedBy: string; message: string };
@@ -102,6 +109,21 @@ export interface HudPosition {
     bottom: number;
 }
 
+export interface HuntingExpDoping {
+    id: string;
+    name: string;
+    percent: number;
+    duration: string;
+    enabled: boolean;
+    note: string;
+}
+
+export interface HuntingExpGround {
+    id: string;
+    name: string;
+    baseXp: number;
+}
+
 export type WindowPositionKey =
     | 'overlay' | 'settings' | 'gallery' | 'abbreviation' | 'equipmentDic' | 'buffs'
     | 'bossSettings' | 'etaRanking' | 'trade' | 'coefficientCalculator' | 'contentsChecker'
@@ -109,7 +131,7 @@ export type WindowPositionKey =
     | 'customAlert' | 'diary' | 'uniformColor' | 'swordEnhance' | 'shoutHistory'
     | 'gameOverlay' | 'buffTimer' | 'xpHud' | 'scamDetector' | 'sienaAura' | 'wordAlarm'
     | 'discordAlarm' | 'huntingPathSimulator' | 'stopwatch' | 'chatOverlay'
-    | 'chatOverlaySub' | 'chatOverlaySub2' | 'dock';
+    | 'chatOverlaySub' | 'chatOverlaySub2' | 'huntingExpCalculator' | 'dock';
 
 export interface XpStats {
     total: number;
@@ -204,6 +226,8 @@ export interface ShortcutsConfig {
     toggleContentsChecker?: string;
     /** 버프 타이머 HUD 표시 토글 */
     toggleBuffHud?: string;
+    /** 오늘 요약 HUD 표시 토글 */
+    toggleTodaySummaryHud?: string;
     /** Dock 바 토글 */
     toggleDock?: string;
     /** 채팅창 오버레이 토글/싱크 */
@@ -378,6 +402,14 @@ export interface AppConfig {
     xpAutoStart?: boolean;
     ignoreNegativeXp?: boolean;
     xpWidgetPos?: HudPosition;
+    showTodaySummaryHud?: boolean;
+    todaySummaryCollapsed?: boolean;
+    todaySummaryHudPos?: HudPosition;
+    huntingExpDopings?: HuntingExpDoping[];
+    huntingExpGrounds?: HuntingExpGround[];
+    huntingExpSelectedGroundId?: string;
+    huntingExpKillsPerHour?: number;
+    huntingExpHappyHour?: boolean;
     waveMonsterWarningEnabled?: boolean;
     waveMonsterWarningSound?: string;
     waveMonsterWarningVolume?: number;
@@ -619,15 +651,45 @@ export interface HomeworkLog {
 export interface ActivityLog {
     id?: number;
     date: string;         // YYYY-MM-DD
-    type: 'boss' | 'calc' | 'memo' | 'loot' | 'homework';
+    type: 'boss' | 'calc' | 'memo' | 'loot' | 'homework' | 'elso';
     content: string;
     time: string;         // HH:mm:ss
+    amount: number;
 }
 
 export interface DiaryData {
     diary: DiaryEntry | null;
     homeworkLogs: HomeworkLog[];
     activityLogs: ActivityLog[];
+}
+
+export interface TodaySummaryLootItem {
+    name: string;
+    count: number;
+}
+
+export interface TodaySummaryHomeworkItem {
+    name: string;
+    category: string;
+    type: ResetRule['type'];
+    currentCount: number;
+    maxCount: number;
+}
+
+export interface TodaySummary {
+    date: string;
+    totalSeed: number;
+    totalElso: number;
+    bossKills: number;
+    totalLootCount: number;
+    lootItems: TodaySummaryLootItem[];
+    homework: {
+        characterName: string;
+        completedCount: number;
+        totalCount: number;
+        remainingCount: number;
+        remainingItems: TodaySummaryHomeworkItem[];
+    };
 }
 
 export interface AbandonedRoadState {

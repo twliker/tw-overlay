@@ -44,6 +44,9 @@
     chatOverlayHighlightScamNicknames?: boolean;
     chatOverlayNicknameColorMode?: string;
     forgeQuestHudPos?: { left: number; bottom: number };
+    showTodaySummaryHud?: boolean;
+    todaySummaryCollapsed?: boolean;
+    todaySummaryHudPos?: { left: number; bottom: number };
     tradeServer?: string;
     sidebarPosition?: string;
     showSidebarToastOnOverlay?: boolean;
@@ -174,6 +177,14 @@
     const forgePosition = config.forgeQuestHudPos || defaults.forgeQuestHudPos || { left: 50, bottom: 215 };
     setValue('forge-hud-pos-left', forgePosition.left);
     setValue('forge-hud-pos-bottom', forgePosition.bottom);
+
+    setChecked('today-summary-show-input', config.showTodaySummaryHud ?? defaults.showTodaySummaryHud ?? true);
+    setChecked('today-summary-collapsed-input', config.todaySummaryCollapsed ?? defaults.todaySummaryCollapsed ?? true);
+    const todaySummaryPosition = config.todaySummaryHudPos
+      || defaults.todaySummaryHudPos
+      || { left: 200, bottom: 105 };
+    setValue('today-summary-pos-left', todaySummaryPosition.left);
+    setValue('today-summary-pos-bottom', todaySummaryPosition.bottom);
   }
 
   function applyRadioSettings(configValue: unknown, defaultConfigValue: unknown): void {

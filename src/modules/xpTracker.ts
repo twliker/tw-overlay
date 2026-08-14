@@ -1,7 +1,6 @@
 import { chatParser } from './chatParser';
 import * as config from './config';
 import { log } from './logger';
-import * as diaryDb from './diaryDb';
 import * as wm from './windowManager';
 import {
   broadcastToAllWindows,
@@ -84,19 +83,6 @@ class XpTracker {
       }
     });
 
-    // 경험의 정수 획득
-    chatParser.on('ESSENCE_GAINED', (data) => {
-      try {
-        const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
-        const count = data.count;
-        const content = count > 1 ? `[득템] 경험의 정수 ${count}개` : `[득템] 경험의 정수`;
-        diaryDb.addActivityLog(data.date, timeOnly, 'loot', content, count);
-        log(`[XP_TRACKER] 경험의 정수 획득 일지 기록 완료: ${count}개 (${data.message})`);
-      } catch (e) {
-        log(`[XP_TRACKER] 경험의 정수 일지 기록 중 에러 발생: ${e}`);
-      }
-    });
-
     // 경험치 변동
     chatParser.on('XP_CHANGED', (data) => {
       if (!this._isActive) return;
@@ -106,16 +92,6 @@ class XpTracker {
         this._xpSinceLastExchange = 0;
         this._sessionEssenceCount++;
 
-        // 모험일지에 경험의 정수 교환 기록 추가
-        try {
-          const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
-          const count = Math.round(Math.abs(data.amount) / 10_000_000_000);
-          const content = count > 1 ? `[득템] 경험의 정수 ${count}개` : `[득템] 경험의 정수`;
-          diaryDb.addActivityLog(data.date, timeOnly, 'loot', content, count);
-          log(`[XP_TRACKER] 경험의 정수 교환 일지 기록 완료: ${count}개`);
-        } catch (e) {
-          log(`[XP_TRACKER] 경험의 정수 일지 기록 중 에러 발생: ${e}`);
-        }
       }
 
       const cfg = config.load();

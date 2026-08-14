@@ -10,7 +10,7 @@
     "removeOnExit": true,
     "image": "",
     "chatTriggers": [],
-    "description": "특정 이벤트 기간 지급. 쿨타임 40분. 경험의 심장과 중복 불가.",
+    "description": "특정 이벤트 기간 지급. 지속 30분, 재사용 대기 40분으로 10분의 공백이 생김. 경험의 심장과 중복 불가.",
     "effects": {
       "exp": 900,
       "expTeam": 400
@@ -85,7 +85,7 @@
     "removeOnExit": true,
     "image": "",
     "chatTriggers": [],
-    "description": "도전 과제 완료 도장 100개로 교환. 참 잘했어요와 중복 불가.",
+    "description": "도전 과제 완료 도장 500개로 교환. 참 잘했어요와 중복 불가.",
     "effects": {
       "exp": 400
     }
@@ -142,7 +142,7 @@
     "id": "exp_eos_supreme",
     "name": "최상급 에오스의 파편",
     "category": "Experience",
-    "effect": "경험치 +200%",
+    "effect": "경험치 +500%",
     "duration": "30분",
     "durationMs": 1800000,
     "group": "none",
@@ -156,12 +156,12 @@
     ],
     "description": "캐시 상품.",
     "effects": {
-      "exp": 200
+      "exp": 500
     }
   },
   {
     "id": "exp_club",
-    "name": "클럽 상점 버프 (Type E)",
+    "name": "클럽 상점 버프 (E-1)",
     "category": "Experience",
     "effect": "경험치 +150%",
     "duration": "30분",
@@ -173,6 +173,22 @@
     "description": "나르비크 플리마켓 베크렐에게 구매. 에오스/스승의 증표와 중복 불가.",
     "effects": {
       "exp": 150
+    }
+  },
+  {
+    "id": "exp_club_e2",
+    "name": "클럽 버프 스크롤 (E-2)",
+    "category": "Experience",
+    "effect": "경험치 +200%",
+    "duration": "30분",
+    "durationMs": 1800000,
+    "group": "club_eos",
+    "removeOnExit": false,
+    "image": "",
+    "chatTriggers": [],
+    "description": "클럽 포인트 1,000으로 이용하는 경험치 버프. 일반적으로 E-2를 사용.",
+    "effects": {
+      "exp": 200
     }
   },
   {
@@ -247,7 +263,7 @@
     "id": "exp_earlybird",
     "name": "얼리버드 경험치 부스터",
     "category": "Experience",
-    "effect": "경험치 +200%",
+    "effect": "경험치 +300%",
     "duration": "30분",
     "durationMs": 1800000,
     "group": "none",
@@ -261,7 +277,7 @@
     ],
     "description": "캐시 상품.",
     "effects": {
-      "exp": 200
+      "exp": 300
     }
   },
   {

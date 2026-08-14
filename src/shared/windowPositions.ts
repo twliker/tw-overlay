@@ -30,6 +30,7 @@ export const DEFAULT_WINDOW_POSITIONS: Record<WindowPositionKey, WindowPosition>
   wordAlarm: { offsetX: -450, offsetY: 40 },
   discordAlarm: { offsetX: -450, offsetY: 40 },
   huntingPathSimulator: { offsetX: -860, offsetY: 40 },
+  huntingExpCalculator: { offsetX: -940, offsetY: 40 },
   stopwatch: { offsetX: -870, offsetY: 40 },
   chatOverlay: { offsetX: -460, offsetY: 450 },
   chatOverlaySub: { offsetX: -460, offsetY: 240 },
@@ -38,11 +39,12 @@ export const DEFAULT_WINDOW_POSITIONS: Record<WindowPositionKey, WindowPosition>
 };
 
 /** 게임 오버레이 내부 HUD 위치의 단일 기본값 원본입니다. */
-export const DEFAULT_HUD_POSITIONS: Record<'xp' | 'buffTimer' | 'abandoned' | 'quest', HudPosition> = {
+export const DEFAULT_HUD_POSITIONS: Record<'xp' | 'buffTimer' | 'abandoned' | 'quest' | 'todaySummary', HudPosition> = {
   xp: { left: 200, bottom: 0 },
   buffTimer: { left: 350, bottom: 0 },
   abandoned: { left: 200, bottom: 63 },
   quest: { left: 50, bottom: 215 },
+  todaySummary: { left: 200, bottom: 105 },
 };
 
 export function copyDefaultWindowPosition(key: WindowPositionKey): WindowPosition {

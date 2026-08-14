@@ -10,6 +10,13 @@ import { chatLogProcessor } from './chatLogProcessor';
 import { findChatLogPath } from './chatLogPathFinder';
 import { DEFAULT_CONFIG } from './constants';
 import { etaCacheManager } from './etaCacheManager';
+import {
+  ChatLogLineNormalizer,
+  decodeChatLogBuffer,
+  normalizeChatLogLines,
+} from './chatLogNormalizer';
+import type { ChatLogEncoding } from './chatLogNormalizer';
+import { parseItemAcquisition } from './itemAcquisition';
 
 const { isLegacyNpcSender } = require('../shared/chatConstants') as ChatConstants;
 const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
@@ -82,6 +89,9 @@ class ChatLogManager {
   private _todayLines: string[] = [];
   private _lastReadIndex: Record<string, number> = {};
   private _initialReadIndex: Record<string, number> = {};
+  private readonly _lineNormalizer = new ChatLogLineNormalizer();
+  private _normalizerFlushTimer: NodeJS.Timeout | null = null;
+  private _chatLogEncoding: ChatLogEncoding = 'euc-kr';
 
   /**
    * 스트리밍 시작
@@ -100,6 +110,7 @@ class ChatLogManager {
    * 스트리밍 중지
    */
   public stop(): void {
+    this.flushPendingNormalizedLine();
     if (this._tail) {
       this._tail.unwatch();
       this._tail = null;
@@ -108,6 +119,11 @@ class ChatLogManager {
       clearInterval(this._watchTimer);
       this._watchTimer = null;
     }
+    if (this._normalizerFlushTimer) {
+      clearTimeout(this._normalizerFlushTimer);
+      this._normalizerFlushTimer = null;
+    }
+    this._lineNormalizer.reset();
     this._currentFilePath = null;
     this._todayLines = [];
     this._lastReadIndex = {};
@@ -149,8 +165,12 @@ class ChatLogManager {
     // [추가] 새 파일을 읽기 시작할 때, 상단 헤더를 읽어 날짜 정보를 파서에 전달
     try {
       const buffer = fs.readFileSync(filePath);
-      const decodedContent = iconv.decode(buffer, 'euc-kr');
-      const lines = decodedContent.split('\n');
+      const decoded = decodeChatLogBuffer(buffer);
+      this._chatLogEncoding = decoded.encoding;
+      if (decoded.damaged) {
+        log(`[CHAT_LOG] 문자 손상이 감지되었습니다. 일부 로그를 해석하지 못할 수 있습니다: ${filePath}`);
+      }
+      const lines = normalizeChatLogLines(decoded.content.split('\n'));
       this._todayLines = lines; // 로그 전체 라인 캐시 보관
       
       for (let i = 0; i < Math.min(lines.length, 20); i++) {
@@ -175,15 +195,10 @@ class ChatLogManager {
       });
 
       this._tail.on('line', (data: string) => {
-        // 바이너리 문자열을 Buffer로 변환 후 EUC-KR 디코딩
+        // 바이너리 문자열을 Buffer로 변환 후 초기 파일에서 판별한 문자셋으로 디코딩
         const buffer = Buffer.from(data, 'binary');
-        const decodedLine = iconv.decode(buffer, 'euc-kr');
-        
-        // 회복 로그 등 너무 빈번한 로그는 여기서 1차 커트 (성능 최적화)
-        if (decodedLine.includes('회복되었습니다')) return;
-
-        this._todayLines.push(decodedLine); // 캐시에 실시간 대화 라인 지속 추가
-        chatParser.parseLine(decodedLine);
+        const decodedLine = iconv.decode(buffer, this._chatLogEncoding);
+        this.consumeDecodedLine(decodedLine);
       });
 
       this._tail.on('error', (error) => {
@@ -196,6 +211,31 @@ class ChatLogManager {
     } catch (err) {
       log(`[CHAT_LOG] 감시 시작 실패: ${err}`);
     }
+  }
+
+  private consumeDecodedLine(decodedLine: string): void {
+    if (this._normalizerFlushTimer) {
+      clearTimeout(this._normalizerFlushTimer);
+      this._normalizerFlushTimer = null;
+    }
+    this._lineNormalizer.push(decodedLine).forEach(line => this.processNormalizedLine(line));
+    if (this._lineNormalizer.hasPending()) {
+      this._normalizerFlushTimer = setTimeout(() => {
+        this._normalizerFlushTimer = null;
+        this.flushPendingNormalizedLine();
+      }, 100);
+    }
+  }
+
+  private flushPendingNormalizedLine(): void {
+    this._lineNormalizer.flush().forEach(line => this.processNormalizedLine(line));
+  }
+
+  private processNormalizedLine(line: string): void {
+    // 회복 로그 등 너무 빈번한 로그는 결합이 끝난 뒤 1차로 제외합니다.
+    if (line.includes('회복되었습니다')) return;
+    this._todayLines.push(line);
+    chatParser.parseLine(line);
   }
 
   /**
@@ -332,7 +372,7 @@ class ChatLogManager {
       // 획득 로그 색상 일관성 보정 (실시간 감시와 동일하게 일치)
       if (cleanMsg.includes('SEED를') || cleanMsg.includes('Seed를') || cleanMsg.includes('시드를')) {
         color = CHAT_COLORS.system;
-      } else if ((cleanMsg.includes('획득 하였습니다') || cleanMsg.includes('획득하였습니다')) && !cleanMsg.startsWith('누군가')) {
+      } else if (parseItemAcquisition(cleanMsg, { isSelfChat: color === CHAT_COLORS.selfGeneral })?.isOwn) {
         color = '#ffd700';
       }
 
@@ -478,7 +518,7 @@ class ChatLogManager {
       // 획득 로그 색상 일관성 보정 (실시간 감시와 동일하게 일치)
       if (cleanMsg.includes('SEED를') || cleanMsg.includes('Seed를') || cleanMsg.includes('시드를')) {
         color = CHAT_COLORS.system;
-      } else if ((cleanMsg.includes('획득 하였습니다') || cleanMsg.includes('획득하였습니다')) && !cleanMsg.startsWith('누군가')) {
+      } else if (parseItemAcquisition(cleanMsg, { isSelfChat: color === CHAT_COLORS.selfGeneral })?.isOwn) {
         color = '#ffd700';
       }
 

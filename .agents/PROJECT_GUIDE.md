@@ -74,14 +74,18 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 ```text
 채팅 로그 파일
   → ChatLogManager: 파일 탐색·tail 감시·재연결
+  → ChatLogNormalizer: 문자셋 판별·잘린 연속 메시지 복원
   → ChatParser: HTML 정리·메시지 분류·타입 이벤트 발생
   → ChatLogProcessor: 기능별 처리와 화면 전송
   → 숙제/일지/경험치/버프/알림 모듈
 ```
 
 - `chatLogManager.ts`는 로그 파일의 변경과 교체를 감시하고 스트림을 복구합니다.
-- `chatParser.ts`는 로그 문자열을 정규화하고 `src/shared/types.ts`에 정의된 이벤트 데이터로 변환합니다.
+- `chatLogNormalizer.ts`는 EUC-KR·UTF-8 로그를 판별하고, 같은 시각·색상의 명백히 잘린 조각만 결합합니다.
+- `chatParser.ts`는 정규화된 로그를 `src/shared/types.ts`에 정의된 이벤트 데이터로 변환합니다.
+- `itemAcquisition.ts`는 직접 획득, 펫 줍기, 서버 알림 등 아이템 획득 표현을 이름·수량·출처가 있는 공통 데이터로 변환합니다.
 - `chatLogProcessor.ts`는 파서 이벤트를 숙제 카운팅, 모험 일지, 경험치 추적, 오버레이와 알림에 연결합니다.
+- `todaySummary.ts`는 오늘의 모험 일지 합계와 선택 캐릭터의 미완료 숙제를 읽기 전용 요약으로 만들며, 게임 오버레이는 이를 경험치 HUD 위에 최대 3개씩 간략히 표시합니다.
 - 집중 대화방은 `chatLogProcessor.ts`의 현재 세션 채팅을 공유하며, 내 닉네임만 일반 설정에 저장하고 상대 및 자동완성 후보는 창이 열린 동안 메모리에만 유지합니다.
 - 여러 소비자가 함께 쓰는 채팅 상수는 `src/shared/chatConstants.ts`에서 관리합니다.
 - 큰 수치는 문자열의 정수 형식을 안전하게 파싱한 뒤 JavaScript `Number` 범위 안에서 처리합니다.
@@ -99,6 +103,7 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 - 기본 설정은 `src/modules/constants.ts`의 `DEFAULT_CONFIG`를 단일 원본으로 사용합니다. sandbox preload와 설정 화면은 이 값을 노출받아 기본값 복원과 입력 보정에 사용합니다.
 - 채팅 채널 목록·색상·시간 표시는 `src/shared/chatChannels.ts`, 사이드바 카테고리 표시 순서는 `src/shared/sidebarCategories.ts`를 사용합니다.
 - 런처 메뉴 메타데이터는 `src/assets/data/sidebar_menus.json`을 단일 원본으로 사용하며, `src/shared/sidebarMenus.ts`가 형식과 동작 이름을 검증합니다. 트레이의 실제 동작 연결은 `src/modules/trayMenuActions.ts`에서 타입 완전성을 검사합니다.
+- 사냥 경험치 계산기의 기본 도핑·사냥터와 계산식은 `src/shared/huntingExpCalculator.ts`에서 관리합니다. 사용자 추가·수정 목록, 적용 상태, 사냥터, 시간당 처치 수와 해피아워 여부는 일반 설정에 저장합니다.
 
 ### 데이터와 하위 호환성
 
@@ -124,6 +129,7 @@ DB 스키마나 저장 형식을 바꿀 때는 기존 사용자 데이터를 직
 - 게임 창 좌표는 멀티 모니터와 DPI 배율을 고려해 Electron DIP 좌표로 변환합니다.
 - 게임이 최소화되거나 종료된 경우 관련 창의 표시 상태를 함께 조정합니다.
 - 창·HUD 기본 위치는 `src/shared/windowPositions.ts`에서 관리하며, 사용자가 실제 저장한 위치와 기본값을 구분합니다.
+- 오늘 요약 HUD는 기본적으로 경험치 HUD 위에 배치하고, 같은 위치의 어벤던로드 위젯이 활성화되면 겹치지 않도록 그 위로 이동합니다. 표시·접힘·위치는 `채팅 로그 설정 > 오늘 요약 HUD`에서 관리합니다. 기본 단축키 `Ctrl+Shift+Y`는 접힘 → 펼침 → 숨김 → 접힘 순서로 상태를 순환합니다.
 - 보조 창은 어느 화면과도 전혀 겹치지 않을 때만 현재 게임 디스플레이 중앙으로 복구합니다.
 - 공통 창 옵션과 메시징은 `windowOptions.ts`, `windowMessaging.ts` 등 전용 모듈을 우선 사용합니다.
 - UI를 변경할 때는 `DESIGN_TOKENS.md`와 기존 DOM 계약을 유지합니다.

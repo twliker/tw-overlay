@@ -30,6 +30,9 @@
     waveMonsterWarningEnabled: boolean;
     waveMonsterWarningSound: string;
     waveMonsterWarningVolume: number;
+    showTodaySummaryHud: boolean;
+    todaySummaryCollapsed: boolean;
+    todaySummaryHudPos: { left: number; bottom: number };
   }
 
   const defaultConfig = (window.electronAPI as typeof window.electronAPI & {
@@ -111,8 +114,20 @@
     };
   }
 
+  function collectTodaySummaryHudSettings(): Record<string, unknown> {
+    return {
+      showTodaySummaryHud: checkedValue('today-summary-show-input', defaultConfig.showTodaySummaryHud),
+      todaySummaryCollapsed: checkedValue('today-summary-collapsed-input', defaultConfig.todaySummaryCollapsed),
+      todaySummaryHudPos: {
+        left: integerValue('today-summary-pos-left', defaultConfig.todaySummaryHudPos.left),
+        bottom: integerValue('today-summary-pos-bottom', defaultConfig.todaySummaryHudPos.bottom),
+      },
+    };
+  }
+
   window.settingsFormCollection = Object.freeze({
     collectChatOverlayDisplaySettings,
     collectChatAlertSettings,
+    collectTodaySummaryHudSettings,
   });
 })();

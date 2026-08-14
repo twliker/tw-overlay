@@ -295,8 +295,10 @@
           catItem.className = 'category-item';
           catItem.id = `cat-${cat.id}`;
           
-          const subMenus = allMenus.filter(m => m.category === cat.id && !m.isSystem && !m.isComment);
-          if (subMenus.length === 0) return;
+          const categoryMenus = allMenus.filter(m => m.category === cat.id && !m.isSystem && !m.isComment);
+          const subMenus = categoryMenus.filter(menu => !menu.isOneDepth);
+          const oneDepthMenus = categoryMenus.filter(menu => menu.isOneDepth);
+          if (subMenus.length === 0 && oneDepthMenus.length === 0) return;
 
           if (cat.id === 'homework') {
             catItem.innerHTML = `
@@ -307,7 +309,7 @@
                 <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
               </div>
             `;
-          } else {
+          } else if (subMenus.length > 0) {
             catItem.innerHTML = `
               <div class="category-btn cursor-pointer text-slate-400 hover:text-${cat.color}" title="${cat.label}">
                 <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
@@ -401,9 +403,9 @@
             });
           }
 
-          dynamicContainer.appendChild(catItem);
+          if (subMenus.length > 0) dynamicContainer.appendChild(catItem);
 
-          allMenus.filter(menu => menu.isOneDepth && menu.category === cat.id && !menu.isSystem && !menu.isComment).forEach(menu => {
+          oneDepthMenus.forEach(menu => {
             const btn = document.createElement('div');
             btn.id = menu.id;
             btn.className = `category-item one-depth-menu p-2 cursor-pointer text-slate-400 hover:text-${menu.color} relative`;

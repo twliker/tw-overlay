@@ -16,6 +16,7 @@ import {
 import type { ChatChannel, ChatItem, FocusedChatState } from '../shared/types';
 import type { ChatParserEventMap } from '../shared/types';
 import { showSupportedDesktopNotification } from './desktopNotification';
+import { formatLootDiaryContent } from './itemAcquisition';
 const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
 
 /**
@@ -313,9 +314,10 @@ class ChatLogProcessor {
         log(`[Processor] Elso parse/save error: ${err}`);
       }
 
-      // 엘소(Elso) 습득 필터링 (오직 "[엘소 N포인트]을(를) [K]개 획득하였습니다." 또는 루미나의 회랑 패턴만 체크)
+      // 엘소(Elso) 획득 표현을 한 설정으로 함께 필터링합니다.
       const isTargetElso = /\[엘소\s*\d+포인트\]을\(를\)\s*\[\d+\]개\s*획득하였습니다/.test(data.message) ||
-        /루미나의\s*회랑\s*ELSO\s*획득량\s*증가\s*효과로/.test(data.message);
+        /루미나의\s*회랑\s*ELSO\s*획득량\s*증가\s*효과로/i.test(data.message) ||
+        /\[[\d,]+\]\s*ELSO를\s*습득했습니다/i.test(data.message);
       if (isTargetElso && cfg.chatOverlayShowElsoGain === false) {
         return;
       }
@@ -323,11 +325,20 @@ class ChatLogProcessor {
       const keywords = cfg.lootKeywords || [];
       // String.prototype.includes는 기본적으로 대소문자를 구분(Case-sensitive)합니다.
       const matchedKeyword = keywords.find(k => data.message.includes(k));
-      if (matchedKeyword) {
+      // 경험의 정수는 기존 전용 기록 동작을 보존하되 공통 아이템 경로에서 한 번만 기록합니다.
+      const isAlwaysTrackedItem = data.itemName === '경험의 정수';
+      if (data.isOwn && (matchedKeyword || isAlwaysTrackedItem)) {
         const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
-        const amountMatch = data.message.match(/(\d+)개/);
-        const amount = amountMatch ? parseInt(amountMatch[1], 10) : 1;
-        diaryDb.addActivityLog(data.date, timeOnly, 'loot', `[득템] ${data.message}`, amount);
+        const diaryContent = isAlwaysTrackedItem
+          ? formatLootDiaryContent(data.itemName)
+          : `[득템] ${data.message}`;
+        diaryDb.addActivityLog(
+          data.date,
+          timeOnly,
+          'loot',
+          diaryContent,
+          data.count,
+        );
         showSupportedDesktopNotification('아이템 획득 알림', data.message);
       }
 
@@ -853,6 +864,12 @@ function parseElsoMessage(msg: string): number {
   const match4 = msg.match(/루미나의\s*회랑\s*ELSO\s*획득량\s*증가\s*효과로\s*\[([\d,]+)\]\s*ELSO\s*포인트를\s*추가로\s*획득(?:했|하였)습니다/);
   if (match4) {
     return parseInt(match4[1].replace(/,/g, ''), 10);
+  }
+
+  // 5. [N]ELSO를 습득했습니다.
+  const match5 = msg.match(/\[([\d,]+)\]\s*ELSO를\s*습득했습니다/i);
+  if (match5) {
+    return parseInt(match5[1].replace(/,/g, ''), 10);
   }
 
   return 0;

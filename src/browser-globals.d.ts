@@ -1,6 +1,7 @@
 type BrowserAppConfig = import('./shared/types').AppConfig;
 type BrowserChatItem = import('./shared/types').ChatItem;
 type BrowserFocusedChatState = import('./shared/types').FocusedChatState;
+type BrowserTodaySummary = import('./shared/types').TodaySummary;
 
 interface SoundListItem {
   name: string;
@@ -70,6 +71,7 @@ interface SettingsColorPicker {
 interface SettingsFormCollection {
   collectChatOverlayDisplaySettings(): Record<string, unknown>;
   collectChatAlertSettings(lootKeywords: string[], shoutKeywords: string[]): Record<string, unknown>;
+  collectTodaySummaryHudSettings(): Record<string, unknown>;
 }
 
 interface SettingsShortcuts {
@@ -149,6 +151,24 @@ interface ContentsDomRendering {
 interface DiaryLogUtils {
   parseAutoLogAmount(content: string): number;
   formatLogContent(content: string): string;
+  resolveLootCount(content: string, storedAmount: unknown): number;
+}
+
+interface HuntingExpCalculatorGlobal {
+  EXPERIENCE_ESSENCE_XP: number;
+  DEFAULT_DOPINGS: readonly import('./shared/types').HuntingExpDoping[];
+  DEFAULT_GROUNDS: readonly import('./shared/types').HuntingExpGround[];
+  calculate(input: {
+    dopings: readonly import('./shared/types').HuntingExpDoping[];
+    baseXp: number;
+    killsPerHour: number;
+    happyHour: boolean;
+  }): {
+    appliedPercent: number;
+    experiencePerKill: number;
+    experiencePerHour: number;
+    experienceEssencePerHour: number;
+  };
 }
 
 interface Window {
@@ -204,6 +224,7 @@ interface Window {
   contentsAudioFeedback: ContentsAudioFeedback;
   contentsDomRendering: ContentsDomRendering;
   diaryLogUtils: DiaryLogUtils;
+  huntingExpCalculator: HuntingExpCalculatorGlobal;
   __twEscapeCloseBound?: boolean;
   __twElectronListenerCleanupBound?: boolean;
   __twChatLogStatusWarningBound?: boolean;

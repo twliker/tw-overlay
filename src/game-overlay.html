@@ -186,6 +186,180 @@
       display: none;
     }
 
+    /* ── 오늘의 요약 HUD ── */
+    .today-summary-hud {
+      position: fixed;
+      left: 200px;
+      bottom: 100px;
+      width: 286px;
+      padding: 12px 14px;
+      background: rgba(15, 18, 30, 0.9);
+      backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(20, 184, 166, 0.34);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      color: #ffffff;
+      pointer-events: none;
+      z-index: 49;
+    }
+
+    .today-summary-hud.hidden {
+      display: none;
+    }
+
+    .today-summary-hud.collapsed .today-summary-stats,
+    .today-summary-hud.collapsed .today-summary-section {
+      display: none;
+    }
+
+    .today-summary-hud.collapsed {
+      width: auto;
+      min-width: 250px;
+      padding: 10px 16px;
+      background: rgba(15, 18, 30, 0.85);
+      backdrop-filter: blur(12px);
+      border-color: rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .today-summary-hud.collapsed .today-summary-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      row-gap: 3px;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .today-summary-compact {
+      display: none;
+    }
+
+    .today-summary-hud.collapsed .today-summary-compact {
+      display: block;
+      grid-column: 1 / -1;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .today-summary-header,
+    .today-summary-section-title,
+    .today-summary-list-row {
+      display: flex;
+      align-items: center;
+    }
+
+    .today-summary-header {
+      width: 100%;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      background: transparent;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: inherit;
+      text-align: inherit;
+    }
+
+    .today-summary-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #5eead4;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .today-summary-date,
+    .today-summary-meta,
+    .today-summary-list-row {
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .today-summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px 0;
+    }
+
+    .today-summary-stat {
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .today-summary-stat-label {
+      display: block;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .today-summary-stat-value {
+      display: block;
+      overflow: hidden;
+      margin-top: 2px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .today-summary-section {
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .today-summary-section + .today-summary-section {
+      margin-top: 7px;
+    }
+
+    .today-summary-section-title {
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .today-summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .today-summary-list-row {
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .today-summary-list-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .today-summary-list-value {
+      flex-shrink: 0;
+      color: #fbbf24;
+    }
+
+    .today-summary-empty {
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     /* ── 어벤던로드 위젯 ── */
     .abandoned-widget {
       position: fixed;
@@ -1402,6 +1576,50 @@
   </div>
 
   <!-- XP HUD -->
+  <section id="today-summary-hud" class="today-summary-hud hidden" aria-label="오늘의 모험 요약">
+    <div class="today-summary-header">
+      <div class="today-summary-title">
+        <i data-lucide="notebook-tabs" class="w-4 h-4"></i>
+        <span>오늘의 요약</span>
+      </div>
+      <span id="today-summary-date" class="today-summary-date">--.--</span>
+      <span id="today-summary-compact" class="today-summary-compact">SEED 0 · ELSO 0 P
+아이템 0종 · 숙제 0개</span>
+    </div>
+    <div class="today-summary-stats">
+      <div class="today-summary-stat">
+        <span class="today-summary-stat-label">획득 SEED</span>
+        <span id="today-summary-seed" class="today-summary-stat-value text-orange-400">0</span>
+      </div>
+      <div class="today-summary-stat">
+        <span class="today-summary-stat-label">획득 ELSO</span>
+        <span id="today-summary-elso" class="today-summary-stat-value text-fuchsia-400">0 P</span>
+      </div>
+      <div class="today-summary-stat">
+        <span class="today-summary-stat-label">기록 아이템</span>
+        <span id="today-summary-loot-total" class="today-summary-stat-value text-amber-400">0종</span>
+      </div>
+      <div class="today-summary-stat">
+        <span class="today-summary-stat-label">보스 처치</span>
+        <span id="today-summary-bosses" class="today-summary-stat-value text-red-400">0회</span>
+      </div>
+    </div>
+    <div class="today-summary-section">
+      <div class="today-summary-section-title">
+        <span>오늘 획득 아이템</span>
+        <span id="today-summary-loot-meta" class="today-summary-meta">0개</span>
+      </div>
+      <div id="today-summary-loot-list" class="today-summary-list"></div>
+    </div>
+    <div class="today-summary-section">
+      <div class="today-summary-section-title">
+        <span id="today-summary-homework-character">숙제</span>
+        <span id="today-summary-homework-progress" class="today-summary-meta">0/0</span>
+      </div>
+      <div id="today-summary-homework-list" class="today-summary-list"></div>
+    </div>
+  </section>
+
   <div id="xp-hud" class="xp-hud">
     <div class="flex items-center gap-2">
       <span class="text-[9px] text-indigo-400 font-black uppercase">총 경험치</span>
@@ -1550,6 +1768,7 @@
 
   <script src="assets/ui-utils.js"></script>
   <script src="renderer/game-overlay/alerts.js"></script>
+  <script src="renderer/game-overlay/today-summary.js"></script>
   <script>
     const gameOverlayAlerts = window.gameOverlayAlerts;
     // ── 타이머 HUD 상태 및 로직 정의 ──

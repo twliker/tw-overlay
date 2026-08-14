@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState } from './shared/types';
+import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState, TodaySummary } from './shared/types';
 
 // sandbox preload은 로컬 모듈 require가 제한되므로 메인 프로세스의 단일 기본값 원본을 동기 조회합니다.
 const MAIN_DEFAULT_CONFIG = ipcRenderer.sendSync('get-default-config-sync') as AppConfig;
@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   toggleEvolutionCalculator: () => ipcRenderer.send('toggle-evolution-calculator'),
   toggleThesisCoreCalculator: () => ipcRenderer.send('toggle-thesis-core-calculator'),
   toggleMagicStoneCalculator: () => ipcRenderer.send('toggle-magic-stone-calculator'),
+  toggleHuntingExpCalculator: () => ipcRenderer.send('toggle-hunting-exp-calculator'),
   toggleCustomAlert: () => ipcRenderer.send('toggle-custom-alert'),
   toggleScamDetector: () => ipcRenderer.send('toggle-scam-detector'),
   toggleUniformColor: () => ipcRenderer.send('toggle-uniform-color'),
@@ -135,6 +136,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // 일지 (Adventure Log) 시스템
   diaryGetByDate: (date: string) => ipcRenderer.invoke('diary-get-by-date', date),
+  getTodaySummary: (): Promise<TodaySummary> => ipcRenderer.invoke('today-summary-get'),
   diaryGetByMonth: (yearMonth: string) => ipcRenderer.invoke('diary-get-by-month', yearMonth),
   diaryGetMonthlySummary: (yearMonth: string) => ipcRenderer.invoke('diary-get-monthly-summary', yearMonth),
   diaryGetStatistics: (yearMonth: string) => ipcRenderer.invoke('diary-get-statistics', yearMonth),
@@ -218,6 +220,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     bindIpcListener('active-windows', callback),
   onConfigData: (callback: (config: AppConfig) => void) =>
     bindIpcListener('config-data', callback),
+  onTodaySummaryConfig: (callback: (config: AppConfig) => void) =>
+    bindIpcListener('today-summary-config', callback),
   onUrlChange: (callback: (url: string) => void) =>
     bindIpcListener('url-change', callback),
   onLoadStatus: (callback: (isLoading: boolean) => void) =>
@@ -368,7 +372,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   cleanupAllListeners: () => {
     const events = [
-      'sidebar-status', 'overlay-status', 'chat-overlay-status', 'click-through-status', 'config-data',
+      'sidebar-status', 'overlay-status', 'chat-overlay-status', 'click-through-status', 'config-data', 'today-summary-config',
       'url-change', 'load-status', 'gallery-posts', 'gallery-new-activity',
       'gallery-watched-update', 'gallery-connection-status', 'update-status',
       'boss-times-data', 'play-sound', 'trade-posts', 'trade-new-activity',

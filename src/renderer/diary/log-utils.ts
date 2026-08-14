@@ -20,5 +20,17 @@
     });
   }
 
-  window.diaryLogUtils = Object.freeze({ parseAutoLogAmount, formatLogContent });
+  /** 저장된 amount를 우선 사용하고, 구버전 기록은 content의 'N개'를 보조로 읽습니다. */
+  function resolveLootCount(content: string, storedAmount: unknown): number {
+    const amount = typeof storedAmount === 'number' ? storedAmount : Number(storedAmount);
+    if (Number.isFinite(amount) && amount > 0) return Math.floor(amount);
+    const contentCount = content.match(/\[?([\d,]+)\]?개/u)?.[1];
+    if (!contentCount) return 1;
+    const parsed = Number(contentCount.replace(/,/g, ''));
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 1;
+  }
+
+  const diaryLogUtils = Object.freeze({ parseAutoLogAmount, formatLogContent, resolveLootCount });
+  if (typeof module !== 'undefined' && module.exports) module.exports = diaryLogUtils;
+  if (typeof window !== 'undefined') window.diaryLogUtils = diaryLogUtils;
 })();

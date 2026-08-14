@@ -367,7 +367,7 @@
       const hiddenMenuIds = (appConfig && appConfig.hiddenMenuIds) || [];
 
       // 3. 카테고리별 그룹화 렌더링
-      const dockCategories = window.sidebarCategories.filter(cat => cat.id !== 'homework');
+      const dockCategories = window.sidebarCategories.filter(cat => cat.id !== 'homework' && cat.id !== 'minigame');
 
       dockCategories.forEach(cat => {
         const catItem = document.createElement('div');

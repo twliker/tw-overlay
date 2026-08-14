@@ -15,6 +15,7 @@ export const SIDEBAR_MENU_ACTIONS = [
   'toggleEvolutionCalculator',
   'toggleThesisCoreCalculator',
   'toggleMagicStoneCalculator',
+  'toggleHuntingExpCalculator',
   'toggleSienaAura',
   'toggleUniformColor',
   'toggleSwordEnhance',

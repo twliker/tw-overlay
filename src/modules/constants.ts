@@ -9,6 +9,10 @@ export { QuickSlotItem, WatchedPost, WindowPosition, GameRect, GameNotRunning, G
 import type { AppConfig } from '../shared/types';
 import { DEFAULT_HUD_POSITIONS, DEFAULT_WINDOW_POSITIONS } from '../shared/windowPositions';
 const chatChannels = require('../shared/chatChannels') as ChatChannelConstants;
+const huntingExpDefaults = require('../shared/huntingExpCalculator') as {
+  DEFAULT_DOPINGS: NonNullable<AppConfig['huntingExpDopings']>;
+  DEFAULT_GROUNDS: NonNullable<AppConfig['huntingExpGrounds']>;
+};
 
 // 테일즈위버 실제 프로세스 명 (확장자 제외)
 export const GAME_PROCESS_NAME = 'InphaseNXD';
@@ -91,6 +95,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     toggleClickThrough: 'CommandOrControl+Shift+T',
     toggleContentsChecker: 'CommandOrControl+Shift+C',
     toggleBuffHud: 'CommandOrControl+Shift+B',
+    toggleTodaySummaryHud: 'CommandOrControl+Shift+Y',
     toggleDock: 'CommandOrControl+Shift+D',
     toggleChatOverlaySync: 'CommandOrControl+Shift+H',
     resetXpSession: 'CommandOrControl+Shift+X',
@@ -114,6 +119,14 @@ export const DEFAULT_CONFIG: AppConfig = {
   xpAutoStart: true,
   ignoreNegativeXp: true,
   xpWidgetPos: { ...DEFAULT_HUD_POSITIONS.xp },
+  showTodaySummaryHud: true,
+  todaySummaryCollapsed: true,
+  todaySummaryHudPos: { ...DEFAULT_HUD_POSITIONS.todaySummary },
+  huntingExpDopings: huntingExpDefaults.DEFAULT_DOPINGS.map(item => ({ ...item })),
+  huntingExpGrounds: huntingExpDefaults.DEFAULT_GROUNDS.map(item => ({ ...item })),
+  huntingExpSelectedGroundId: 'forge',
+  huntingExpKillsPerHour: 40_000,
+  huntingExpHappyHour: true,
   buffTimerEnabled: true,
   showBuffHud: true,
   buffTimerWarnSeconds: [60, 10],
