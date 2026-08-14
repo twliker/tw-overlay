@@ -153,6 +153,15 @@
     "category": "calculators"
   },
   {
+    "id": "relic-calculator-btn",
+    "label": "렐릭 강화",
+    "icon": "gem",
+    "tooltip": "렐릭 강화 시뮬레이션 및 기댓값 조회",
+    "color": "indigo-400",
+    "api": "toggleRelicCalculator",
+    "category": "calculators"
+  },
+  {
     "id": "sword-enhance-btn",
     "label": "검 강화하기",
     "icon": "sword",

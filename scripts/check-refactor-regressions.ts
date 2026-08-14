@@ -520,6 +520,7 @@ function checkRendererResources() {
       'dist/shared/buffConstants.js',
       'dist/shared/sidebarCategories.js',
       'dist/shared/huntingExpCalculator.js',
+      'dist/shared/relicCalculator.js',
     ])
     .forEach(resource => {
       new vm.Script(read(resource), { filename: resource });
@@ -812,7 +813,8 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
       scamDetector: ['scam-detector.html', 480, 780, false], sienaAura: ['siena-aura.html', 1230, 930, false],
       wordAlarm: ['word-alarm.html', 450, 950, false], discordAlarm: ['discord-alarm.html', 450, 950, false],
       huntingPathSimulator: ['hunting-path-simulator.html', 860, 800, false],
-      huntingExpCalculator: ['hunting-exp-calculator.html', 940, 780, false], stopwatch: ['stopwatch.html', 870, 750, false],
+      huntingExpCalculator: ['hunting-exp-calculator.html', 940, 780, false], relicCalculator: ['relic-calculator.html', 920, 760, false],
+      stopwatch: ['stopwatch.html', 870, 750, false],
       chatOverlay: ['chat-overlay.html', 450, 400, true], chatOverlaySub: ['chat-overlay.html', 450, 400, true],
       chatOverlaySub2: ['chat-overlay.html', 450, 400, true], dock: ['dock.html', 800, 380, false],
     },
@@ -2136,6 +2138,47 @@ function checkHuntingExpCalculator(): void {
   assert.match(read('src/modules/windowManager.ts'), /toggleHuntingExpCalculatorWindow/);
 }
 
+function checkRelicCalculator(): void {
+  const calculator = require(path.join(projectRoot, 'dist/shared/relicCalculator.js')) as {
+    RELIC_STAGES: Array<{ label: string }>;
+    getEnhanceProbability(stage: number, difficulty: number): number;
+    calculateExpectation(input: Record<string, unknown>): { attempts: number; seedMan: number; materials: Record<string, number>; evolutionMaterials: Record<string, number>; evolutions: number } | null;
+    runSimulation(input: Record<string, unknown>, random: () => number): { attempts: number; seedMan: number; materials: Record<string, number>; evolutionMaterials: Record<string, number>; evolutions: number } | null;
+  };
+  assert.equal(calculator.RELIC_STAGES.length, 20);
+  assert.equal(calculator.RELIC_STAGES[0].label, '신조의 렐릭 1강');
+  assert.equal(calculator.RELIC_STAGES[19].label, '루나리아 렐릭 10강');
+  assert.equal(calculator.getEnhanceProbability(0, 1), 0.2);
+  assert.equal(calculator.getEnhanceProbability(0, 20), 0.54);
+  assert.equal(calculator.getEnhanceProbability(2, 1), 0.1);
+  assert.equal(calculator.getEnhanceProbability(3, 2), 0);
+  assert.equal(calculator.getEnhanceProbability(19, 20), 0.2);
+  const input = { side: 'right', currentStageIndex: 19, targetStageIndex: 19, difficulty: 20, currentStatTotal: 995 };
+  assert.deepEqual(calculator.calculateExpectation(input), {
+    attempts: 25, successes: 5, seedMan: 61250, materials: { '달의 파편': 750 }, evolutionMaterials: {}, evolutions: 0,
+  });
+  assert.deepEqual(calculator.runSimulation(input, () => 0), {
+    attempts: 5, successes: 5, seedMan: 12250, materials: { '달의 파편': 150 }, evolutionMaterials: {}, evolutions: 0,
+  });
+  const evolution = calculator.calculateExpectation({ side: 'right', currentStageIndex: 9, targetStageIndex: 10, difficulty: 20, currentStatTotal: 500 });
+  assert.equal(evolution?.evolutions, 1);
+  assert.deepEqual(evolution?.evolutionMaterials, { '신조의 정수': 54 });
+  assert.ok(Math.abs((evolution?.attempts || 0) - (50 / 0.34)) < 1e-9);
+  assert.ok(Math.abs((evolution?.seedMan || 0) - (30000 + ((50 / 0.34) * 2000))) < 1e-6);
+  const html = read('src/relic-calculator.html');
+  assert.match(html, /data-tab="simulation"/);
+  assert.match(html, /data-tab="expectation"/);
+  assert.match(html, /shared\/relicCalculator\.js/);
+  const menus = JSON.parse(read('src/assets/data/sidebar_menus.json')) as Array<{ id: string; api?: string; category?: string }>;
+  assert.deepEqual(menus.find(item => item.id === 'relic-calculator-btn'), {
+    id: 'relic-calculator-btn', label: '렐릭 강화', icon: 'gem', tooltip: '렐릭 강화 시뮬레이션 및 기댓값 조회',
+    color: 'indigo-400', api: 'toggleRelicCalculator', category: 'calculators',
+  });
+  assert.match(read('src/modules/ipcHandlers.ts'), /toggle-relic-calculator/);
+  assert.match(read('src/preload.ts'), /toggleRelicCalculator/);
+  assert.match(read('src/modules/windowManager.ts'), /toggleRelicCalculatorWindow/);
+}
+
 function checkResponsiveDockFlyouts(): void {
   const dock = read('src/dock.html');
   assert.match(dock, /\.dock-flyout-submenu\s*\{[\s\S]*?max-width:\s*calc\(100vw - 24px\)/,
@@ -2176,6 +2219,7 @@ checkRequestedChatSamples();
 checkChatLogNormalizationAndItemAcquisition();
 checkTodaySummary();
 checkHuntingExpCalculator();
+checkRelicCalculator();
 checkNoAuthoredJavaScriptSources();
 checkAgentDocumentationLocations();
 checkBuffTimerChatTriggers();

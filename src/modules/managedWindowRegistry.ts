@@ -47,6 +47,7 @@ const STATIC_WINDOW_DEFINITIONS: readonly StaticWindowDefinition[] = [
   { key: 'discordAlarm', html: 'discord-alarm.html', width: 450, height: 950 },
   { key: 'huntingPathSimulator', html: 'hunting-path-simulator.html', width: 860, height: 800 },
   { key: 'huntingExpCalculator', html: 'hunting-exp-calculator.html', width: 940, height: 780 },
+  { key: 'relicCalculator', html: 'relic-calculator.html', width: 920, height: 760 },
   { key: 'stopwatch', html: 'stopwatch.html', width: 870, height: 750 },
   { key: 'chatOverlay', html: 'chat-overlay.html', width: 450, height: 400, skipTaskbar: true },
   { key: 'chatOverlaySub', html: 'chat-overlay.html', width: 450, height: 400, skipTaskbar: true },

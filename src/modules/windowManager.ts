@@ -780,6 +780,7 @@ export function openThesisCoreCalculatorWindow(): void {
 }
 export function toggleMagicStoneCalculatorWindow(): boolean { return createToggleableWindow('magicStoneCalculator'); }
 export function toggleHuntingExpCalculatorWindow(): boolean { return createToggleableWindow('huntingExpCalculator'); }
+export function toggleRelicCalculatorWindow(): boolean { return createToggleableWindow('relicCalculator'); }
 export function toggleCustomAlertWindow(): boolean { return createToggleableWindow('customAlert'); }
 export function toggleUniformColorWindow(): void {
   const winCfg = windowRegistry['uniformColor'];

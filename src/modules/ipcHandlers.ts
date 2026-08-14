@@ -242,6 +242,7 @@ export function register(): void {
     'toggle-thesis-core-calculator': wm.toggleThesisCoreCalculatorWindow,
     'toggle-magic-stone-calculator': wm.toggleMagicStoneCalculatorWindow,
     'toggle-hunting-exp-calculator': wm.toggleHuntingExpCalculatorWindow,
+    'toggle-relic-calculator': wm.toggleRelicCalculatorWindow,
     'toggle-custom-alert': wm.toggleCustomAlertWindow,
     'toggle-uniform-color': wm.toggleUniformColorWindow,
     'toggle-sword-enhance': wm.toggleSwordEnhanceWindow,

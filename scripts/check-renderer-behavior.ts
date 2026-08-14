@@ -569,6 +569,41 @@ async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
   assert.equal(result.lastSaved.huntingExpDopings.at(-1)?.percent, 25);
 }
 
+async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
+  window.setContentSize(920, 760);
+  await window.loadFile(path.join(projectRoot, 'dist', 'relic-calculator.html'));
+  await waitForSelector(window, '#expectation-result .metric');
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      const current = document.getElementById('current-stage');
+      current.value = '19';
+      current.dispatchEvent(new Event('change'));
+      document.getElementById('target-stage').value = '19';
+      document.getElementById('difficulty').value = '20';
+      document.getElementById('current-total').value = '995';
+      document.getElementById('expectation-btn').click();
+      const expectationText = document.getElementById('expectation-result').textContent;
+      document.querySelector('[data-tab="simulation"]').click();
+      const originalRandom = Math.random;
+      Math.random = () => 0;
+      document.getElementById('simulate-btn').click();
+      Math.random = originalRandom;
+      return {
+        expectationText,
+        simulationVisible: !document.getElementById('simulation-panel').classList.contains('hidden'),
+        simulationText: document.getElementById('simulation-result').textContent,
+        currentGuide: document.getElementById('current-guide').textContent,
+      };
+    })()
+  `) as { expectationText: string; simulationVisible: boolean; simulationText: string; currentGuide: string };
+  assert.match(result.expectationText, /25회/);
+  assert.match(result.expectationText, /달의 파편 750개/);
+  assert.match(result.expectationText, /61,250만/);
+  assert.equal(result.simulationVisible, true);
+  assert.match(result.simulationText, /달의 파편/);
+  assert.match(result.currentGuide, /합계 MAX 1,000/);
+}
+
 async function checkContentsOrderingPersistence(): Promise<void> {
   const configModule = require(path.join(projectRoot, 'dist/modules/config.js')) as {
     load(): { contentsCheckerItems?: Array<{ id: string; completedState: Record<string, unknown> }> };
@@ -1400,6 +1435,7 @@ async function main(): Promise<void> {
     await checkTodaySummaryRenderer(window);
     await checkTodaySummarySettingsLayout(window);
     await checkHuntingExpCalculator(window);
+    await checkRelicCalculator(window);
     await checkCoefficientDropdown(window);
     await checkFocusedChat(window);
     console.log('Renderer behavior checks passed.');

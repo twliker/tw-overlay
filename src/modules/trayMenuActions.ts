@@ -20,6 +20,7 @@ const TRAY_MENU_ACTIONS = {
   toggleThesisCoreCalculator: wm.toggleThesisCoreCalculatorWindow,
   toggleMagicStoneCalculator: wm.toggleMagicStoneCalculatorWindow,
   toggleHuntingExpCalculator: wm.toggleHuntingExpCalculatorWindow,
+  toggleRelicCalculator: wm.toggleRelicCalculatorWindow,
   toggleSienaAura: wm.toggleSienaAuraWindow,
   toggleUniformColor: wm.toggleUniformColorWindow,
   toggleSwordEnhance: wm.toggleSwordEnhanceWindow,
