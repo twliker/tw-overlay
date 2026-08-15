@@ -179,6 +179,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setFocusedChatTargets: (nicknames: string[]) => ipcRenderer.send('focused-chat-set-targets', nicknames),
   setFocusedChatSize: (width: number, height: number) => ipcRenderer.send('set-focused-chat-size', width, height),
   getMoreChatHistory: (category: string) => ipcRenderer.invoke('chat-get-more-history', category),
+  searchChatLogs: (query: string, options?: { category?: string; limit?: number }) =>
+    ipcRenderer.invoke('chat-search-logs', query, options),
   openTodayLog: () => ipcRenderer.send('chat-open-today-log'),
   fetchEtaRankings: () => ipcRenderer.invoke('chat-fetch-eta-rankings'),
   getEtaCacheStatus: () => ipcRenderer.invoke('chat-get-eta-cache-status'),

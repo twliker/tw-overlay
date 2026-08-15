@@ -799,6 +799,14 @@ export function register(): void {
     return await chatLogManager.getMoreHistory(category);
   });
 
+  ipcMain.handle(
+    'chat-search-logs',
+    async (_e, query: string, options?: { category?: string; limit?: number }) => {
+      const { chatLogManager } = await import('./chatLogManager');
+      return await chatLogManager.searchChatLogs(query, options);
+    }
+  );
+
   ipcMain.on('chat-open-today-log', async () => {
     const { chatLogManager } = await import('./chatLogManager');
     const fs = await import('fs');

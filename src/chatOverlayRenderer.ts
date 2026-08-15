@@ -10,6 +10,10 @@ interface Window {
     setFocusedChatTargets: (nicknames: string[]) => void;
     setFocusedChatSize: (width: number, height: number) => void;
     getMoreChatHistory: (category: string) => Promise<BrowserChatItem[]>;
+    searchChatLogs: (
+      query: string,
+      options?: { category?: string; limit?: number }
+    ) => Promise<BrowserChatItem[]>;
     getConfig: () => Promise<BrowserAppConfig>;
     openTodayLog: () => void;
     fetchEtaRankings: () => Promise<boolean>;
@@ -103,6 +107,17 @@ const chatArea = document.getElementById('chatArea') as HTMLDivElement;
 const copyToast = document.getElementById('copyToast') as HTMLDivElement;
 const resizeHandle = document.getElementById('resizeHandle') as HTMLDivElement;
 
+// Search Elements
+const btnToggleSearch = document.getElementById('btnToggleSearch') as HTMLDivElement;
+const searchContainer = document.getElementById('searchContainer') as HTMLDivElement;
+const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+const btnClearSearchInput = document.getElementById('btnClearSearchInput') as HTMLButtonElement;
+const btnExecuteSearch = document.getElementById('btnExecuteSearch') as HTMLButtonElement;
+const btnCloseSearch = document.getElementById('btnCloseSearch') as HTMLButtonElement;
+const searchStatusBar = document.getElementById('searchStatusBar') as HTMLDivElement;
+const searchResultText = document.getElementById('searchResultText') as HTMLSpanElement;
+const btnExitSearchMode = document.getElementById('btnExitSearchMode') as HTMLButtonElement;
+
 // Tab mapping (UI tab -> chat.type)
 const tabTypeMap: Record<string, string> = {
   'General': 'general',
@@ -152,8 +167,47 @@ function getChannelBadgeText(type: string): string {
   }
 }
 
+// Append text with search query highlighted safely via DOM API
+function appendHighlightedText(container: HTMLElement, text: string, query?: string) {
+  if (!query || !query.trim()) {
+    container.textContent = text;
+    return;
+  }
+
+  const q = query.trim().toLowerCase();
+  const lowerText = text.toLowerCase();
+  let startIndex = 0;
+  let matchIndex = lowerText.indexOf(q, startIndex);
+
+  if (matchIndex === -1) {
+    container.textContent = text;
+    return;
+  }
+
+  container.textContent = '';
+  while (matchIndex !== -1) {
+    if (matchIndex > startIndex) {
+      const beforeText = text.substring(startIndex, matchIndex);
+      container.appendChild(document.createTextNode(beforeText));
+    }
+    const matchText = text.substring(matchIndex, matchIndex + q.length);
+    const mark = document.createElement('span');
+    mark.className = 'search-highlight';
+    mark.textContent = matchText;
+    container.appendChild(mark);
+
+    startIndex = matchIndex + q.length;
+    matchIndex = lowerText.indexOf(q, startIndex);
+  }
+
+  if (startIndex < text.length) {
+    const afterText = text.substring(startIndex);
+    container.appendChild(document.createTextNode(afterText));
+  }
+}
+
 // Build chat row element
-function createChatRow(chat: BrowserChatItem): HTMLDivElement {
+function createChatRow(chat: BrowserChatItem, highlightQuery?: string): HTMLDivElement {
   const row = document.createElement('div');
   row.className = 'chat-message-row';
 
@@ -184,7 +238,11 @@ function createChatRow(chat: BrowserChatItem): HTMLDivElement {
   const hasSuspiciousColon = chat.sender && chat.sender.includes('：');
   const shouldHighlight = hasSuspiciousColon && (chatOverlayAppConfig?.chatOverlayHighlightScamNicknames !== false);
 
-  senderSpan.textContent = chat.sender ? chat.sender : '';
+  if (highlightQuery && chat.sender) {
+    appendHighlightedText(senderSpan, chat.sender, highlightQuery);
+  } else {
+    senderSpan.textContent = chat.sender ? chat.sender : '';
+  }
 
   if (shouldHighlight) {
     senderSpan.className = 'chat-sender suspicious-sender';
@@ -277,7 +335,12 @@ function createChatRow(chat: BrowserChatItem): HTMLDivElement {
   // 5. Message Content
   const textSpan = document.createElement('span');
   textSpan.className = 'chat-text';
-  textSpan.textContent = ` ${window.normalizeChatDisplayText(chat.message)}`;
+  const normalizedMessage = ` ${window.normalizeChatDisplayText(chat.message)}`;
+  if (highlightQuery) {
+    appendHighlightedText(textSpan, normalizedMessage, highlightQuery);
+  } else {
+    textSpan.textContent = normalizedMessage;
+  }
 
   let customColor = '';
   if (chatOverlayAppConfig) {
@@ -302,6 +365,98 @@ function createChatRow(chat: BrowserChatItem): HTMLDivElement {
   row.appendChild(textSpan);
 
   return row;
+}
+
+// Search State
+let isSearchMode = false;
+let currentSearchQuery = '';
+let isSearching = false;
+
+// Open Search Bar UI
+function openSearchBar(focus = true) {
+  if (!searchContainer) return;
+  searchContainer.classList.remove('hidden');
+  initIcons();
+  if (focus && searchInput) {
+    searchInput.focus();
+    searchInput.select();
+  }
+}
+
+// Close Search Bar UI & Reset Search Mode
+function closeSearchBar() {
+  if (!searchContainer) return;
+  searchContainer.classList.add('hidden');
+  if (searchStatusBar) {
+    searchStatusBar.classList.add('hidden');
+  }
+  if (searchInput) {
+    searchInput.value = '';
+  }
+  if (btnClearSearchInput) {
+    btnClearSearchInput.style.display = 'none';
+  }
+  if (isSearchMode) {
+    isSearchMode = false;
+    currentSearchQuery = '';
+    loadHistory();
+  }
+}
+
+// Execute Backend Search
+async function executeSearch(query?: string) {
+  const q = query !== undefined ? query.trim() : (searchInput ? searchInput.value.trim() : '');
+  if (!q) {
+    closeSearchBar();
+    return;
+  }
+
+  isSearching = true;
+  isSearchMode = true;
+  currentSearchQuery = q;
+
+  if (searchStatusBar) {
+    searchStatusBar.classList.remove('hidden');
+    if (searchResultText) {
+      searchResultText.textContent = `"${q}" 검색 중...`;
+    }
+  }
+
+  chatArea.innerHTML = '';
+
+  try {
+    const results = await window.electronAPI.searchChatLogs(q, {
+      category: chatOverlayCurrentTab,
+      limit: 500
+    });
+
+    if (results && results.length > 0) {
+      const filtered = results.filter((chat: BrowserChatItem) => shouldShowChat(chat));
+      filtered.forEach((chat: BrowserChatItem) => {
+        chatArea.appendChild(createChatRow(chat, currentSearchQuery));
+      });
+      scrollToBottom();
+      if (searchResultText) {
+        searchResultText.textContent = `검색 결과: ${filtered.length}건 ("${q}")`;
+      }
+    } else {
+      if (searchResultText) {
+        searchResultText.textContent = `검색 결과 없음 ("${q}")`;
+      }
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'text-center py-6 text-xs text-slate-400';
+      emptyRow.textContent = '일치하는 채팅 내역이 없습니다.';
+      chatArea.appendChild(emptyRow);
+    }
+  } catch (err) {
+    console.error('채팅 검색 실패:', err);
+    if (searchResultText) {
+      searchResultText.textContent = `검색 실패 ("${q}")`;
+    }
+  } finally {
+    isSearching = false;
+    initIcons();
+  }
 }
 
 // Load history for selected tab
@@ -339,7 +494,12 @@ function selectTab(tabName: string, save = true) {
   });
   isLoadingMore = false;
   hasReachedEnd = false;
-  loadHistory();
+
+  if (isSearchMode && currentSearchQuery) {
+    executeSearch(currentSearchQuery);
+  } else {
+    loadHistory();
+  }
 
   if (save) {
     if (chatOverlayMode === 'main') {
@@ -467,10 +627,62 @@ document.querySelectorAll('.tab-item').forEach(el => {
       return;
     } else if (tab === 'OpenLog') {
       window.electronAPI.openTodayLog();
+      return;
+    } else if (el.id === 'btnToggleSearch') {
+      if (searchContainer && searchContainer.classList.contains('hidden')) {
+        openSearchBar(true);
+      } else {
+        closeSearchBar();
+      }
+      return;
     } else if (tab) {
       selectTab(tab);
     }
   });
+});
+
+// Search UI Event Bindings
+if (btnExecuteSearch) {
+  btnExecuteSearch.addEventListener('click', () => executeSearch());
+}
+if (btnCloseSearch) {
+  btnCloseSearch.addEventListener('click', () => closeSearchBar());
+}
+if (btnExitSearchMode) {
+  btnExitSearchMode.addEventListener('click', () => closeSearchBar());
+}
+if (searchInput) {
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      executeSearch();
+    } else if (e.key === 'Escape') {
+      closeSearchBar();
+    }
+  });
+  searchInput.addEventListener('input', () => {
+    if (btnClearSearchInput) {
+      btnClearSearchInput.style.display = searchInput.value ? 'inline-flex' : 'none';
+    }
+  });
+}
+if (btnClearSearchInput) {
+  btnClearSearchInput.addEventListener('click', () => {
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    btnClearSearchInput.style.display = 'none';
+  });
+}
+
+// Global Shortcuts (Ctrl+F, Esc)
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    openSearchBar(true);
+  } else if (e.key === 'Escape' && isSearchMode) {
+    closeSearchBar();
+  }
 });
 
 overlayPanel.addEventListener('mouseenter', handleMouseEnter);
@@ -482,6 +694,21 @@ window.electronAPI.onChatUpdated((chatItem) => {
   const show = shouldShowChat(chatItem);
 
   if (show) {
+    if (isSearchMode && currentSearchQuery) {
+      const q = currentSearchQuery.toLowerCase();
+      const senderMatch = chatItem.sender ? chatItem.sender.toLowerCase().includes(q) : false;
+      const messageMatch = chatItem.message ? chatItem.message.toLowerCase().includes(q) : false;
+
+      if (senderMatch || messageMatch) {
+        const isAtBottom = (chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight) < 50;
+        chatArea.appendChild(createChatRow(chatItem, currentSearchQuery));
+        if (isAtBottom) {
+          scrollToBottom();
+        }
+      }
+      return;
+    }
+
     const isAtBottom = (chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight) < 50;
     chatArea.appendChild(createChatRow(chatItem));
     
@@ -701,6 +928,7 @@ window.addEventListener('mouseup', (e) => {
 
 // Scroll Event for Infinite Scroll
 chatArea.addEventListener('scroll', async () => {
+  if (isSearchMode) return;
   if (chatArea.scrollTop <= 5 && !isLoadingMore && !hasReachedEnd) {
     isLoadingMore = true;
     try {

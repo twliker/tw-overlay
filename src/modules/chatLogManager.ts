@@ -546,6 +546,119 @@ class ChatLogManager {
   }
 
   /**
+   * 오늘 하루 전체 로그 중 검색어가 포함된 채팅 검색
+   */
+  public async searchChatLogs(
+    query: string,
+    options?: { category?: string; limit?: number }
+  ): Promise<any[]> {
+    if (!query || !query.trim()) return [];
+
+    const queryClean = query.trim().toLowerCase();
+    const limit = Math.max(1, Math.min(options?.limit || 300, 1000));
+    const category = options?.category || 'Basic';
+    const targetType = category === 'Basic' ? null : category.toLowerCase();
+
+    const cfg = config.load();
+    const serverCode = cfg.userServer || (DEFAULT_CONFIG.userServer as number);
+    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, '').trim();
+
+    const collected: any[] = [];
+
+    // 최신 로그부터 역순으로 검색
+    for (let i = this._todayLines.length - 1; i >= 0; i--) {
+      if (collected.length >= limit) break;
+
+      const rawLine = this._todayLines[i];
+      if (!rawLine) continue;
+
+      const timeMatch = rawLine.match(/\[\s*(\d+(?:시|분)\s*\d+분\s*\d+(?:초|분))\s*\]/);
+      if (!timeMatch) continue;
+
+      const timestamp = timeMatch[1];
+      const cleanMsg = stripHtml(rawLine.replace(/\[.*?\]/, ''));
+      if (cleanMsg.length === 0) continue;
+      if (cleanMsg.includes('회복되었습니다')) continue;
+
+      // 1. 외치기
+      if (rawLine.includes(`color="${CHAT_COLORS.shout}"`) && cleanMsg.includes('외치기 :')) {
+        if (targetType && targetType !== 'shout') continue;
+
+        const shoutContent = cleanMsg.replace('외치기 :', '').trim();
+        const userMatch = shoutContent.match(/\[([^\]]+)\]$/);
+        if (userMatch) {
+          const sender = userMatch[1];
+          const message = shoutContent.replace(/\[([^\]]+)\]$/, '').trim();
+
+          const senderMatch = sender.toLowerCase().includes(queryClean);
+          const messageMatch = message.toLowerCase().includes(queryClean);
+          const timeQueryMatch = timestamp.includes(queryClean);
+
+          if (senderMatch || messageMatch || timeQueryMatch) {
+            const rankInfo = etaCacheManager.getRankInfo(serverCode, sender);
+            const level = rankInfo ? rankInfo.level : null;
+            const characterCode = rankInfo ? rankInfo.characterCode : null;
+
+            collected.push({
+              id: `search-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+              type: 'shout',
+              timestamp,
+              sender,
+              message,
+              color: CHAT_COLORS.shout,
+              level,
+              characterCode
+            });
+          }
+        }
+        continue;
+      }
+
+      // 2. 색상 기반 카테고리 분류
+      let color = CHAT_COLORS.system;
+      const colorMatch = rawLine.match(/color=["']?(#[0-9a-fA-F]{6})["']?/);
+      if (colorMatch) {
+        color = colorMatch[1].toLowerCase();
+      }
+
+      if (cleanMsg.includes('SEED를') || cleanMsg.includes('Seed를') || cleanMsg.includes('시드를')) {
+        color = CHAT_COLORS.system;
+      } else if (parseItemAcquisition(cleanMsg, { isSelfChat: color === CHAT_COLORS.selfGeneral })?.isOwn) {
+        color = '#ffd700';
+      }
+
+      const { type, sender, message } = classifyHistoryMessage(color, cleanMsg);
+
+      if (targetType && targetType !== type) {
+        continue;
+      }
+
+      const senderMatch = sender.toLowerCase().includes(queryClean);
+      const messageMatch = message.toLowerCase().includes(queryClean);
+      const timeQueryMatch = timestamp.includes(queryClean);
+
+      if (senderMatch || messageMatch || timeQueryMatch) {
+        const rankInfo = etaCacheManager.getRankInfo(serverCode, sender);
+        const level = rankInfo ? rankInfo.level : null;
+        const characterCode = rankInfo ? rankInfo.characterCode : null;
+
+        collected.push({
+          id: `search-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+          type,
+          timestamp,
+          sender,
+          message,
+          color,
+          level,
+          characterCode
+        });
+      }
+    }
+
+    return collected.reverse();
+  }
+
+  /**
    * 날짜 변경 또는 파일 생성 감지
    */
   private checkFileChange(): void {
