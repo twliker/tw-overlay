@@ -355,12 +355,28 @@ export function createUpdateNoticeWindow(): void {
     updateNoticeWindow.focus();
     return;
   }
-  updateNoticeWindow = new BrowserWindow(getStandardOptions(640, 680, {
-    center: true,
+  const width = 640;
+  const height = 680;
+  let customOptions: Electron.BrowserWindowConstructorOptions = {
     resizable: false,
     alwaysOnTop: true,
     focusable: true
-  }));
+  };
+
+  if (gameRect) {
+    let x = Math.round(gameRect.x + (gameRect.width - width) / 2);
+    let y = Math.round(gameRect.y + (gameRect.height - height) / 2);
+    const display = screen.getDisplayNearestPoint({ x: gameRect.x, y: gameRect.y });
+    const { x: minX, y: minY, width: dispW, height: dispH } = display.workArea;
+    x = Math.max(minX, Math.min(x, minX + dispW - width));
+    y = Math.max(minY, Math.min(y, minY + dispH - height));
+    customOptions.x = x;
+    customOptions.y = y;
+  } else {
+    customOptions.center = true;
+  }
+
+  updateNoticeWindow = new BrowserWindow(getStandardOptions(width, height, customOptions));
   updateNoticeWindow.loadFile(path.join(__dirname, '..', 'update-notice.html'));
   focusController.attach(updateNoticeWindow);
   updateNoticeWindow.once('ready-to-show', () => {
