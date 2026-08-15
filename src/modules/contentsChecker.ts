@@ -843,7 +843,7 @@ export function moveItem(id: string, direction: MoveDirection): void {
   refreshUI();
 }
 
-/** 같은 초기화 유형과 카테고리 안에서 숙제를 드롭 위치로 이동합니다. */
+/** 같은 또는 다른 카테고리로 숙제를 드롭 위치로 이동하고 카테고리를 변경합니다. */
 export function reorderItem(sourceId: string, targetId: string, position: DropPosition): void {
   if (sourceId === targetId || (position !== 'before' && position !== 'after')) return;
 
@@ -851,21 +851,45 @@ export function reorderItem(sourceId: string, targetId: string, position: DropPo
   const items = cfg.contentsCheckerItems || [];
   const source = items.find(item => item.id === sourceId);
   const target = items.find(item => item.id === targetId);
-  if (!source || !target || source.resetRule.type !== target.resetRule.type || getCategoryName(source) !== getCategoryName(target)) return;
+  if (!source || !target) return;
 
-  const siblingIndices = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => item.resetRule.type === source.resetRule.type && getCategoryName(item) === getCategoryName(source))
-    .map(({ index }) => index);
-  const siblings = siblingIndices.map(index => items[index]);
-  const sourceIndex = siblings.findIndex(item => item.id === sourceId);
-  const targetIndex = siblings.findIndex(item => item.id === targetId);
-  const [movedItem] = siblings.splice(sourceIndex, 1);
-  const adjustedTargetIndex = targetIndex - (sourceIndex < targetIndex ? 1 : 0);
-  siblings.splice(adjustedTargetIndex + (position === 'after' ? 1 : 0), 0, movedItem);
-  siblingIndices.forEach((itemIndex, index) => {
-    items[itemIndex] = siblings[index];
-  });
+  const sameCategory = source.resetRule.type === target.resetRule.type && getCategoryName(source) === getCategoryName(target);
+
+  if (sameCategory) {
+    const siblingIndices = items
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => item.resetRule.type === source.resetRule.type && getCategoryName(item) === getCategoryName(source))
+      .map(({ index }) => index);
+    const siblings = siblingIndices.map(index => items[index]);
+    const sourceIndex = siblings.findIndex(item => item.id === sourceId);
+    const targetIndex = siblings.findIndex(item => item.id === targetId);
+    if (sourceIndex === -1 || targetIndex === -1) return;
+    const [movedItem] = siblings.splice(sourceIndex, 1);
+    const adjustedTargetIndex = targetIndex - (sourceIndex < targetIndex ? 1 : 0);
+    siblings.splice(adjustedTargetIndex + (position === 'after' ? 1 : 0), 0, movedItem);
+    siblingIndices.forEach((itemIndex, index) => {
+      items[itemIndex] = siblings[index];
+    });
+  } else {
+    source.category = target.category;
+    if (source.resetRule.type !== target.resetRule.type) {
+      source.resetRule = {
+        ...source.resetRule,
+        type: target.resetRule.type,
+        hour: target.resetRule.hour ?? source.resetRule.hour ?? 0,
+        dayOfWeek: target.resetRule.dayOfWeek ?? source.resetRule.dayOfWeek ?? 1,
+      };
+    }
+    const sourceIndex = items.findIndex(item => item.id === sourceId);
+    if (sourceIndex === -1) return;
+    const [movedItem] = items.splice(sourceIndex, 1);
+    const targetIndex = items.findIndex(item => item.id === targetId);
+    if (targetIndex === -1) {
+      items.push(movedItem);
+    } else {
+      items.splice(targetIndex + (position === 'after' ? 1 : 0), 0, movedItem);
+    }
+  }
 
   config.saveImmediate({ contentsCheckerItems: items });
   refreshUI();

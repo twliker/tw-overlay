@@ -376,6 +376,9 @@
             </div>
         </div>
         <div class="win-controls">
+            <button id="btn-sound-settings" class="win-btn" title="소리 설정">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </button>
             <button id="btn-help" class="win-btn mr-1" title="사용 가이드">
                 <i data-lucide="help-circle" class="w-4 h-4"></i>
             </button>
@@ -851,30 +854,58 @@
                     categoryActions.appendChild(dragHandle);
                     catRow.appendChild(categoryActions);
                     catRow.addEventListener('dragover', event => {
-                        if (!draggedCategory || draggedCategory.resetType !== resetType || draggedCategory.name === catName) return;
-                        event.preventDefault();
-                        const position = event.clientY < catRow.getBoundingClientRect().top + catRow.offsetHeight / 2 ? 'before' : 'after';
-                        const sourceNodes = categoryBlockNodes.get(draggedCategory.key);
-                        const targetNodes = categoryBlockNodes.get(catKey);
-                        if (sourceNodes && targetNodes) moveDragPreview(sourceNodes, targetNodes, position, catKey);
-                        dragPreviewDrop = {
-                            kind: 'category', resetType, sourceName: draggedCategory.name, targetName: catName, position
-                        };
-                        catRow.classList.toggle('drag-over-before', position === 'before');
-                        catRow.classList.toggle('drag-over-after', position === 'after');
-                    });
-                    catRow.addEventListener('dragleave', () => catRow.classList.remove('drag-over-before', 'drag-over-after'));
-                    catRow.addEventListener('drop', event => {
-                        if (!draggedCategory || draggedCategory.resetType !== resetType || draggedCategory.name === catName) return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        const position = event.clientY < catRow.getBoundingClientRect().top + catRow.offsetHeight / 2 ? 'before' : 'after';
-                        if (!dragPreviewDrop) {
+                        if (draggedCategory) {
+                            if (draggedCategory.resetType !== resetType || draggedCategory.name === catName) return;
+                            event.preventDefault();
+                            const position = event.clientY < catRow.getBoundingClientRect().top + catRow.offsetHeight / 2 ? 'before' : 'after';
+                            const sourceNodes = categoryBlockNodes.get(draggedCategory.key);
+                            const targetNodes = categoryBlockNodes.get(catKey);
+                            if (sourceNodes && targetNodes) moveDragPreview(sourceNodes, targetNodes, position, catKey);
                             dragPreviewDrop = {
                                 kind: 'category', resetType, sourceName: draggedCategory.name, targetName: catName, position
                             };
+                            catRow.classList.toggle('drag-over-before', position === 'before');
+                            catRow.classList.toggle('drag-over-after', position === 'after');
+                        } else if (draggedItemId) {
+                            const firstItem = visibleItems[0];
+                            if (firstItem && firstItem.id !== draggedItemId) {
+                                event.preventDefault();
+                                const sourceNodes = itemRowNodes.get(draggedItemId);
+                                const targetNodes = itemRowNodes.get(firstItem.id);
+                                if (sourceNodes && targetNodes) moveDragPreview(sourceNodes, targetNodes, 'before', firstItem.id);
+                                dragPreviewDrop = {
+                                    kind: 'item', sourceId: draggedItemId, targetId: firstItem.id, position: 'before'
+                                };
+                                catRow.classList.add('drag-over-after');
+                            }
                         }
-                        commitDragPreview(event);
+                    });
+                    catRow.addEventListener('dragleave', () => catRow.classList.remove('drag-over-before', 'drag-over-after'));
+                    catRow.addEventListener('drop', event => {
+                        if (draggedCategory) {
+                            if (draggedCategory.resetType !== resetType || draggedCategory.name === catName) return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const position = event.clientY < catRow.getBoundingClientRect().top + catRow.offsetHeight / 2 ? 'before' : 'after';
+                            if (!dragPreviewDrop) {
+                                dragPreviewDrop = {
+                                    kind: 'category', resetType, sourceName: draggedCategory.name, targetName: catName, position
+                                };
+                            }
+                            commitDragPreview(event);
+                        } else if (draggedItemId) {
+                            const firstItem = visibleItems[0];
+                            if (firstItem && firstItem.id !== draggedItemId) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                if (!dragPreviewDrop) {
+                                    dragPreviewDrop = {
+                                        kind: 'item', sourceId: draggedItemId, targetId: firstItem.id, position: 'before'
+                                    };
+                                }
+                                commitDragPreview(event);
+                            }
+                        }
                     });
                 }
                 catRow.onclick = () => {
@@ -952,7 +983,7 @@
                                 actions.appendChild(dragHandle);
                                 infoCell.addEventListener('dragover', event => {
                                     if (!draggedItemId || draggedItemId === item.id) return;
-                                    const draggedItem = visibleItems.find(candidate => candidate.id === draggedItemId);
+                                    const draggedItem = items.find(candidate => candidate.id === draggedItemId);
                                     if (!draggedItem) return;
                                     event.preventDefault();
                                     const position = event.clientY < infoCell.getBoundingClientRect().top + infoCell.offsetHeight / 2 ? 'before' : 'after';
@@ -1320,6 +1351,12 @@
         document.getElementById('btn-char-mgmt').onclick = () => {
             document.getElementById('char-modal').classList.remove('hidden');
             renderCharList();
+        };
+
+        document.getElementById('btn-sound-settings').onclick = () => {
+            if (window.electronAPI && window.electronAPI.toggleSettings) {
+                window.electronAPI.toggleSettings('sound');
+            }
         };
 
         document.getElementById('btn-help').onclick = () => {

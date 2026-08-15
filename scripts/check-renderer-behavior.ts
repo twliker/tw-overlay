@@ -76,9 +76,11 @@ async function checkContentsChecklist(window: BrowserWindow): Promise<void> {
       displayNode.textContent = displayText;
 
       const moveCalls = [];
+      const settingsCalls = [];
       window.electronAPI = {
         contentsReorderItem: (...args) => moveCalls.push(['item', ...args]),
-        contentsReorderCategory: (...args) => moveCalls.push(['category', ...args])
+        contentsReorderCategory: (...args) => moveCalls.push(['category', ...args]),
+        toggleSettings: (...args) => settingsCalls.push(args)
       };
       isEditMode = true;
       configData.contentsCheckerItems = [
@@ -87,6 +89,9 @@ async function checkContentsChecklist(window: BrowserWindow): Promise<void> {
         makeItem('category-b-2', 'B 둘째', 'B 카테고리')
       ];
       render();
+      const soundBtn = document.getElementById('btn-sound-settings');
+      soundBtn?.click();
+
       const orderedCategories = Array.from(document.querySelectorAll('.category-row > span'))
         .map(span => span.textContent);
       const categoryHandles = document.querySelectorAll('[title="드래그하여 카테고리 순서 변경"]');
@@ -113,6 +118,12 @@ async function checkContentsChecklist(window: BrowserWindow): Promise<void> {
       itemHandles[0]?.dispatchEvent(new Event('dragend', { bubbles: true }));
       const committedItems = Array.from(document.querySelectorAll('.item-info')).map(cell => cell.querySelector('.text-xs')?.textContent);
 
+      // 다른 카테고리(A 첫째)로 드래그 앤 드롭
+      itemHandles[0]?.dispatchEvent(new Event('dragstart', { bubbles: true }));
+      document.querySelectorAll('.item-info')[2]?.dispatchEvent(new MouseEvent('dragover', { bubbles: true, clientY: 9999 }));
+      document.getElementById('matrix-table')?.dispatchEvent(new MouseEvent('drop', { bubbles: true, clientY: 9999 }));
+      itemHandles[0]?.dispatchEvent(new Event('dragend', { bubbles: true }));
+
       return {
         orderedNames,
         orderedCategories,
@@ -123,6 +134,8 @@ async function checkContentsChecklist(window: BrowserWindow): Promise<void> {
         restoredItems,
         committedItems,
         moveCalls,
+        settingsCalls,
+        soundButtonPresent: soundBtn !== null,
         characterName: document.querySelector('.char-name')?.textContent,
         customName: customCell?.querySelector('.text-xs')?.textContent,
         customBadge: Array.from(customCell?.querySelectorAll('span') || [])
@@ -143,6 +156,8 @@ async function checkContentsChecklist(window: BrowserWindow): Promise<void> {
     restoredItems: Array<string | undefined>;
     committedItems: Array<string | undefined>;
     moveCalls: unknown[][];
+    settingsCalls: unknown[][];
+    soundButtonPresent: boolean;
     characterName: string;
     customName: string;
     customBadge: boolean;
@@ -160,8 +175,11 @@ async function checkContentsChecklist(window: BrowserWindow): Promise<void> {
   assert.deepEqual(result.committedItems, result.previewItems);
   assert.deepEqual(result.moveCalls, [
     ['category', 'weekly', 'B 카테고리', 'A 카테고리', 'after'],
-    ['item', 'category-b-1', 'category-b-2', 'after']
+    ['item', 'category-b-1', 'category-b-2', 'after'],
+    ['item', 'category-b-1', 'category-a-1', 'after']
   ]);
+  assert.equal(result.soundButtonPresent, true);
+  assert.deepEqual(result.settingsCalls, [['sound']]);
   assert.equal(result.characterName, '캐릭터"><img id="injected-character">');
   assert.equal(result.customName, '<img id="injected-item">사용자 숙제');
   assert.equal(result.customBadge, true);
@@ -613,7 +631,7 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
 
 async function checkContentsOrderingPersistence(): Promise<void> {
   const configModule = require(path.join(projectRoot, 'dist/modules/config.js')) as {
-    load(): { contentsCheckerItems?: Array<{ id: string; completedState: Record<string, unknown> }> };
+    load(): { contentsCheckerItems?: Array<{ id: string; category?: string; completedState: Record<string, unknown> }> };
     saveImmediate(value: Record<string, unknown>): void;
   };
   const contentsChecker = require(path.join(projectRoot, 'dist/modules/contentsChecker.js')) as {
@@ -672,6 +690,17 @@ async function checkContentsOrderingPersistence(): Promise<void> {
   assert.deepEqual(
     configModule.load().contentsCheckerItems?.map(item => item.id),
     ['daily-a-1', 'weekly-x-1', 'daily-a-2', 'daily-b-1'],
+  );
+
+  contentsChecker.reorderItem('daily-a-1', 'daily-b-1', 'after');
+  const movedAcrossCatItems = configModule.load().contentsCheckerItems ?? [];
+  assert.deepEqual(
+    movedAcrossCatItems.map(item => item.id),
+    ['weekly-x-1', 'daily-a-2', 'daily-b-1', 'daily-a-1'],
+  );
+  assert.equal(
+    movedAcrossCatItems.find(item => item.id === 'daily-a-1')?.category,
+    'B',
   );
 }
 
