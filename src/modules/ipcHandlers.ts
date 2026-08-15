@@ -24,6 +24,7 @@ import * as diaryDb from './diaryDb';
 import * as backup from './backupManager';
 import { buffTimerManager } from './buffTimerManager';
 import * as scam from './scamMonitor';
+import * as noticeManager from './noticeManager';
 import { discordNotifier } from './discordNotifier';
 import { chatParser } from './chatParser';
 import { buildTodaySummary, getLocalDateKey } from './todaySummary';
@@ -140,6 +141,19 @@ export function register(): void {
 
   ipcMain.on('welcome-guide-open', () => {
     wm.createWelcomeGuideWindow();
+  });
+
+  ipcMain.handle('get-update-notice-data', () => {
+    return noticeManager.getNoticeData();
+  });
+
+  ipcMain.on('update-notice-close', () => {
+    noticeManager.markNoticeAsRead();
+    wm.closeUpdateNoticeWindow();
+  });
+
+  ipcMain.on('update-notice-open', () => {
+    wm.createUpdateNoticeWindow();
   });
 
   ipcMain.on('set-game-overlay-edit-mode', (_e, enabled: boolean, saveOnExit: boolean = true) => {
@@ -296,6 +310,7 @@ export function register(): void {
     'toggle-focused-chat': wm.toggleFocusedChatWindow,
     'toggle-hunting-path-simulator': wm.toggleHuntingPathSimulatorWindow,
     'toggle-welcome-guide': wm.toggleWelcomeGuideWindow,
+    'toggle-update-notice': wm.toggleUpdateNoticeWindow,
     'toggle-shout-history': wm.toggleShoutHistoryWindow,
     'toggle-stopwatch': wm.toggleStopwatchWindow,
   };

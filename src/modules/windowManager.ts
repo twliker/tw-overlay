@@ -69,6 +69,7 @@ let uniformColorTool: EmbeddedWebTool | null = null;
 let swordEnhanceTool: EmbeddedWebTool | null = null;
 let gameOverlayWindow: BrowserWindow | null = null;
 let welcomeGuideWindow: BrowserWindow | null = null;
+let updateNoticeWindow: BrowserWindow | null = null;
 
 export function createGameOverlayWindow(): void {
   if (gameOverlayWindow) return;
@@ -347,6 +348,46 @@ export function toggleWelcomeGuideWindow(): boolean {
   return true;
 }
 
+export const getUpdateNoticeWindow = () => updateNoticeWindow;
+
+export function createUpdateNoticeWindow(): void {
+  if (updateNoticeWindow && !updateNoticeWindow.isDestroyed()) {
+    updateNoticeWindow.focus();
+    return;
+  }
+  updateNoticeWindow = new BrowserWindow(getStandardOptions(640, 680, {
+    center: true,
+    resizable: false,
+    alwaysOnTop: true,
+    focusable: true
+  }));
+  updateNoticeWindow.loadFile(path.join(__dirname, '..', 'update-notice.html'));
+  focusController.attach(updateNoticeWindow);
+  updateNoticeWindow.once('ready-to-show', () => {
+    updateNoticeWindow?.show();
+  });
+  updateNoticeWindow.on('closed', () => {
+    updateNoticeWindow = null;
+  });
+}
+
+export function closeUpdateNoticeWindow(): void {
+  if (updateNoticeWindow && !updateNoticeWindow.isDestroyed()) {
+    updateNoticeWindow.close();
+    updateNoticeWindow = null;
+  }
+}
+
+export function toggleUpdateNoticeWindow(): boolean {
+  if (updateNoticeWindow && !updateNoticeWindow.isDestroyed()) {
+    updateNoticeWindow.close();
+    updateNoticeWindow = null;
+    return false;
+  }
+  createUpdateNoticeWindow();
+  return true;
+}
+
 export function closeSplashWindow(): void {
   if (mandatoryUpdateLock) return; // 필수 업데이트 진행 중에는 스플래시 유지
   if (splashWindow) {
@@ -357,6 +398,13 @@ export function closeSplashWindow(): void {
     const cfg = config.load();
     if (cfg.hasSeenWelcomeGuide === undefined || !cfg.hasSeenWelcomeGuide) {
       createWelcomeGuideWindow();
+    } else {
+      // 기존 사용자인 경우 새 버전 업데이트 공지 확인
+      import('./noticeManager').then(nm => {
+        if (nm.shouldShowUpdateNotice()) {
+          createUpdateNoticeWindow();
+        }
+      });
     }
   }
 }

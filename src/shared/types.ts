@@ -363,6 +363,7 @@ export interface AppConfig {
     contentsCheckerEnabled?: boolean;
     autoUpdateEnabled?: boolean;
     hasSeenWelcomeGuide?: boolean;
+    lastNoticeVersion?: string;
     galleryKeywords?: string[];
     hiddenMenuIds?: string[];
     visibleMenuIds?: string[];
@@ -737,3 +738,23 @@ export interface TimerRecord {
     accuracy: number;
     raw_profile_data: string; // 계수 계산기 설정의 스냅샷 JSON 텍스트
 }
+
+export interface UpdateNoticeSection {
+    badge?: string;
+    badgeColor?: 'purple' | 'orange' | 'blue' | 'green' | 'teal' | 'red' | 'amber';
+    title: string;
+    description: string;
+    items?: string[];
+    image?: string;
+    imageCaption?: string;
+}
+
+export interface UpdateNoticeData {
+    version: string;
+    title: string;
+    date: string;
+    summary: string;
+    sections: UpdateNoticeSection[];
+    images?: string[];
+}
+

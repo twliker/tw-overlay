@@ -388,7 +388,7 @@
 
             <div class="pt-6 border-t border-white/5 space-y-4" data-settings-view="general-app">
               <label class="section-label flex items-center gap-2 mb-2">
-                <i data-lucide="help-circle" class="w-4 h-4 text-purple-400"></i> 앱 사용 가이드
+                <i data-lucide="help-circle" class="w-4 h-4 text-purple-400"></i> 앱 안내 및 가이드
               </label>
               <div class="flex items-center justify-between p-4 bg-black/20 rounded-xl border border-white/5">
                 <div>
@@ -397,6 +397,15 @@
                 </div>
                 <button onclick="openWelcomeGuide()" class="btn-primary px-4 py-2.5 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition-colors">
                   가이드 열기
+                </button>
+              </div>
+              <div class="flex items-center justify-between p-4 bg-black/20 rounded-xl border border-white/5">
+                <div>
+                  <span class="text-sm font-bold text-slate-200">최근 업데이트 공지 보기</span>
+                  <p class="text-xs text-slate-500 mt-0.5">현재 버전의 주요 신규 기능과 개선 사항 안내 창을 다시 띄웁니다.</p>
+                </div>
+                <button onclick="openUpdateNotice()" class="btn-primary px-4 py-2.5 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition-colors">
+                  공지 열기
                 </button>
               </div>
             </div>
@@ -2281,6 +2290,12 @@ window.bindElectronListenerCleanup();
     function openWelcomeGuide() {
       if (window.electronAPI && window.electronAPI.welcomeGuideOpen) {
         window.electronAPI.welcomeGuideOpen();
+      }
+    }
+
+    function openUpdateNotice() {
+      if (window.electronAPI && window.electronAPI.updateNoticeOpen) {
+        window.electronAPI.updateNoticeOpen();
       }
     }
 

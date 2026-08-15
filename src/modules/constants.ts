@@ -72,6 +72,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     }
   ],
   autoUpdateEnabled: true,
+  lastNoticeVersion: '',
   fieldBossNotifyEnabled: true,
   fieldBossNotifyOffsets: [5],
   fieldBossNotifyVolume: 30,

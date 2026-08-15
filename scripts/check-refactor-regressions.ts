@@ -2212,6 +2212,36 @@ function checkResponsiveDockFlyouts(): void {
     '독 펼침 메뉴를 열 때 경계 보정이 실행되지 않습니다.');
 }
 
+function checkUpdateNoticeFeature(): void {
+  const noticePath = path.join(projectRoot, 'src', 'assets', 'notice', 'notice.json');
+  assert.ok(fs.existsSync(noticePath), 'src/assets/notice/notice.json 파일이 존재하지 않습니다.');
+  const noticeData = JSON.parse(fs.readFileSync(noticePath, 'utf-8'));
+  assert.ok(typeof noticeData.version === 'string' && noticeData.version.length > 0, 'notice.json에 유효한 version이 없습니다.');
+  assert.ok(typeof noticeData.title === 'string' && noticeData.title.length > 0, 'notice.json에 유효한 title이 없습니다.');
+  assert.ok(Array.isArray(noticeData.sections) && noticeData.sections.length > 0, 'notice.json에 유효한 sections가 없습니다.');
+
+  const updateNoticeHtml = read('src/update-notice.html');
+  assert.match(updateNoticeHtml, /getUpdateNoticeData/, 'update-notice.html에서 공지 데이터를 조회하는 코드가 없습니다.');
+  assert.match(updateNoticeHtml, /updateNoticeClose/, 'update-notice.html에서 닫기 이벤트 핸들러가 연결되지 않았습니다.');
+  assert.match(updateNoticeHtml, /confirm-btn/, 'update-notice.html에 확인 버튼이 없습니다.');
+
+  const ipcHandlers = read('src/modules/ipcHandlers.ts');
+  assert.match(ipcHandlers, /get-update-notice-data/, 'ipcHandlers에 get-update-notice-data 채널이 없습니다.');
+  assert.match(ipcHandlers, /update-notice-close/, 'ipcHandlers에 update-notice-close 채널이 없습니다.');
+  assert.match(ipcHandlers, /update-notice-open/, 'ipcHandlers에 update-notice-open 채널이 없습니다.');
+
+  const preload = read('src/preload.ts');
+  assert.match(preload, /getUpdateNoticeData/, 'preload에 getUpdateNoticeData API가 없습니다.');
+  assert.match(preload, /updateNoticeClose/, 'preload에 updateNoticeClose API가 없습니다.');
+  assert.match(preload, /updateNoticeOpen/, 'preload에 updateNoticeOpen API가 없습니다.');
+
+  const settings = read('src/settings.html');
+  assert.match(settings, /openUpdateNotice\(\)/, 'settings.html에 공지 열기 버튼 함수가 없습니다.');
+
+  const workflow = read('.agents/release_workflow.md');
+  assert.match(workflow, /src\/assets\/notice\/notice\.json/, 'release_workflow.md에 공지 갱신 절차가 누락되었습니다.');
+}
+
 checkCommonFormatters();
 checkAnalyticsProtocol();
 checkDevtoolsInitializationIsIdempotent();
@@ -2245,5 +2275,6 @@ checkNoAuthoredJavaScriptSources();
 checkAgentDocumentationLocations();
 checkBuffTimerChatTriggers();
 checkResponsiveDockFlyouts();
+checkUpdateNoticeFeature();
 
 console.log('Refactor regression checks passed.');

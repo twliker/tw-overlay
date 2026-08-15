@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState, TodaySummary } from './shared/types';
+import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState, TodaySummary, UpdateNoticeData } from './shared/types';
 
 // sandbox preload은 로컬 모듈 require가 제한되므로 메인 프로세스의 단일 기본값 원본을 동기 조회합니다.
 const MAIN_DEFAULT_CONFIG = ipcRenderer.sendSync('get-default-config-sync') as AppConfig;
@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   toggleSienaAura: () => ipcRenderer.send('toggle-siena-aura'),
   toggleHuntingPathSimulator: () => ipcRenderer.send('toggle-hunting-path-simulator'),
   toggleWelcomeGuide: () => ipcRenderer.send('toggle-welcome-guide'),
+  toggleUpdateNotice: () => ipcRenderer.send('toggle-update-notice'),
   toggleStopwatch: () => ipcRenderer.send('toggle-stopwatch'),
   getHuntingGrounds: () => ipcRenderer.invoke('get-hunting-grounds'),
   getHuntingPath: (groundId: string) => ipcRenderer.invoke('get-hunting-path', groundId),
@@ -87,6 +88,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setWindowPosition: (x: number, y: number) => ipcRenderer.send('set-window-position', x, y),
   welcomeGuideClose: () => ipcRenderer.send('welcome-guide-close'),
   welcomeGuideOpen: () => ipcRenderer.send('welcome-guide-open'),
+  updateNoticeClose: () => ipcRenderer.send('update-notice-close'),
+  updateNoticeOpen: () => ipcRenderer.send('update-notice-open'),
+  getUpdateNoticeData: (): Promise<UpdateNoticeData | null> => ipcRenderer.invoke('get-update-notice-data'),
   setGameOverlayEditMode: (enabled: boolean, saveOnExit: boolean = true) =>
     ipcRenderer.send('set-game-overlay-edit-mode', enabled, saveOnExit),
   resetGameOverlayPositions: () => ipcRenderer.send('reset-game-overlay-positions'),
