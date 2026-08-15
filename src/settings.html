@@ -1552,14 +1552,14 @@
                   <div class="space-y-1">
                     <label class="text-xs font-bold text-slate-500">가로 좌표 (Left)</label>
                     <div class="flex items-center gap-1">
-                      <input type="number" id="today-summary-pos-left" min="-2000" max="2000" step="5" value="200" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
+                      <input type="number" id="today-summary-pos-left" min="-2000" max="2000" step="5" value="0" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
                       <span class="text-xs text-slate-500 font-bold">px</span>
                     </div>
                   </div>
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-500">세로 좌표 (Bottom)</label>
+                    <label class="text-xs font-bold text-slate-500">세로 좌표 (Top)</label>
                     <div class="flex items-center gap-1">
-                      <input type="number" id="today-summary-pos-bottom" min="-2000" max="2000" step="5" value="105" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
+                      <input type="number" id="today-summary-pos-top" min="-2000" max="2000" step="5" value="200" class="input-field w-full text-xs py-1.5 px-3 bg-black/40 text-center font-bold">
                       <span class="text-xs text-slate-500 font-bold">px</span>
                     </div>
                   </div>
@@ -1572,7 +1572,7 @@
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 기본 위치
                   </button>
                 </div>
-                <p class="text-xs text-slate-500 italic">* 기본 위치는 경험치 HUD 바로 위입니다. 표시/숨김 단축키는 단축키 설정에서 변경할 수 있습니다.</p>
+                <p class="text-xs text-slate-500 italic">* 기본 위치는 (0, 200)입니다. 표시/숨김 단축키는 단축키 설정에서 변경할 수 있습니다.</p>
               </div>
             </div>
           </div>
@@ -3420,10 +3420,10 @@ window.bindElectronListenerCleanup();
     function resetTodaySummaryHudPosition() {
       const defaultPosition = window.electronAPI.DEFAULT_CONFIG.todaySummaryHudPos;
       const leftInput = document.getElementById('today-summary-pos-left');
-      const bottomInput = document.getElementById('today-summary-pos-bottom');
-      if (!defaultPosition || !leftInput || !bottomInput) return;
+      const topInput = document.getElementById('today-summary-pos-top');
+      if (!defaultPosition || !leftInput || !topInput) return;
       leftInput.value = defaultPosition.left;
-      bottomInput.value = defaultPosition.bottom;
+      topInput.value = defaultPosition.top;
       applyTodaySummaryHudSettingsOnly();
     }
 

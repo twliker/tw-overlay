@@ -32,7 +32,7 @@
     waveMonsterWarningVolume: number;
     showTodaySummaryHud: boolean;
     todaySummaryCollapsed: boolean;
-    todaySummaryHudPos: { left: number; bottom: number };
+    todaySummaryHudPos: { left: number; top?: number; bottom?: number };
   }
 
   const defaultConfig = (window.electronAPI as typeof window.electronAPI & {
@@ -120,7 +120,7 @@
       todaySummaryCollapsed: checkedValue('today-summary-collapsed-input', defaultConfig.todaySummaryCollapsed),
       todaySummaryHudPos: {
         left: integerValue('today-summary-pos-left', defaultConfig.todaySummaryHudPos.left),
-        bottom: integerValue('today-summary-pos-bottom', defaultConfig.todaySummaryHudPos.bottom),
+        top: integerValue('today-summary-pos-top', defaultConfig.todaySummaryHudPos.top ?? 0),
       },
     };
   }

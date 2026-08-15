@@ -106,7 +106,8 @@ export interface WindowPosition {
 
 export interface HudPosition {
     left: number;
-    bottom: number;
+    bottom?: number;
+    top?: number;
 }
 
 export interface HuntingExpDoping {
@@ -680,6 +681,7 @@ export interface TodaySummary {
     date: string;
     totalSeed: number;
     totalElso: number;
+    totalEssence: number;
     bossKills: number;
     totalLootCount: number;
     lootItems: TodaySummaryLootItem[];

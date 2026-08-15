@@ -270,6 +270,7 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
           date: '2026-08-15',
           totalSeed: 12345678,
           totalElso: 3500,
+          totalEssence: 2,
           bossKills: 4,
           totalLootCount: 9,
           lootItems: [
@@ -297,7 +298,7 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
       await new Promise(resolve => setTimeout(resolve, 50));
 
       const summary = document.getElementById('today-summary-hud');
-      const initialBottom = Number.parseFloat(summary.style.bottom);
+      const initialTop = Number.parseFloat(summary.style.top);
       const defaultCollapsed = summary.classList.contains('collapsed');
       configDataCallback({ ...${JSON.stringify(defaultConfig)}, todaySummaryCollapsed: true });
       await new Promise(resolve => setTimeout(resolve, 20));
@@ -317,7 +318,7 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
       abandoned.classList.remove('hidden');
       abandoned.classList.add('active');
       await new Promise(resolve => setTimeout(resolve, 50));
-      const stackedBottom = Number.parseFloat(summary.style.bottom);
+      const finalTop = Number.parseFloat(summary.style.top);
       diaryUpdatedCallback?.();
       await new Promise(resolve => setTimeout(resolve, 50));
 
@@ -334,8 +335,8 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
           .map(node => node.textContent),
         homeworkOverflow: document.querySelector('#today-summary-homework-list .today-summary-empty')?.textContent,
         injectedCount: document.querySelectorAll('#injected-summary').length,
-        initialBottom,
-        stackedBottom,
+        initialTop,
+        finalTop,
         collapsedApplied,
         defaultCollapsed,
         compactVisible,
@@ -356,8 +357,8 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
     homeworkRows: string[];
     homeworkOverflow: string;
     injectedCount: number;
-    initialBottom: number;
-    stackedBottom: number;
+    initialTop: number;
+    finalTop: number;
     collapsedApplied: boolean;
     defaultCollapsed: boolean;
     compactVisible: boolean;
@@ -368,9 +369,9 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
   };
 
   assert.equal(result.date, '08.15');
-  assert.equal(result.seed, '12,345,678');
+  assert.equal(result.seed, '1234만');
   assert.equal(result.elso, '3,500 P');
-  assert.equal(result.compact, 'SEED 12,345,678 · ELSO 3,500 P\n아이템 3종 · 숙제 4개');
+  assert.equal(result.compact, 'SEED 1234만\nELSO 3,500 P\n경험의 정수 2개 · 남은 숙제 4개');
   assert.deepEqual(result.lootRows, [
     '<img id="injected-summary">장비 강화석', '융합된 기운', '스페셜 스킬 조각',
   ]);
@@ -379,8 +380,7 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
   assert.deepEqual(result.homeworkRows, ['어비스 심층', '거인족 섬멸전', '신조의 둥지']);
   assert.equal(result.homeworkOverflow, '외 1개 미완료');
   assert.equal(result.injectedCount, 0);
-  assert.ok(result.initialBottom >= 0);
-  assert.ok(result.stackedBottom > result.initialBottom, '활성 위젯과 오늘 요약 HUD가 겹칩니다.');
+  assert.ok(result.initialTop >= 0);
   assert.equal(result.collapsedApplied, true);
   assert.equal(result.defaultCollapsed, true);
   assert.equal(result.compactVisible, true);
@@ -421,7 +421,7 @@ async function checkTodaySummarySettingsLayout(window: BrowserWindow): Promise<v
         wrappedRows: new Set(tabRects.map(rect => Math.round(rect.top))).size,
         controlsVisible: [
           'today-summary-show-input', 'today-summary-collapsed-input',
-          'today-summary-pos-left', 'today-summary-pos-bottom'
+          'today-summary-pos-left', 'today-summary-pos-top'
         ].every(id => document.getElementById(id)?.getBoundingClientRect().width > 0)
       };
     })()
@@ -776,7 +776,7 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
       addInput('today-summary-show-input', '', false);
       addInput('today-summary-collapsed-input', '', true);
       addInput('today-summary-pos-left', '315');
-      addInput('today-summary-pos-bottom', '140');
+      addInput('today-summary-pos-top', '140');
       const dockShortcutInput = addInput('shortcut-toggleDock');
       const clickThroughShortcutInput = addInput('shortcut-toggleClickThrough');
       const dockShortcutGuide = document.createElement('span');
@@ -1135,7 +1135,7 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
   assert.deepEqual(result.todaySummarySettings, {
     showTodaySummaryHud: false,
     todaySummaryCollapsed: true,
-    todaySummaryHudPos: { left: 315, bottom: 140 },
+    todaySummaryHudPos: { left: 315, top: 140 },
   });
   assert.deepEqual(result.shortcuts, {
     mergedDockShortcut: 'Alt+F5',

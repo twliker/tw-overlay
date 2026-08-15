@@ -37,6 +37,7 @@ export function buildTodaySummary(
 ): TodaySummary {
   let totalSeed = 0;
   let totalElso = 0;
+  let totalEssence = 0;
   let bossKills = 0;
   let totalLootCount = 0;
   const lootCounts = new Map<string, number>();
@@ -50,6 +51,9 @@ export function buildTodaySummary(
       const count = amount > 0 ? amount : 1;
       const name = getLootName(activity.content);
       if (!name) continue;
+      if (name === '경험의 정수') {
+        totalEssence += count;
+      }
       totalLootCount += count;
       lootCounts.set(name, (lootCounts.get(name) || 0) + count);
     }
@@ -82,6 +86,7 @@ export function buildTodaySummary(
     date,
     totalSeed,
     totalElso,
+    totalEssence,
     bossKills,
     totalLootCount,
     lootItems: [...lootCounts.entries()]

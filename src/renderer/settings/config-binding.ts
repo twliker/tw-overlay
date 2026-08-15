@@ -46,7 +46,7 @@
     forgeQuestHudPos?: { left: number; bottom: number };
     showTodaySummaryHud?: boolean;
     todaySummaryCollapsed?: boolean;
-    todaySummaryHudPos?: { left: number; bottom: number };
+    todaySummaryHudPos?: { left: number; top?: number; bottom?: number };
     tradeServer?: string;
     sidebarPosition?: string;
     showSidebarToastOnOverlay?: boolean;
@@ -182,9 +182,9 @@
     setChecked('today-summary-collapsed-input', config.todaySummaryCollapsed ?? defaults.todaySummaryCollapsed ?? true);
     const todaySummaryPosition = config.todaySummaryHudPos
       || defaults.todaySummaryHudPos
-      || { left: 200, bottom: 105 };
-    setValue('today-summary-pos-left', todaySummaryPosition.left);
-    setValue('today-summary-pos-bottom', todaySummaryPosition.bottom);
+      || { left: 0, top: 200 };
+    setValue('today-summary-pos-left', todaySummaryPosition.left ?? 0);
+    setValue('today-summary-pos-top', todaySummaryPosition.top ?? 200);
   }
 
   function applyRadioSettings(configValue: unknown, defaultConfigValue: unknown): void {

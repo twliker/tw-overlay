@@ -45,7 +45,7 @@ export const DEFAULT_HUD_POSITIONS: Record<'xp' | 'buffTimer' | 'abandoned' | 'q
   buffTimer: { left: 350, bottom: 0 },
   abandoned: { left: 200, bottom: 63 },
   quest: { left: 50, bottom: 215 },
-  todaySummary: { left: 200, bottom: 105 },
+  todaySummary: { left: 0, top: 200 },
 };
 
 export function copyDefaultWindowPosition(key: WindowPositionKey): WindowPosition {

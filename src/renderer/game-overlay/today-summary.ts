@@ -22,7 +22,23 @@
   }
 
   function formatSeed(value: number): string {
-    return window.formatSeedAmount(Math.max(0, value)).replace(/\s*시드$/u, '');
+    const seed = Math.max(0, Math.floor(value));
+    if (seed === 0) return '0';
+    if (seed < 10000) return seed.toLocaleString();
+    const units = [
+      { label: '조', value: 1_000_000_000_000 },
+      { label: '억', value: 100_000_000 },
+      { label: '만', value: 10_000 },
+    ];
+    let result = '';
+    let remaining = seed;
+    for (const unit of units) {
+      if (remaining >= unit.value) {
+        result += `${Math.floor(remaining / unit.value)}${unit.label} `;
+        remaining %= unit.value;
+      }
+    }
+    return result.trim() || '0';
   }
 
   function createEmptyRow(message: string): HTMLDivElement {
@@ -96,7 +112,7 @@
     setText('today-summary-bosses', `${summary.bossKills.toLocaleString()}회`);
     setText(
       'today-summary-compact',
-      `SEED ${formatSeed(summary.totalSeed)} · ELSO ${summary.totalElso.toLocaleString()} P\n아이템 ${summary.lootItems.length}종 · 숙제 ${summary.homework.remainingCount}개`,
+      `SEED ${formatSeed(summary.totalSeed)}\nELSO ${summary.totalElso.toLocaleString()} P\n경험의 정수 ${summary.totalEssence.toLocaleString()}개 · 남은 숙제 ${summary.homework.remainingCount}개`,
     );
     renderLoot(summary);
     renderHomework(summary);
@@ -118,7 +134,7 @@
     clone.style.setProperty('display', 'flex', 'important');
     clone.style.setProperty('visibility', 'hidden', 'important');
     clone.style.setProperty('left', '0', 'important');
-    clone.style.setProperty('bottom', '0', 'important');
+    clone.style.setProperty('top', '0', 'important');
     document.body.appendChild(clone);
     const measured = clone.getBoundingClientRect();
     clone.remove();
@@ -127,35 +143,22 @@
 
   function positionSummary(): void {
     const summary = byId('today-summary-hud');
-    const xpHud = byId('xp-hud');
-    if (!summary || !xpHud) return;
-    const xpDefaults = api.DEFAULT_CONFIG.xpWidgetPos || { left: 200, bottom: 0 };
-    const xpPosition = currentConfig?.xpWidgetPos || xpDefaults;
-    const xpRect = measureHiddenElement(xpHud);
-    const defaultPosition = api.DEFAULT_CONFIG.todaySummaryHudPos || {
-      left: xpPosition.left,
-      bottom: xpPosition.bottom + xpRect.height + 8,
-    };
+    if (!summary) return;
+    const defaultPosition = api.DEFAULT_CONFIG.todaySummaryHudPos || { left: 0, top: 200 };
     const configuredPosition = currentConfig?.todaySummaryHudPos || defaultPosition;
     const summaryRect = measureHiddenElement(summary);
     const left = Math.max(0, Math.min(configuredPosition.left, window.innerWidth - summaryRect.width));
-    let desiredBottom = configuredPosition.bottom;
-    const abandonedWidget = byId('abandoned-widget');
-    if (abandonedWidget && !abandonedWidget.classList.contains('hidden')) {
-      const abandonedRect = abandonedWidget.getBoundingClientRect();
-      const summaryTop = window.innerHeight - desiredBottom - summaryRect.height;
-      const summaryBottom = summaryTop + summaryRect.height;
-      const overlapsHorizontally = left < abandonedRect.right
-        && left + summaryRect.width > abandonedRect.left;
-      const overlapsVertically = summaryTop < abandonedRect.bottom
-        && summaryBottom > abandonedRect.top;
-      if (overlapsHorizontally && overlapsVertically) {
-        desiredBottom = window.innerHeight - abandonedRect.top + 8;
-      }
+    if (typeof configuredPosition.top === 'number') {
+      const top = Math.max(0, Math.min(configuredPosition.top, window.innerHeight - summaryRect.height));
+      summary.style.left = `${Math.round(left)}px`;
+      summary.style.top = `${Math.round(top)}px`;
+      summary.style.bottom = 'auto';
+    } else {
+      const bottom = Math.max(0, Math.min(configuredPosition.bottom ?? 0, window.innerHeight - summaryRect.height));
+      summary.style.left = `${Math.round(left)}px`;
+      summary.style.bottom = `${Math.round(bottom)}px`;
+      summary.style.top = 'auto';
     }
-    const bottom = Math.max(0, Math.min(desiredBottom, window.innerHeight - summaryRect.height));
-    summary.style.left = `${Math.round(left)}px`;
-    summary.style.bottom = `${Math.round(bottom)}px`;
   }
 
   async function refreshSummary(): Promise<void> {

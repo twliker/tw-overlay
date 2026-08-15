@@ -57,9 +57,13 @@ export function load(): AppConfig {
         delete parsed.questHudPos;
         migrated = true;
       }
-      // 개발 버전에서 사용한 초기 요약 HUD 위치는 실제 XP HUD 높이와 겹치므로 새 기본 위치로 보정합니다.
-      if (parsed.todaySummaryHudPos?.left === 200 && parsed.todaySummaryHudPos.bottom === 71) {
-        parsed.todaySummaryHudPos = { ...(DEFAULT_CONFIG.todaySummaryHudPos || { left: 200, bottom: 105 }) };
+      // 오늘의 요약 HUD 위치가 기존 기본값(200, 105 / 200, 71)이거나 구형 bottom 좌표계인 경우 새 기본값(0, 200)으로 자동 마이그레이션합니다.
+      if (
+        parsed.todaySummaryHudPos &&
+        (typeof parsed.todaySummaryHudPos.top !== 'number'
+          || (parsed.todaySummaryHudPos.left === 200 && (parsed.todaySummaryHudPos.bottom === 105 || parsed.todaySummaryHudPos.bottom === 71)))
+      ) {
+        parsed.todaySummaryHudPos = { ...(DEFAULT_CONFIG.todaySummaryHudPos || { left: 0, top: 200 }) };
         migrated = true;
       }
       // 득템 키워드 2차 마이그레이션 (기존 데이터를 74종 기본값으로 강제 덮어쓰기)

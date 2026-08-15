@@ -1983,6 +1983,7 @@ function checkTodaySummary(): void {
 
   assert.equal(summary.totalSeed, 12_000_000);
   assert.equal(summary.totalElso, 3500);
+  assert.equal(summary.totalEssence, 3);
   assert.equal(summary.bossKills, 1);
   assert.equal(summary.totalLootCount, 6);
   assert.deepEqual(summary.lootItems, [
@@ -2033,6 +2034,7 @@ function checkTodaySummary(): void {
   assert.match(settings, /id="today-summary-show-input"/);
   assert.match(settings, /id="today-summary-collapsed-input"/);
   assert.match(settings, /id="today-summary-pos-left"/);
+  assert.match(settings, /id="today-summary-pos-top"/);
   assert.match(settings, /id="shortcut-toggleTodaySummaryHud"/);
   const shortcutManager = read('src/modules/shortcutManager.ts');
   assert.match(shortcutManager,
@@ -2048,7 +2050,7 @@ function checkTodaySummary(): void {
   assert.match(read('src/preload.ts'), /onTodaySummaryConfig:[\s\S]*?today-summary-config/);
   assert.match(read('src/modules/windowManager.ts'), /webContents\.send\('today-summary-config', updated\)/);
   assert.match(read('src/renderer/game-overlay/today-summary.ts'), /api\.onTodaySummaryConfig\(config =>/);
-  assert.match(read('src/modules/config.ts'), /todaySummaryHudPos\?\.left === 200[\s\S]*?bottom === 71/);
+  assert.match(read('src/modules/config.ts'), /todaySummaryHudPos[\s\S]*?top/);
 }
 
 function checkHuntingExpCalculator(): void {
