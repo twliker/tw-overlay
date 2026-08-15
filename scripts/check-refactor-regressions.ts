@@ -1657,6 +1657,31 @@ function checkRequestedChatSamples(): void {
       '<font size="2" color="white"> [12시 18분 38초] </font><font>이번 주 신조 보상을 5회 획득 하셨습니다. 한 주에 7회까지 획득 할 수 있습니다.</font></br>',
       5,
     ],
+    [
+      'MAGIC_STONE_GAIN',
+      '<font size="2" color="white"> [22시 39분 34초] </font> <font size="2" color="#ff64ff">하급 마정석 1개를 획득 하였습니다.</font></br>',
+      1,
+    ],
+    [
+      'MAGIC_STONE_GAIN',
+      '<font size="2" color="white"> [22시 40분 10초] </font><font>펫이 [중급 마정석]을(를) 주웠습니다.</font></br>',
+      1,
+    ],
+    [
+      'MAGIC_STONE_GAIN',
+      '<font size="2" color="white"> [22시 40분 15초] </font><font>[상급 마정석] 2개를 획득하였습니다.</font></br>',
+      2,
+    ],
+    [
+      'MAGIC_STONE_LOSS',
+      '<font size="2" color="white"> [22시 41분 00초] </font><font>누에게 [하급 마정석] 20개를 빼앗겼습니다.</font></br>',
+      20,
+    ],
+    [
+      'ABANDONED_ENTRY',
+      '<font size="2" color="white"> [22시 38분 01초] </font><font>이번 주 어벤던로드 카디프 지역의 도전 횟수는 5번 입니다.</font></br>',
+      5,
+    ],
   ];
 
   for (const [event, line, expectedCount] of samples) {

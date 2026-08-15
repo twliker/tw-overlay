@@ -525,9 +525,9 @@ class ChatParser extends EventEmitter {
     }
 
     // G. 어벤던로드 특화 패턴
-    // 1. 입장료 (예: "입장료 5680만 Seed를 지불 하였습니다.", "입장료 1억 40만 Seed를 지불 하였습니다.")
+    // 1. 입장료 (예: "입장료 5680만 Seed를 지불 하였습니다.", "입장료 5,680,000 Seed를 지불하였습니다.")
     if (cleanMsg.includes('입장료') && (cleanMsg.toLowerCase().includes('seed') || cleanMsg.includes('시드'))) {
-        const feeMatch = cleanMsg.match(/입장료\s+([\d,\s억만]+?)\s*Seed를\s+지불\s+하였습니다/i);
+        const feeMatch = cleanMsg.match(/입장료\s+([\d,\s억만]+?)\s*(?:Seed|시드)(?:를|을)?\s*지불\s*(?:하였|했)습니다/i);
         if (feeMatch) {
             const amount = this.parseKoreanNumber(feeMatch[1]);
             this.emit('ABANDONED_FEE', { date: this._currentDate, timestamp, amount, message: cleanMsg });
@@ -535,9 +535,9 @@ class ChatParser extends EventEmitter {
         }
     }
 
-    // 2. 도전 횟수 (예: "이번 주 어밴던로드 카디프 지역의 도전 횟수는 5번 입니다.")
+    // 2. 도전 횟수 (예: "이번 주 어밴던로드 카디프 지역의 도전 횟수는 5번 입니다.", "이번 주 어벤던로드 카디프 지역의 도전 횟수는 5회 입니다.")
     if (cleanMsg.includes('어벤던로드') || cleanMsg.includes('어밴던로드')) {
-        const entryMatch = cleanMsg.match(/이번\s+주\s+어[벤밴]던로드\s+(.*?)\s+지역의\s+도전\s+횟\s*수\s*는\s+(\d+)\s*번\s*입니다/);
+        const entryMatch = cleanMsg.match(/이번\s*주\s+어[벤밴]던로드\s+(.*?)\s*지역의\s*도전\s*횟\s*수\s*는\s*(\d+)\s*(?:번|회)\s*입니다/);
         if (entryMatch) {
             const region = entryMatch[1].trim();
             const count = parseInt(entryMatch[2], 10);
@@ -569,26 +569,37 @@ class ChatParser extends EventEmitter {
         }
     }
 
-    // 3. 마정석 입수 (예: "[중급 마정석] 1개를 입수했습니다.")
-    if (cleanMsg.includes('마정석') && cleanMsg.includes('입수했습니다')) {
-        const stonePickupMatch = cleanMsg.match(/\[(하급|중급|상급|최상급)\s*마정석\]\s*(\d+)개를\s*입수했습니다/);
-        if (stonePickupMatch) {
-            const grade = stonePickupMatch[1].trim();
-            const count = parseInt(stonePickupMatch[2], 10);
-            this.emit('MAGIC_STONE_GAIN', { date: this._currentDate, timestamp, grade, count, message: cleanMsg });
-            return;
-        }
+    // 3. 마정석 획득 (예: "하급 마정석 1개를 획득 하였습니다.", "[중급 마정석] 1개를 입수했습니다.", "펫이 [최상급 마정석]을(를) 주웠습니다.")
+    if (cleanMsg.includes('마정석')) {
+      // 3-1. 펫 줍기 패턴
+      const petStoneMatch = cleanMsg.match(/^펫이\s*(?:\[)?(하급|중급|상급|최상급)\s*마정석(?:\])?(?:을\(를\)|을|를)?\s*주웠습니다/);
+      if (petStoneMatch) {
+        const grade = petStoneMatch[1].trim();
+        this.emit('MAGIC_STONE_GAIN', { date: this._currentDate, timestamp, grade, count: 1, message: cleanMsg });
+        return;
+      }
+
+      // 3-2. 일반 획득/습득/입수 패턴
+      const stoneGainMatch = cleanMsg.match(/(?:\[)?(하급|중급|상급|최상급)\s*마정석(?:\])?\s*(?:을\(를\)|을|를)?\s*(?:아이템을\s*)?(?:\[?([\d,]+)\]?개(?:를|을)?\s*)?(?:획득|습득|입수)\s*(?:하였|했)습니다/);
+      if (stoneGainMatch) {
+        const grade = stoneGainMatch[1].trim();
+        const rawCount = stoneGainMatch[2] ? stoneGainMatch[2].replace(/,/g, '') : '1';
+        const count = parseInt(rawCount, 10) || 1;
+        this.emit('MAGIC_STONE_GAIN', { date: this._currentDate, timestamp, grade, count, message: cleanMsg });
+        return;
+      }
     }
 
-    // 4. 마정석 소실 (예: "누에게 하급 마정석 20개를 빼앗겼습니다.")
+    // 4. 마정석 소실 (예: "누에게 하급 마정석 20개를 빼앗겼습니다.", "누에게 [중급 마정석] 1개를 빼앗겼습니다.")
     if (cleanMsg.includes('마정석') && cleanMsg.includes('빼앗겼습니다')) {
-        const lossMatch = cleanMsg.match(/누에게\s+(하급|중급|상급|최상급)\s+마정석\s+(\d+)개를\s+빼앗겼습니다/);
-        if (lossMatch) {
-            const grade = lossMatch[1].trim();
-            const count = parseInt(lossMatch[2], 10);
-            this.emit('MAGIC_STONE_LOSS', { date: this._currentDate, timestamp, grade, count, message: cleanMsg });
-            return;
-        }
+      const lossMatch = cleanMsg.match(/누에게\s*(?:\[)?(하급|중급|상급|최상급)\s*마정석(?:\])?\s*(?:\[?([\d,]+)\]?개(?:를|을)?\s*)?빼앗겼습니다/);
+      if (lossMatch) {
+        const grade = lossMatch[1].trim();
+        const rawCount = lossMatch[2] ? lossMatch[2].replace(/,/g, '') : '1';
+        const count = parseInt(rawCount, 10) || 1;
+        this.emit('MAGIC_STONE_LOSS', { date: this._currentDate, timestamp, grade, count, message: cleanMsg });
+        return;
+      }
     }
 
     // I. 에토스 기믹 특화 패턴
