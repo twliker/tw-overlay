@@ -140,6 +140,10 @@ class AbandonedTracker {
     this.notifyAbandonedUpdate();
   }
 
+  public toggleVisibility(): void {
+    this.forceVisible(!this._abandonedState.isActive);
+  }
+
   public setEnabled(enabled: boolean): void {
     this._abandonedState.isEnabled = enabled;
     config.save({ abandonedEnabled: enabled });

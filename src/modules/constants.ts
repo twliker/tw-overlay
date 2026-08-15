@@ -96,6 +96,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     toggleContentsChecker: 'CommandOrControl+Shift+C',
     toggleBuffHud: 'CommandOrControl+Shift+B',
     toggleTodaySummaryHud: 'CommandOrControl+Shift+Y',
+    toggleAbandonedHud: 'CommandOrControl+Shift+A',
     toggleDock: 'CommandOrControl+Shift+D',
     toggleChatOverlaySync: 'CommandOrControl+Shift+H',
     resetXpSession: 'CommandOrControl+Shift+X',

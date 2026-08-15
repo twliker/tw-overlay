@@ -597,9 +597,8 @@
       left: 350px;
       bottom: 0;
       display: flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 10px;
+      flex-direction: column;
+      gap: 4px;
       max-width: 340px;
       align-items: flex-start;
     }
@@ -1556,6 +1555,26 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.5; transform: scale(0.92); }
     }
+
+    /* ── 단축키 미니 뱃지 ── */
+    .hud-shortcut-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: rgba(226, 232, 240, 0.85);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      padding: 1px 4.5px;
+      letter-spacing: 0.02em;
+      user-select: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
   </style>
 </head>
 
@@ -1570,6 +1589,7 @@
         <i data-lucide="timer" class="w-3.5 h-3.5 text-indigo-400"></i>
       </span>
       <span class="timer-hud-title">STOPWATCH</span>
+      <span class="hud-shortcut-badge" title="Ctrl + Shift + S" data-shortcut-key="toggleTimer">C+S+S</span>
     </div>
     <div id="timer-hud-display" class="timer-hud-display">00:00.00</div>
     <div id="timer-hud-status" class="timer-hud-status hidden">HOLDING (10s)</div>
@@ -1581,6 +1601,7 @@
       <div class="today-summary-title">
         <i data-lucide="notebook-tabs" class="w-4 h-4"></i>
         <span>오늘의 요약</span>
+        <span class="hud-shortcut-badge" title="Ctrl + Shift + Y" data-shortcut-key="toggleTodaySummaryHud">C+S+Y</span>
       </div>
       <span id="today-summary-date" class="today-summary-date">--.--</span>
       <span id="today-summary-compact" class="today-summary-compact">SEED 0
@@ -1622,6 +1643,10 @@ ELSO 0 P
   </section>
 
   <div id="xp-hud" class="xp-hud">
+    <div class="flex items-center justify-end w-full gap-1 mb-0.5">
+      <span class="hud-shortcut-badge" title="Ctrl + Shift + Z" data-shortcut-key="toggleXpSession">C+S+Z</span>
+      <span class="hud-shortcut-badge" title="Ctrl + Shift + X" data-shortcut-key="resetXpSession">C+S+X</span>
+    </div>
     <div class="flex items-center gap-2">
       <span class="text-[9px] text-indigo-400 font-black uppercase">총 경험치</span>
       <span id="xp-total" class="text-xs font-bold text-white">0</span>
@@ -1642,9 +1667,12 @@ ELSO 0 P
 
   <!-- 어벤던로드 위젯 -->
   <div id="abandoned-widget" class="abandoned-widget hidden">
-    <div class="flex items-center gap-1.5 mb-1">
-      <i data-lucide="gem" class="w-3 h-3 text-amber-400"></i>
-      <span class="text-xs font-black text-amber-400 uppercase tracking-tighter">어벤던로드</span>
+    <div class="flex items-center justify-between gap-1.5 mb-1">
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="gem" class="w-3 h-3 text-amber-400"></i>
+        <span class="text-xs font-black text-amber-400 uppercase tracking-tighter">어벤던로드</span>
+      </div>
+      <span class="hud-shortcut-badge" title="Ctrl + Shift + A" data-shortcut-key="toggleAbandonedHud">C+S+A</span>
     </div>
     <div id="abandoned-regions" class="flex flex-col gap-0.5">
       <!-- 지역별 횟수 동적 추가 -->
@@ -1759,13 +1787,19 @@ ELSO 0 P
   <div id="lokagos-alert" class="lokagos-alert-overlay hide">
     <div id="lokagos-card-icon" class="lokagos-card-icon"></div>
     <div class="lokagos-card-content">
-      <div id="lokagos-title" class="lokagos-title"></div>
+    <div id="lokagos-title" class="lokagos-title"></div>
       <div id="lokagos-subtitle" class="lokagos-subtitle"></div>
     </div>
   </div>
 
-  <!-- 버프 타이머 HUD -->
-  <div id="buff-hud" class="buff-hud"></div>
+  <!-- 버프 HUD -->
+  <div id="buff-hud" class="buff-hud">
+    <div id="buff-hud-header" class="hidden w-full flex items-center justify-end gap-1 mb-0.5">
+      <span class="hud-shortcut-badge" title="Ctrl + Shift + B" data-shortcut-key="toggleBuffHud">C+S+B</span>
+      <span class="hud-shortcut-badge" title="Ctrl + Shift + E" data-shortcut-key="clearAllBuffs">C+S+E</span>
+    </div>
+    <div id="buff-hud-items" class="flex flex-row flex-wrap gap-2.5 items-start"></div>
+  </div>
 
   <script src="assets/ui-utils.js"></script>
   <script src="renderer/game-overlay/alerts.js"></script>
@@ -1945,7 +1979,14 @@ ELSO 0 P
 
     function renderBuffHud(states) {
       const hud = document.getElementById('buff-hud');
+      const itemsContainer = document.getElementById('buff-hud-items') || hud;
+      const header = document.getElementById('buff-hud-header');
       const newIds = new Set(states.map(s => s.buffId));
+
+      if (header) {
+        if (states.length > 0) header.classList.remove('hidden');
+        else header.classList.add('hidden');
+      }
 
       // 만료된 뱃지 퇴장 애니메이션
       _currentBuffIds.forEach(id => {
@@ -1970,7 +2011,7 @@ ELSO 0 P
           badge.id = `buff-badge-${state.buffId}`;
           badge.className = `buff-badge ${phaseClass}`;
           badge.innerHTML = buildBadgeHtml(state);
-          hud.appendChild(badge);
+          itemsContainer.appendChild(badge);
         } else {
           // 기존 뱃지 업데이트 (DOM 재생성 없이)
           badge.className = `buff-badge ${phaseClass}`;
@@ -2095,7 +2136,43 @@ ELSO 0 P
         else buffHud.classList.remove('hidden');
       }
       applySafeHudPositions(config);
+      updateHudShortcutsDisplay(config);
     });
+
+    function formatShortcutForDisplay(shortcut) {
+      if (!shortcut) return '';
+      const parts = String(shortcut).split('+').map(part => part.trim());
+      const mapped = parts.map(part => {
+        const lower = part.toLowerCase();
+        if (lower === 'commandorcontrol' || lower === 'ctrl' || lower === 'control') return 'C';
+        if (lower === 'shift') return 'S';
+        if (lower === 'alt') return 'A';
+        if (lower.startsWith('num') && lower.length > 3) return lower.replace('num', 'N');
+        return part.toUpperCase();
+      });
+      return mapped.join('+');
+    }
+
+    function formatShortcutForTooltip(shortcut) {
+      if (!shortcut) return '';
+      return String(shortcut)
+        .replace(/CommandOrControl/gi, 'Ctrl')
+        .replace(/Control/gi, 'Ctrl')
+        .replace(/\+/g, ' + ');
+    }
+
+    function updateHudShortcutsDisplay(config) {
+      if (!config || !config.shortcuts) return;
+      const badges = document.querySelectorAll('.hud-shortcut-badge[data-shortcut-key]');
+      badges.forEach((badge) => {
+        const key = badge.getAttribute('data-shortcut-key');
+        if (key && config.shortcuts[key]) {
+          const raw = config.shortcuts[key];
+          badge.textContent = formatShortcutForDisplay(raw);
+          badge.setAttribute('title', formatShortcutForTooltip(raw));
+        }
+      });
+    }
 
     window.addEventListener('resize', () => {
       if (currentConfig) applySafeHudPositions(currentConfig);
@@ -3007,6 +3084,9 @@ ELSO 0 P
 
     window.onload = () => {
       refreshIcons();
+      if (window.electronAPI?.DEFAULT_CONFIG) {
+        updateHudShortcutsDisplay(window.electronAPI.DEFAULT_CONFIG);
+      }
       if (window.electronAPI && window.electronAPI.abandonedGetState) {
         window.electronAPI.abandonedGetState().then(state => {
           updateAbandonedUI(state);

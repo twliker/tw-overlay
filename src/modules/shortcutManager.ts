@@ -80,6 +80,20 @@ export function registerAll(): void {
     }
   }
 
+  // 3-3. 어벤던로드 HUD 표시 토글
+  if (shortcuts.toggleAbandonedHud) {
+    const registered = globalShortcut.register(shortcuts.toggleAbandonedHud, () => {
+      if (!tracker.isGameOrAppForeground()) return;
+      log('[SHORTCUT] Toggle Abandoned HUD');
+      import('./abandonedTracker').then(mod => {
+        mod.abandonedTracker.toggleVisibility();
+      });
+    });
+    if (!registered) {
+      log(`[SHORTCUT] 단축키 등록 실패 (이미 사용 중): ${shortcuts.toggleAbandonedHud}`);
+    }
+  }
+
   // 4. Dock 바 토글
   if (shortcuts.toggleDock) {
     const registered = globalShortcut.register(shortcuts.toggleDock, () => {

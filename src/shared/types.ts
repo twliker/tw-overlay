@@ -229,6 +229,8 @@ export interface ShortcutsConfig {
     toggleBuffHud?: string;
     /** 오늘 요약 HUD 표시 토글 */
     toggleTodaySummaryHud?: string;
+    /** 어벤던로드 HUD 보이기/숨기기 토글 */
+    toggleAbandonedHud?: string;
     /** Dock 바 토글 */
     toggleDock?: string;
     /** 채팅창 오버레이 토글/싱크 */
