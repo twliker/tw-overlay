@@ -162,6 +162,15 @@
     "category": "calculators"
   },
   {
+    "id": "equipment-simulator-btn",
+    "label": "장비 강화·인챈트",
+    "icon": "sparkles",
+    "tooltip": "공식 확률 기반 장비 강화 · 인챈트 · 인크립트 기댓값 계산기",
+    "color": "amber-400",
+    "api": "toggleEquipmentSimulator",
+    "category": "calculators"
+  },
+  {
     "id": "sword-enhance-btn",
     "label": "검 강화하기",
     "icon": "sword",

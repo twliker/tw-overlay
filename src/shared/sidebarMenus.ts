@@ -17,6 +17,7 @@ export const SIDEBAR_MENU_ACTIONS = [
   'toggleMagicStoneCalculator',
   'toggleHuntingExpCalculator',
   'toggleRelicCalculator',
+  'toggleEquipmentSimulator',
   'toggleSienaAura',
   'toggleUniformColor',
   'toggleSwordEnhance',

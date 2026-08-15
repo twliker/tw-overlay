@@ -655,6 +655,73 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
   assert.equal(result.closedByEscape, true);
 }
 
+async function checkEquipmentSimulator(window: BrowserWindow): Promise<void> {
+  window.setContentSize(960, 820);
+  await window.loadFile(path.join(projectRoot, 'dist', 'equipment-simulator.html'));
+  await waitForSelector(window, '#enhance-exp-metrics .metric');
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      // 1. 강화 탭 테스트
+      const enhanceExpText = document.getElementById('enhance-exp-metrics').textContent;
+      const stageFeeInput = document.querySelector('input[data-stage-fee="0"]');
+      if (stageFeeInput) {
+        stageFeeInput.value = '50000';
+        stageFeeInput.dispatchEvent(new Event('change'));
+      }
+      const tableText = document.getElementById('enhance-exp-stage-table').textContent;
+
+      // 2. 인챈트 탭 전환 및 테스트
+      document.querySelector('[data-main-tab="enchant"]').click();
+      const enchantVisible = !document.getElementById('panel-enchant').classList.contains('hidden');
+      const presetSelect = document.getElementById('enchant-preset-select');
+      presetSelect.value = 'p_8_nobless';
+      presetSelect.dispatchEvent(new Event('change'));
+      const badgeText = document.getElementById('enchant-rate-summary-badge').textContent;
+      const enchantExpText = document.getElementById('enchant-exp-metrics').textContent;
+
+      // 3. 인크립트 탭 전환 및 테스트
+      document.querySelector('[data-main-tab="incrypt"]').click();
+      const incryptVisible = !document.getElementById('panel-incrypt').classList.contains('hidden');
+      const incryptExpText = document.getElementById('incrypt-exp-metrics').textContent;
+
+      let closedByEscape = false;
+      const originalClose = window.close;
+      window.close = () => { closedByEscape = true; };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      window.close = originalClose;
+
+      return {
+        enhanceExpText,
+        tableText,
+        enchantVisible,
+        badgeText,
+        enchantExpText,
+        incryptVisible,
+        incryptExpText,
+        closedByEscape,
+      };
+    })()
+  `) as {
+    enhanceExpText: string;
+    tableText: string;
+    enchantVisible: boolean;
+    badgeText: string;
+    enchantExpText: string;
+    incryptVisible: boolean;
+    incryptExpText: string;
+    closedByEscape: boolean;
+  };
+
+  assert.ok(result.enhanceExpText.includes('평균 총 시도 횟수'));
+  assert.ok(result.tableText.includes('구간 돌파 기댓값'));
+  assert.equal(result.enchantVisible, true);
+  assert.ok(result.badgeText.includes('축복치 없음'));
+  assert.ok(result.enchantExpText.includes('1회 성공당 평균 시도'));
+  assert.equal(result.incryptVisible, true);
+  assert.ok(result.incryptExpText.includes('목표 성공당 평균 시도'));
+  assert.equal(result.closedByEscape, true);
+}
+
 async function checkContentsOrderingPersistence(): Promise<void> {
   const configModule = require(path.join(projectRoot, 'dist/modules/config.js')) as {
     load(): { contentsCheckerItems?: Array<{ id: string; category?: string; completedState: Record<string, unknown> }> };
@@ -1575,6 +1642,7 @@ async function main(): Promise<void> {
     await checkTodaySummarySettingsLayout(window);
     await checkHuntingExpCalculator(window);
     await checkRelicCalculator(window);
+    await checkEquipmentSimulator(window);
     await checkCoefficientDropdown(window);
     await checkFocusedChat(window);
     await checkGameOverlayEditMode(window);

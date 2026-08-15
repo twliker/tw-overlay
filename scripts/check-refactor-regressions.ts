@@ -529,6 +529,7 @@ function checkRendererResources() {
       'dist/shared/sidebarCategories.js',
       'dist/shared/huntingExpCalculator.js',
       'dist/shared/relicCalculator.js',
+      'dist/shared/equipmentSimulator.js',
     ])
     .forEach(resource => {
       new vm.Script(read(resource), { filename: resource });
@@ -822,6 +823,7 @@ function checkWindowRestoreAndSettingsNavigationContracts(): void {
       wordAlarm: ['word-alarm.html', 450, 950, false], discordAlarm: ['discord-alarm.html', 450, 950, false],
       huntingPathSimulator: ['hunting-path-simulator.html', 860, 800, false],
       huntingExpCalculator: ['hunting-exp-calculator.html', 940, 780, false], relicCalculator: ['relic-calculator.html', 920, 760, false],
+      equipmentSimulator: ['equipment-simulator.html', 960, 820, false],
       stopwatch: ['stopwatch.html', 870, 750, false],
       chatOverlay: ['chat-overlay.html', 450, 400, true], chatOverlaySub: ['chat-overlay.html', 450, 400, true],
       chatOverlaySub2: ['chat-overlay.html', 450, 400, true], dock: ['dock.html', 800, 380, false],
@@ -2304,6 +2306,59 @@ function checkRelicCalculator(): void {
   assert.match(read('src/modules/windowManager.ts'), /toggleRelicCalculatorWindow/);
 }
 
+function checkEquipmentSimulator(): void {
+  const sim = require(path.join(projectRoot, 'dist/shared/equipmentSimulator.js')) as {
+    ENHANCE_RATES: readonly any[];
+    FIXED_ENCHANT_SCROLL_PRESETS: readonly any[];
+    INCRYPT_SCROLLS: Record<string, any>;
+    calculateEnhanceExpectation: (opts: any) => any;
+    calculateEnchantExpectation: (opts: any) => any;
+    calculateIncryptExpectation: (opts: any, target: number) => any;
+  };
+  assert.equal(sim.ENHANCE_RATES.length, 20);
+  assert.equal(sim.ENHANCE_RATES[0].baseSuccessRate, 1.0);
+  assert.equal(sim.ENHANCE_RATES[6].baseSuccessRate, 0.07);
+  assert.equal(sim.ENHANCE_RATES[7].penaltyType, 'minus1');
+  assert.ok(sim.FIXED_ENCHANT_SCROLL_PRESETS.length >= 10);
+  assert.equal(sim.INCRYPT_SCROLLS.lord.successRate, 0.21);
+  assert.equal(sim.INCRYPT_SCROLLS.royal.successRate, 0.36);
+
+  const enhanceExp = sim.calculateEnhanceExpectation({ startStage: 0, targetStage: 2, luckyStoneCount: 0, talismanCount: 0, costPerStage: [1000, 2000] });
+  assert.equal(enhanceExp.expectedAttempts, 1 + 1 / 0.7);
+  assert.equal(enhanceExp.stageStats[0].stepExpectedAttempts, 1);
+  assert.equal(enhanceExp.stageStats[0].stepFeeCost, 1000);
+  assert.equal(enhanceExp.stageStats[1].stepFeeCost, (1 / 0.7) * 2000);
+  assert.equal(enhanceExp.stageStats[0].cumulativeAttempts, 1);
+  assert.ok(enhanceExp.stageStats[1].stepExpectedAttempts > 1);
+
+  const enchantExp = sim.calculateEnchantExpectation({ statType: 'stab', enhanceScrollCount: 5 });
+  assert.ok(enchantExp.expectedAttemptsPerSuccess > 0);
+  assert.ok(enchantExp.expectedStatGainPerSuccess >= 4);
+
+  // [+8] 축복치 없음 고정 주문서 (2% 확률, 축복치 0% -> 기댓값 50회)
+  const noBlessExp = sim.calculateEnchantExpectation({ statType: 'stab', enhanceScrollCount: 0, baseSuccessRate: 0.02, blessingGainOnFail: 0.0, fixedStatGain: 8 });
+  assert.equal(noBlessExp.expectedAttemptsPerSuccess, 50);
+  assert.equal(noBlessExp.expectedStatGainPerSuccess, 8);
+
+  const incryptExp = sim.calculateIncryptExpectation({ scrollType: 'lord', protectionScrollCount: 60 }, 1);
+  assert.ok(incryptExp.expectedAttemptsPerSuccess > 0);
+
+  const html = read('src/equipment-simulator.html');
+  const renderer = read('src/renderer/equipment-simulator.ts');
+  assert.match(html, /data-main-tab="enhance"/);
+  assert.match(html, /data-main-tab="enchant"/);
+  assert.match(html, /data-main-tab="incrypt"/);
+  assert.match(html, /id="enchant-preset-select"/);
+  assert.match(html, /shared\/equipmentSimulator\.js/);
+  assert.match(html, /renderer\/equipment-simulator\.js/);
+
+  const menus = JSON.parse(read('src/assets/data/sidebar_menus.json')) as Array<{ id: string; api?: string; category?: string }>;
+  assert.ok(menus.find(item => item.id === 'equipment-simulator-btn'));
+  assert.match(read('src/modules/ipcHandlers.ts'), /toggle-equipment-simulator/);
+  assert.match(read('src/preload.ts'), /toggleEquipmentSimulator/);
+  assert.match(read('src/modules/windowManager.ts'), /toggleEquipmentSimulatorWindow/);
+}
+
 function checkResponsiveDockFlyouts(): void {
   const dock = read('src/dock.html');
   assert.match(dock, /\.dock-flyout-submenu\s*\{[\s\S]*?max-width:\s*calc\(100vw - 24px\)/,
@@ -2375,6 +2430,7 @@ checkChatLogNormalizationAndItemAcquisition();
 checkTodaySummary();
 checkHuntingExpCalculator();
 checkRelicCalculator();
+checkEquipmentSimulator();
 checkNoAuthoredJavaScriptSources();
 checkAgentDocumentationLocations();
 checkBuffTimerChatTriggers();

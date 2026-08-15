@@ -132,7 +132,7 @@ export type WindowPositionKey =
     | 'customAlert' | 'diary' | 'uniformColor' | 'swordEnhance' | 'shoutHistory'
     | 'gameOverlay' | 'buffTimer' | 'xpHud' | 'scamDetector' | 'sienaAura' | 'wordAlarm'
     | 'discordAlarm' | 'huntingPathSimulator' | 'stopwatch' | 'chatOverlay'
-    | 'chatOverlaySub' | 'chatOverlaySub2' | 'huntingExpCalculator' | 'relicCalculator' | 'dock';
+    | 'chatOverlaySub' | 'chatOverlaySub2' | 'huntingExpCalculator' | 'relicCalculator' | 'equipmentSimulator' | 'dock';
 
 export interface XpStats {
     total: number;

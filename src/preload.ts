@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   toggleMagicStoneCalculator: () => ipcRenderer.send('toggle-magic-stone-calculator'),
   toggleHuntingExpCalculator: () => ipcRenderer.send('toggle-hunting-exp-calculator'),
   toggleRelicCalculator: () => ipcRenderer.send('toggle-relic-calculator'),
+  toggleEquipmentSimulator: () => ipcRenderer.send('toggle-equipment-simulator'),
   toggleCustomAlert: () => ipcRenderer.send('toggle-custom-alert'),
   toggleScamDetector: () => ipcRenderer.send('toggle-scam-detector'),
   toggleUniformColor: () => ipcRenderer.send('toggle-uniform-color'),

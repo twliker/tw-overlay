@@ -21,6 +21,7 @@ const TRAY_MENU_ACTIONS = {
   toggleMagicStoneCalculator: wm.toggleMagicStoneCalculatorWindow,
   toggleHuntingExpCalculator: wm.toggleHuntingExpCalculatorWindow,
   toggleRelicCalculator: wm.toggleRelicCalculatorWindow,
+  toggleEquipmentSimulator: wm.toggleEquipmentSimulatorWindow,
   toggleSienaAura: wm.toggleSienaAuraWindow,
   toggleUniformColor: wm.toggleUniformColorWindow,
   toggleSwordEnhance: wm.toggleSwordEnhanceWindow,

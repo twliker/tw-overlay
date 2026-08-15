@@ -297,6 +297,7 @@ export function register(): void {
     'toggle-magic-stone-calculator': wm.toggleMagicStoneCalculatorWindow,
     'toggle-hunting-exp-calculator': wm.toggleHuntingExpCalculatorWindow,
     'toggle-relic-calculator': wm.toggleRelicCalculatorWindow,
+    'toggle-equipment-simulator': wm.toggleEquipmentSimulatorWindow,
     'toggle-custom-alert': wm.toggleCustomAlertWindow,
     'toggle-uniform-color': wm.toggleUniformColorWindow,
     'toggle-sword-enhance': wm.toggleSwordEnhanceWindow,
