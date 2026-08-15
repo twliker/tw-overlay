@@ -230,9 +230,9 @@
     /* Screenshot Area placeholder */
     .guide-screenshot-frame {
       width: 100%;
-      min-height: 225px;
-      background: rgba(30, 41, 59, 0.4);
-      border: 1.5px dashed rgba(168, 85, 247, 0.3);
+      min-height: 120px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
       display: flex;
       flex-direction: column;
@@ -242,12 +242,18 @@
       color: #a78bfa;
       font-size: 16px;
       overflow: hidden;
-      margin-top: 6px;
+      margin-top: 8px;
+      padding: 16px;
     }
     
     .guide-screenshot-frame img {
-      width: 100%;
+      max-width: 100%;
+      max-height: 280px;
+      width: auto;
       height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
       display: block;
     }
     
@@ -366,7 +372,7 @@
       </button>
     </header>
     
-    <!-- Tab Controls (5 Tabs) -->
+    <!-- Tab Controls (6 Tabs) -->
     <nav class="guide-tabs">
       <button class="tab-btn active" onclick="switchTab(0)">
         <i data-lucide="info" style="width:20px;height:20px;"></i>앱 소개
@@ -375,12 +381,15 @@
         <i data-lucide="settings" style="width:20px;height:20px;"></i>필수 설정
       </button>
       <button class="tab-btn" onclick="switchTab(2)">
-        <i data-lucide="monitor" style="width:20px;height:20px;"></i>전체화면 대응 팁
+        <i data-lucide="layers" style="width:20px;height:20px;"></i>게임 오버레이 HUD
       </button>
       <button class="tab-btn" onclick="switchTab(3)">
-        <i data-lucide="volume-2" style="width:20px;height:20px;"></i>알람음 설정
+        <i data-lucide="monitor" style="width:20px;height:20px;"></i>전체화면 대응 팁
       </button>
       <button class="tab-btn" onclick="switchTab(4)">
+        <i data-lucide="volume-2" style="width:20px;height:20px;"></i>알람음 설정
+      </button>
+      <button class="tab-btn" onclick="switchTab(5)">
         <i data-lucide="keyboard" style="width:20px;height:20px;"></i>단축키 요약
       </button>
     </nav>
@@ -461,9 +470,175 @@
           </div>
         </div>
       </div>
-      
-      <!-- Tab 2: 전체화면 대응 팁 -->
+
+      <!-- Tab 2: 게임 오버레이 (신규) -->
       <div id="panel-2" class="content-panel">
+        <div class="section-title">
+          <i data-lucide="layers" style="width:22px;height:22px;color:#a855f7;"></i>
+          게임 오버레이 (HUD) 컴포넌트 안내 & 위치 설정
+        </div>
+        <p class="section-desc">
+          게임 화면 위에 투명하게 표시되는 실시간 HUD 및 기믹 알림 컴포넌트입니다. 환경설정의 <strong>[게임 오버레이]</strong> 메뉴에서 <strong>마우스 드래그로 원하는 위치에 자유롭게 배치</strong>할 수 있습니다.
+        </p>
+
+        <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 5px; flex-wrap: wrap;">
+          <button class="submit-btn" onclick="openGameOverlaySettingsDirectly()" style="font-size: 16px; padding: 10px 24px; background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);">
+            <i data-lucide="crosshair" style="width:18px;height:18px;"></i> 게임 오버레이 위치 편집 설정 바로 가기
+          </button>
+        </div>
+
+        <div class="features-list-container" style="gap: 20px;">
+          <!-- 1. 스톱워치 타이머 HUD -->
+          <div class="feature-bullet" style="flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="timer" style="width:20px;height:20px;color:#818cf8;"></i>
+                <strong style="font-size: 18px; color: #e2e8f0;">1. 스톱워치 (타이머 HUD)</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="nav-btn" onclick="openShortcutsSettingsDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="keyboard" style="width:14px;height:14px;"></i> 단축키 설정
+                </button>
+              </div>
+            </div>
+            <div style="font-size: 15px; color: #cbd5e1; line-height: 1.6;">
+              보스 레이드 및 인던 클리어 타임을 실시간으로 측정하는 초정밀 타이머 HUD입니다.
+              <br>• 보이기 / 숨기기 단축키: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">S</span>
+            </div>
+            <div class="guide-screenshot-frame">
+              <img src="assets/img/guide_overlay_timer.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display:none; flex-direction:column; align-items:center; gap:8px;">
+                <i data-lucide="image" style="width:24px;height:24px;opacity:0.6;"></i>
+                <span style="font-size: 14px;">스톱워치 타이머 HUD 스크린샷 영역</span>
+                <span style="font-size:12px; opacity:0.5;">(assets/img/guide_overlay_timer.png)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 오늘의 요약 HUD -->
+          <div class="feature-bullet" style="flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="notebook-tabs" style="width:20px;height:20px;color:#2dd4bf;"></i>
+                <strong style="font-size: 18px; color: #e2e8f0;">2. 오늘의 요약 HUD</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="nav-btn" onclick="openTodaySummarySettingsDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="settings" style="width:14px;height:14px;"></i> 상세 설정
+                </button>
+                <button class="nav-btn" onclick="openShortcutsSettingsDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="keyboard" style="width:14px;height:14px;"></i> 단축키 설정
+                </button>
+              </div>
+            </div>
+            <div style="font-size: 15px; color: #cbd5e1; line-height: 1.6;">
+              오늘 획득한 SEED, ELSO 포인트, 득템 아이템 목록, 숙제 진행 현황을 게임 화면 한구석에서 실시간 요약 모니터링합니다.
+              <br>• 보이기 / 숨기기 단축키: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">Y</span>
+            </div>
+            <div class="guide-screenshot-frame">
+              <img src="assets/img/guide_overlay_today_summary.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display:none; flex-direction:column; align-items:center; gap:8px;">
+                <i data-lucide="image" style="width:24px;height:24px;opacity:0.6;"></i>
+                <span style="font-size: 14px;">오늘의 요약 HUD 스크린샷 영역</span>
+                <span style="font-size:12px; opacity:0.5;">(assets/img/guide_overlay_today_summary.png)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 실시간 경험치(XP) 미터기 HUD -->
+          <div class="feature-bullet" style="flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="trending-up" style="width:20px;height:20px;color:#4ade80;"></i>
+                <strong style="font-size: 18px; color: #e2e8f0;">3. 실시간 경험치(XP) 미터기</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="nav-btn" onclick="openHuntingExpDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="external-link" style="width:14px;height:14px;"></i> 상세 설정 (경험치 창)
+                </button>
+                <button class="nav-btn" onclick="openShortcutsSettingsDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="keyboard" style="width:14px;height:14px;"></i> 단축키 설정
+                </button>
+              </div>
+            </div>
+            <div style="font-size: 15px; color: #cbd5e1; line-height: 1.6;">
+              사냥 중 획득 총 경험치, 분당 경험치(EPM), 잡은 몬스터 수, 사냥 세션 경과 시간을 실시간으로 계산해 보여줍니다.
+              <br>• 보이기 / 숨기기 단축키: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">Z</span> / 세션 초기화: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">X</span>
+            </div>
+            <div class="guide-screenshot-frame">
+              <img src="assets/img/guide_overlay_xp.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display:none; flex-direction:column; align-items:center; gap:8px;">
+                <i data-lucide="image" style="width:24px;height:24px;opacity:0.6;"></i>
+                <span style="font-size: 14px;">실시간 경험치 미터기 HUD 스크린샷 영역</span>
+                <span style="font-size:12px; opacity:0.5;">(assets/img/guide_overlay_xp.png)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 어벤던로드 위젯 & 10회 알림 -->
+          <div class="feature-bullet" style="flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="gem" style="width:20px;height:20px;color:#fbbf24;"></i>
+                <strong style="font-size: 18px; color: #e2e8f0;">4. 어벤던로드 위젯</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="nav-btn" onclick="openRelicCalculatorDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="external-link" style="width:14px;height:14px;"></i> 상세 설정 (마정석 계산기)
+                </button>
+                <button class="nav-btn" onclick="openShortcutsSettingsDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="keyboard" style="width:14px;height:14px;"></i> 단축키 설정
+                </button>
+              </div>
+            </div>
+            <div style="font-size: 15px; color: #cbd5e1; line-height: 1.6;">
+              어벤던로드 지역별 입장 횟수와 마정석 실시간 수익을 집계하며, 10회 클리어 달성 시 화면 플래시 및 대형 축하 카드가 노출됩니다.
+              <br>• 보이기 / 숨기기 단축키: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">A</span>
+            </div>
+            <div class="guide-screenshot-frame">
+              <img src="assets/img/guide_overlay_abandoned.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display:none; flex-direction:column; align-items:center; gap:8px;">
+                <i data-lucide="image" style="width:24px;height:24px;opacity:0.6;"></i>
+                <span style="font-size: 14px;">어벤던로드 위젯 스크린샷 영역</span>
+                <span style="font-size:12px; opacity:0.5;">(assets/img/guide_overlay_abandoned.png)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 지능형 버프 타이머 HUD & 만료 알람 -->
+          <div class="feature-bullet" style="flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="flask-conical" style="width:20px;height:20px;color:#c084fc;"></i>
+                <strong style="font-size: 18px; color: #e2e8f0;">5. 지능형 버프 타이머 HUD</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="nav-btn" onclick="openBuffTimerDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="external-link" style="width:14px;height:14px;"></i> 상세 설정 (버프 타이머 창)
+                </button>
+                <button class="nav-btn" onclick="openShortcutsSettingsDirectly()" style="font-size: 13px; padding: 4px 12px;">
+                  <i data-lucide="keyboard" style="width:14px;height:14px;"></i> 단축키 설정
+                </button>
+              </div>
+            </div>
+            <div style="font-size: 15px; color: #cbd5e1; line-height: 1.6;">
+              도핑 버프의 남은 시간을 원형 프로그레스 뱃지로 보여주고, 만료 1분 전/10초 전/5초 전에 중앙 경고 카드로 시각 및 오디오 알림을 울립니다.
+              <br>• 보이기 / 숨기기 단축키: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">B</span> / 기록 강제 삭제: <span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">E</span>
+            </div>
+            <div class="guide-screenshot-frame">
+              <img src="assets/img/guide_overlay_buff.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display:none; flex-direction:column; align-items:center; gap:8px;">
+                <i data-lucide="image" style="width:24px;height:24px;opacity:0.6;"></i>
+                <span style="font-size: 14px;">버프 타이머 HUD 스크린샷 영역</span>
+                <span style="font-size:12px; opacity:0.5;">(assets/img/guide_overlay_buff.png)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tab 3: 전체화면 대응 팁 -->
+      <div id="panel-3" class="content-panel">
         <div class="section-title">
           <i data-lucide="monitor-off" style="width:22px;height:22px;color:#ef4444;"></i>
           전체화면 실행 시 사이드바/독바 가려짐 대처법
@@ -497,8 +672,8 @@
         </div>
       </div>
       
-      <!-- Tab 3: 알람음 설정 가이드 -->
-      <div id="panel-3" class="content-panel">
+      <!-- Tab 4: 알람음 설정 가이드 -->
+      <div id="panel-4" class="content-panel">
         <div class="section-title">
           <i data-lucide="volume-2" style="width:22px;height:22px;color:#a855f7;"></i>
           알림 효과음 및 오디오 변경 방법
@@ -525,8 +700,8 @@
         </div>
       </div>
       
-      <!-- Tab 4: 단축키 요약 -->
-      <div id="panel-4" class="content-panel">
+      <!-- Tab 5: 단축키 요약 -->
+      <div id="panel-5" class="content-panel">
         <div class="section-title">
           <i data-lucide="command" style="width:22px;height:22px;color:#a855f7;"></i>
           프로그램 지원 단축키 요약
@@ -562,6 +737,14 @@
               <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">C</span></td>
             </tr>
             <tr>
+              <td>스톱워치 타이머 HUD 보이기 / 숨기기</td>
+              <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">S</span></td>
+            </tr>
+            <tr>
+              <td>오늘의 요약 HUD 보이기 / 숨기기</td>
+              <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">Y</span></td>
+            </tr>
+            <tr>
               <td>버프 타이머 HUD 보이기 / 숨기기</td>
               <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">B</span></td>
             </tr>
@@ -570,12 +753,16 @@
               <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">A</span></td>
             </tr>
             <tr>
-              <td>실시간 채팅 오버레이 토글</td>
-              <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">H</span></td>
+              <td>실시간 경험치(XP) HUD 보이기 / 숨기기</td>
+              <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">Z</span></td>
             </tr>
             <tr>
               <td>실시간 경험치(XP) 세션 측정치 초기화</td>
               <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">X</span></td>
+            </tr>
+            <tr>
+              <td>실시간 채팅 오버레이 토글</td>
+              <td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">H</span></td>
             </tr>
             <tr>
               <td>기록된 버프 타이머 리스트 강제 전체 삭제</td>
@@ -610,7 +797,7 @@
     lucide.createIcons();
     
     let currentTabIdx = 0;
-    const totalTabs = 5;
+    const totalTabs = 6;
     
     // Sync buttons on load
     updateFooterButtons();
@@ -640,14 +827,14 @@
       
       if (!prevBtn || !nextBtn || !submitBtn) return;
       
-      // 이전 버튼: 첫 페이지(0)에서만 숨김 (visibility: hidden으로 공간 유지하여 레이아웃 깨짐 방지)
+      // 이전 버튼: 첫 페이지(0)에서만 숨김
       if (currentTabIdx === 0) {
         prevBtn.style.visibility = 'hidden';
       } else {
         prevBtn.style.visibility = 'visible';
       }
       
-      // 마지막 페이지(3)에서는 다음 버튼 숨기고 확인 버튼 노출
+      // 마지막 페이지(5)에서는 다음 버튼 숨기고 확인 버튼 노출
       if (currentTabIdx === totalTabs - 1) {
         nextBtn.style.display = 'none';
         submitBtn.style.display = 'flex';
@@ -671,7 +858,6 @@
     
     // Close Window Action
     function closeGuide() {
-      // IPC를 통해 백엔드로 완료 신호 및 창 닫기 발송
       if (window.electronAPI && window.electronAPI.welcomeGuideClose) {
         window.electronAPI.welcomeGuideClose();
       } else {
@@ -688,6 +874,36 @@
     function openGeneralSettingsDirectly() {
       if (window.electronAPI && window.electronAPI.toggleSettings) {
         window.electronAPI.toggleSettings('display:sidebar');
+      }
+    }
+
+    function openGameOverlaySettingsDirectly() {
+      if (window.electronAPI && window.electronAPI.toggleSettings) {
+        window.electronAPI.toggleSettings('display:game-overlay');
+      }
+    }
+
+    function openTodaySummarySettingsDirectly() {
+      if (window.electronAPI && window.electronAPI.toggleSettings) {
+        window.electronAPI.toggleSettings('chatlog:sub-tab-today-summary');
+      }
+    }
+
+    function openHuntingExpDirectly() {
+      if (window.electronAPI && window.electronAPI.toggleXpHud) {
+        window.electronAPI.toggleXpHud();
+      }
+    }
+
+    function openRelicCalculatorDirectly() {
+      if (window.electronAPI && window.electronAPI.toggleMagicStoneCalculator) {
+        window.electronAPI.toggleMagicStoneCalculator();
+      }
+    }
+
+    function openBuffTimerDirectly() {
+      if (window.electronAPI && window.electronAPI.toggleBuffTimer) {
+        window.electronAPI.toggleBuffTimer();
       }
     }
 

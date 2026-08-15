@@ -142,6 +142,7 @@
   }
 
   function positionSummary(): void {
+    if (window.gameOverlayEditMode?.isEditMode?.()) return;
     const summary = byId('today-summary-hud');
     if (!summary) return;
     const defaultPosition = api.DEFAULT_CONFIG.todaySummaryHudPos || { left: 0, top: 200 };

@@ -130,6 +130,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   huntingExpHappyHour: true,
   buffTimerEnabled: true,
   showBuffHud: true,
+  showHudShortcuts: true,
   buffTimerWarnSeconds: [60, 10],
   buffTimerVisualAlert: true,
   buffTimerAudioAlert: true,

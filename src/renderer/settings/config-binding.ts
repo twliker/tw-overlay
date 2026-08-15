@@ -47,6 +47,7 @@
     showTodaySummaryHud?: boolean;
     todaySummaryCollapsed?: boolean;
     todaySummaryHudPos?: { left: number; top?: number; bottom?: number };
+    showHudShortcuts?: boolean;
     tradeServer?: string;
     sidebarPosition?: string;
     showSidebarToastOnOverlay?: boolean;
@@ -180,6 +181,7 @@
 
     setChecked('today-summary-show-input', config.showTodaySummaryHud ?? defaults.showTodaySummaryHud ?? true);
     setChecked('today-summary-collapsed-input', config.todaySummaryCollapsed ?? defaults.todaySummaryCollapsed ?? true);
+    setChecked('show-hud-shortcuts-input', config.showHudShortcuts ?? defaults.showHudShortcuts ?? true);
     const todaySummaryPosition = config.todaySummaryHudPos
       || defaults.todaySummaryHudPos
       || { left: 0, top: 200 };

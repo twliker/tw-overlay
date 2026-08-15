@@ -806,6 +806,7 @@ async function checkRendererHelpers(window: BrowserWindow): Promise<void> {
       addInput('today-summary-collapsed-input', '', true);
       addInput('today-summary-pos-left', '315');
       addInput('today-summary-pos-top', '140');
+      addInput('show-hud-shortcuts-input', '', true);
       const dockShortcutInput = addInput('shortcut-toggleDock');
       const clickThroughShortcutInput = addInput('shortcut-toggleClickThrough');
       const dockShortcutGuide = document.createElement('span');
@@ -1448,6 +1449,82 @@ async function checkFocusedChat(window: BrowserWindow): Promise<void> {
   assert.deepEqual(result.windowBounds, { left: 0, top: 0, rightGap: 0, bottomGap: 0 });
 }
 
+async function checkGameOverlayEditMode(window: BrowserWindow): Promise<void> {
+  const gameOverlayHtml = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'game-overlay.html'),
+    'utf8',
+  ).replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, '');
+  const editModeCode = fs.readFileSync(
+    path.join(projectRoot, 'dist', 'renderer', 'game-overlay', 'edit-mode.js'),
+    'utf8',
+  );
+  await window.loadURL(`data:text/html;base64,${Buffer.from(gameOverlayHtml).toString('base64')}`);
+
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      const applyCalls = [];
+      window.electronAPI = {
+        applySettings: (settings) => applyCalls.push(settings)
+      };
+
+      ${editModeCode}
+
+      const hasEditMode = Boolean(window.gameOverlayEditMode);
+      window.gameOverlayEditMode?.enterEditMode();
+      const isEditActive = document.body.classList.contains('hud-edit-mode');
+      const badgeCount = document.querySelectorAll('.hud-edit-badge').length;
+
+      window.gameOverlayEditMode?.exitEditMode(true);
+      const isEditEnded = !document.body.classList.contains('hud-edit-mode');
+
+      return {
+        hasEditMode,
+        isEditActive,
+        badgeCount,
+        isEditEnded,
+        applied: applyCalls.length > 0
+      };
+    })()
+  `);
+
+  assert.equal(result.hasEditMode, true, 'gameOverlayEditMode 전역 객체가 초기화되지 않았습니다.');
+  assert.equal(result.isEditActive, true, 'enterEditMode() 호출 시 body.hud-edit-mode 클래스가 적용되지 않았습니다.');
+  assert.equal(result.badgeCount, 4, '4개의 HUD 편집 뱃지가 생성되지 않았습니다.');
+  assert.equal(result.isEditEnded, true, 'exitEditMode() 호출 후 편집 모드가 정상 종료되지 않았습니다.');
+  assert.equal(result.applied, true, 'exitEditMode(true) 시 applySettings IPC가 호출되지 않았습니다.');
+}
+
+async function checkWelcomeGuideTabs(window: BrowserWindow): Promise<void> {
+  await window.loadFile(path.join(projectRoot, 'dist', 'welcome-guide.html'));
+  const result = await window.webContents.executeJavaScript(`
+    (() => {
+      const tabLabels = Array.from(document.querySelectorAll('.tab-btn')).map(btn => btn.textContent?.trim());
+      const totalPanels = document.querySelectorAll('.content-panel').length;
+      
+      // Tab 2 (게임 오버레이 HUD) 전환
+      switchTab(2);
+      const panel2Active = document.getElementById('panel-2')?.classList.contains('active');
+      const componentCards = document.querySelectorAll('#panel-2 .feature-bullet').length;
+
+      return {
+        tabLabels,
+        totalPanels,
+        panel2Active,
+        componentCards
+      };
+    })()
+  `);
+
+  assert.deepEqual(
+    result.tabLabels,
+    ['앱 소개', '필수 설정', '게임 오버레이 HUD', '전체화면 대응 팁', '알람음 설정', '단축키 요약'],
+    '가이드 6개 탭 레이블이 일치하지 않습니다.',
+  );
+  assert.equal(result.totalPanels, 6, '가이드 패널이 6개가 아닙니다.');
+  assert.equal(result.panel2Active, true, '게임 오버레이 탭 전환이 동작하지 않습니다.');
+  assert.equal(result.componentCards, 5, '게임 오버레이 5개 컴포넌트 설명 카드가 렌더링되지 않았습니다.');
+}
+
 async function main(): Promise<void> {
   app.commandLine.appendSwitch('disable-gpu');
   app.setPath('userData', testUserDataDirectory);
@@ -1474,6 +1551,8 @@ async function main(): Promise<void> {
     await checkRelicCalculator(window);
     await checkCoefficientDropdown(window);
     await checkFocusedChat(window);
+    await checkGameOverlayEditMode(window);
+    await checkWelcomeGuideTabs(window);
     console.log('Renderer behavior checks passed.');
   } finally {
     if (!window.isDestroyed()) window.destroy();

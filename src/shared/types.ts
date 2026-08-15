@@ -428,6 +428,7 @@ export interface AppConfig {
     // --- Buff Timer Settings ---
     buffTimerEnabled?: boolean;
     showBuffHud?: boolean;
+    showHudShortcuts?: boolean;
     buffTimerWarnSeconds?: number[];
     buffTimerAudioAlert?: boolean;
     buffTimerVisualAlert?: boolean;

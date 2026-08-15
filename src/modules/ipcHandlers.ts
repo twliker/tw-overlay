@@ -5,6 +5,7 @@ import { ipcMain, shell, app, BrowserWindow, dialog, screen } from 'electron';
 import * as path from 'path';
 import * as config from './config';
 import { AppConfig, QuickSlotItem, DEFAULT_CONFIG } from './constants';
+import { DEFAULT_HUD_POSITIONS } from '../shared/windowPositions';
 import * as fs from 'fs';
 import { resolveSafeChildFile } from './safePath';
 import { chatLogManager } from './chatLogManager';
@@ -73,6 +74,8 @@ function triggerGameOverlayEffect(
     } catch (_error) {}
   }, durationMs);
 
+
+
   const sendEffect = () => {
     if (overlayWin && !overlayWin.isDestroyed()) {
       overlayWin.webContents.send(channel);
@@ -137,6 +140,43 @@ export function register(): void {
 
   ipcMain.on('welcome-guide-open', () => {
     wm.createWelcomeGuideWindow();
+  });
+
+  ipcMain.on('set-game-overlay-edit-mode', (_e, enabled: boolean, saveOnExit: boolean = true) => {
+    let overlayWin = wm.getGameOverlayWindow();
+    if (!overlayWin || overlayWin.isDestroyed()) {
+      wm.createGameOverlayWindow();
+      overlayWin = wm.getGameOverlayWindow();
+    }
+    if (overlayWin && !overlayWin.isDestroyed()) {
+      if (enabled) {
+        overlayWin.setFocusable(true);
+        overlayWin.setIgnoreMouseEvents(false);
+        overlayWin.setAlwaysOnTop(true, 'screen-saver');
+        overlayWin.show();
+      } else {
+        overlayWin.setIgnoreMouseEvents(true, { forward: true });
+        overlayWin.setFocusable(false);
+        overlayWin.setAlwaysOnTop(false);
+      }
+      overlayWin.webContents.send('game-overlay-edit-mode', enabled, saveOnExit);
+    }
+  });
+
+  ipcMain.on('reset-game-overlay-positions', () => {
+    const defaultHudPositions = {
+      xpWidgetPos: { ...DEFAULT_HUD_POSITIONS.xp },
+      buffTimerHudPos: { ...DEFAULT_HUD_POSITIONS.buffTimer },
+      abandonedWidgetPos: { ...DEFAULT_HUD_POSITIONS.abandoned },
+      forgeQuestHudPos: { ...DEFAULT_HUD_POSITIONS.quest },
+      todaySummaryHudPos: { ...DEFAULT_HUD_POSITIONS.todaySummary },
+    };
+    config.save(defaultHudPositions);
+    const overlayWin = wm.getGameOverlayWindow();
+    if (overlayWin && !overlayWin.isDestroyed()) {
+      overlayWin.webContents.send('config-updated', config.load());
+      overlayWin.webContents.send('game-overlay-reset-positions');
+    }
   });
 
   ipcMain.on('trigger-jellyppy-rain-global', () => {

@@ -175,6 +175,16 @@ Object.assign(windowRegistry.chatOverlaySub2, {
   },
 } satisfies Partial<ManagedWindow>);
 
+Object.assign(windowRegistry.settings, {
+  onClose: () => {
+    if (gameOverlayWindow && !gameOverlayWindow.isDestroyed()) {
+      gameOverlayWindow.setIgnoreMouseEvents(true, { forward: true });
+      gameOverlayWindow.setFocusable(false);
+      gameOverlayWindow.setAlwaysOnTop(false);
+      gameOverlayWindow.webContents.send('game-overlay-edit-mode', false, true);
+    }
+  },
+} satisfies Partial<ManagedWindow>);
 Object.assign(windowRegistry.contentsChecker, {
   onClose: () => broadcastConfig(),
 } satisfies Partial<ManagedWindow>);

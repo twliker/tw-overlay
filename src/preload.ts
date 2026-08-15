@@ -87,6 +87,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setWindowPosition: (x: number, y: number) => ipcRenderer.send('set-window-position', x, y),
   welcomeGuideClose: () => ipcRenderer.send('welcome-guide-close'),
   welcomeGuideOpen: () => ipcRenderer.send('welcome-guide-open'),
+  setGameOverlayEditMode: (enabled: boolean, saveOnExit: boolean = true) =>
+    ipcRenderer.send('set-game-overlay-edit-mode', enabled, saveOnExit),
+  resetGameOverlayPositions: () => ipcRenderer.send('reset-game-overlay-positions'),
   closeApp: () => ipcRenderer.send('close-app'),
   toolbarMouseEnter: () => ipcRenderer.send('toolbar-mouse-enter'),
   toolbarMouseLeave: () => ipcRenderer.send('toolbar-mouse-leave'),
@@ -370,6 +373,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   timerDeleteRecord: (id: number) => ipcRenderer.send('timer-delete-record', id),
   timerToggleSession: (state: 'start' | 'stop') => ipcRenderer.send('timer-toggle-session', state),
 
+  onGameOverlayEditMode: (callback: (enabled: boolean, saveOnExit?: boolean) => void) =>
+    bindIpcListener('game-overlay-edit-mode', callback),
+  onGameOverlayResetPositions: (callback: () => void) =>
+    bindIpcListener('game-overlay-reset-positions', callback),
 
   cleanupAllListeners: () => {
     const events = [
@@ -384,7 +391,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
       'auto-select-equipment', 'auto-select-evolution',
       'quest-started', 'quest-update', 'quest-complete', 'quest-cancelled',
       'trigger-jellyppy-rain', 'trigger-firework', 'chat-log-status-changed',
-      'alarm-logs-updated', 'highlight-alarm-settings', 'timer-toggle', 'timer-updated'
+      'alarm-logs-updated', 'highlight-alarm-settings', 'timer-toggle', 'timer-updated',
+      'game-overlay-edit-mode', 'game-overlay-reset-positions'
     ];
     events.forEach(event => ipcRenderer.removeAllListeners(event));
   }

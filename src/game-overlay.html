@@ -1575,6 +1575,66 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
       pointer-events: none;
     }
+
+    body.hide-hud-shortcuts .hud-shortcut-badge {
+      display: none !important;
+    }
+
+    body.hide-hud-shortcuts #buff-hud-header {
+      display: none !important;
+    }
+
+    /* ── HUD 위치 편집 모드 (Edit Mode) ── */
+    body.hud-edit-mode {
+      background: rgba(15, 23, 42, 0.45) !important;
+      pointer-events: auto !important;
+    }
+
+    body.hud-edit-mode .hud-draggable {
+      pointer-events: auto !important;
+      cursor: grab !important;
+      outline: 2px dashed rgba(168, 85, 247, 0.75) !important;
+      outline-offset: 4px !important;
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.4) !important;
+      z-index: 9999 !important;
+      user-select: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+
+    body.hud-edit-mode .hud-draggable.is-dragging {
+      cursor: grabbing !important;
+      outline-color: #38bdf8 !important;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.6) !important;
+    }
+
+    body.hud-edit-mode .hud-draggable * {
+      user-select: none !important;
+    }
+
+    .hud-edit-badge {
+      display: none;
+    }
+
+    body.hud-edit-mode .hud-edit-badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      cursor: grab;
+    }
   </style>
 </head>
 
@@ -1804,6 +1864,7 @@ ELSO 0 P
   <script src="assets/ui-utils.js"></script>
   <script src="renderer/game-overlay/alerts.js"></script>
   <script src="renderer/game-overlay/today-summary.js"></script>
+  <script src="renderer/game-overlay/edit-mode.js"></script>
   <script>
     const gameOverlayAlerts = window.gameOverlayAlerts;
     // ── 타이머 HUD 상태 및 로직 정의 ──
@@ -2073,6 +2134,7 @@ ELSO 0 P
     }
 
     function applySafeHudPositions(config) {
+      if (window.gameOverlayEditMode?.isEditMode?.()) return;
       const recoveredSettings = {};
       const positionSpecs = [
         ['xp-hud', 'xpWidgetPos', config.xpWidgetPos || window.electronAPI.DEFAULT_CONFIG.xpWidgetPos],
@@ -2092,11 +2154,24 @@ ELSO 0 P
         }
       });
 
+      // 스톱워치 타이머 HUD: CSS 기본 스타일(상단 가로 정중앙: top: 24px, left: 50%, transform: translateX(-50%)) 완전 고정
+      const timerHud = document.getElementById('timer-hud');
+      if (timerHud) {
+        timerHud.style.left = '';
+        timerHud.style.top = '';
+        timerHud.style.bottom = '';
+        timerHud.style.transform = '';
+      }
+
       if (Object.keys(recoveredSettings).length > 0) {
         currentConfig = { ...currentConfig, ...recoveredSettings };
         window.electronAPI.applySettings(recoveredSettings);
       }
     }
+
+    window.__isTimerRunning = () => timerIsRunning;
+    window.__isAbandonedActive = () => abandonedActive;
+    window.__isQuestActive = () => isQuestActive;
 
     // 1초마다 경과 시간 실시간 업데이트
     setInterval(() => {
@@ -2162,7 +2237,11 @@ ELSO 0 P
     }
 
     function updateHudShortcutsDisplay(config) {
-      if (!config || !config.shortcuts) return;
+      if (!config) return;
+      const isShortcutsVisible = config.showHudShortcuts !== false;
+      document.body.classList.toggle('hide-hud-shortcuts', !isShortcutsVisible);
+
+      if (!config.shortcuts) return;
       const badges = document.querySelectorAll('.hud-shortcut-badge[data-shortcut-key]');
       badges.forEach((badge) => {
         const key = badge.getAttribute('data-shortcut-key');

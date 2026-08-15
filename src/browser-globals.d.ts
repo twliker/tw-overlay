@@ -35,6 +35,12 @@ interface GameOverlayAlerts {
   }): void;
 }
 
+interface GameOverlayEditMode {
+  enterEditMode(): void;
+  exitEditMode(save?: boolean): void;
+  isEditMode(): boolean;
+}
+
 interface SettingsSoundPreview {
   previewAlertSound(options: {
     soundElementId: string;
@@ -209,6 +215,10 @@ interface Window {
   showChatLogWarningBanner(options?: { variant?: 'overlay' }): void;
   bindChatLogStatusWarning(options?: { variant?: 'overlay' }): void;
   gameOverlayAlerts: GameOverlayAlerts;
+  gameOverlayEditMode?: GameOverlayEditMode;
+  __isTimerRunning?: () => boolean;
+  __isAbandonedActive?: () => boolean;
+  __isQuestActive?: () => boolean;
   settingsSoundPreview: SettingsSoundPreview;
   settingsListRendering: SettingsListRendering;
   settingsFormCollection: SettingsFormCollection;

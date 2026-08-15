@@ -330,6 +330,7 @@ function checkRendererResources() {
   const requiredSourceResources = [
     'src/renderer/game-overlay/alerts.ts',
     'src/renderer/game-overlay/devtools.ts',
+    'src/renderer/game-overlay/edit-mode.ts',
     'src/renderer/game-overlay/today-summary.ts',
     'src/renderer/hunting-exp-calculator.ts',
     'src/renderer/settings/sound-preview.ts',
@@ -376,13 +377,13 @@ function checkRendererResources() {
     settingsRoutes.map(route => route.label),
     [
       '앱 동작', '종료 리마인더',
-      '사이드바 & 독', '브라우저 오버레이', '퀵슬롯',
+      '사이드바 & 독', '게임 오버레이', '브라우저 오버레이', '퀵슬롯',
       '채팅 로그', '채팅 오버레이', '득템 & 외치기', '갤러리 알림', '거래 게시판',
       '기믹 알림', '도전과제 완료 알림', '오늘 요약 HUD',
       '효과음 볼륨', '알림 기록', '커스텀 알림음',
       '단축키 설정', '백업 & 복구', '데이터 보관', '네트워크 최적화', '버전 & 업데이트',
     ],
-    '설정 2depth 메뉴 21개가 의도한 순서와 구성으로 연결되어야 합니다.',
+    '설정 2depth 메뉴 22개가 의도한 순서와 구성으로 연결되어야 합니다.',
   );
   settingsRoutes.forEach(route => {
     assert.match(settingsPage, new RegExp(`id="section-${route.section}"`),
@@ -404,13 +405,17 @@ function checkRendererResources() {
     '설정 1depth와 가로 2depth 메뉴 연결 함수가 없습니다.');
   assert.match(settingsPage, /'display:sidebar': \{ groupId: 'display', routeIndex: 0 \}/,
     '사이드바/독 설정 바로가기 경로가 없습니다.');
+  assert.match(settingsPage, /'display:game-overlay': \{ groupId: 'display', routeIndex: 1 \}/,
+    '게임 오버레이 설정 바로가기 경로가 없습니다.');
   assert.match(settingsPage, /'data:retention': \{ groupId: 'data', routeIndex: 1 \}/,
     '모험일지 보관 설정 바로가기 경로가 없습니다.');
   const settingsShortcutTargets: Array<[string, string]> = [
     ['src/welcome-guide.html', 'chatlog'],
     ['src/welcome-guide.html', 'display:sidebar'],
+    ['src/welcome-guide.html', 'display:game-overlay'],
     ['src/welcome-guide.html', 'sound'],
     ['src/welcome-guide.html', 'shortcuts'],
+    ['src/welcome-guide.html', 'chatlog:sub-tab-today-summary'],
     ['src/diary.html', 'chatlog:sub-tab-loot'],
     ['src/diary.html', 'data:retention'],
     ['src/gallery.html', 'gallery'],
@@ -418,6 +423,9 @@ function checkRendererResources() {
     ['src/word-alarm.html', 'chatlog'],
     ['src/chatOverlayRenderer.ts', 'chatlog:sub-tab-overlay'],
     ['src/assets/ui-utils.ts', 'chatlog'],
+    ['src/xp-hud.html', 'display:game-overlay'],
+    ['src/magic-stone-calculator.html', 'display:game-overlay'],
+    ['src/buff-timer.html', 'display:game-overlay'],
   ];
   settingsShortcutTargets.forEach(([resource, target]) => {
     assert.match(read(resource), new RegExp(`toggleSettings\\(['"]${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]\\)`),
@@ -1568,6 +1576,7 @@ function checkPreloadDefaultConfigCompatibility() {
     'abandoned-update', 'abandoned-alert', 'abandoned-hide-now', 'chat-updated',
     'chat-history-cleared', 'chat-overlay-mode', 'chat-log-status-changed',
     'alarm-logs-updated', 'timer-toggle', 'timer-updated',
+    'game-overlay-edit-mode', 'game-overlay-reset-positions',
   ]);
 }
 
