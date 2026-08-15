@@ -13,10 +13,10 @@ import {
   sendToAllWindowsByPage,
   sendToFirstWindowByPage,
 } from './windowMessaging';
-import type { ChatChannel, ChatItem, FocusedChatState } from '../shared/types';
-import type { ChatParserEventMap } from '../shared/types';
+import type { ChatChannel, ChatItem, FocusedChatState, ChatParserEventMap } from '../shared/types';
 import { showSupportedDesktopNotification } from './desktopNotification';
-import { formatLootDiaryContent } from './itemAcquisition';
+import { formatLootDiaryContent, parseElsoMessage } from './itemAcquisition';
+export { parseElsoMessage };
 const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
 
 /**
@@ -304,8 +304,9 @@ class ChatLogProcessor {
       const cfg = config.load();
 
       // 엘소 포인트 누적 획득 체크 및 DB 반영
+      let elsoPoints = 0;
       try {
-        const elsoPoints = parseElsoMessage(data.message);
+        elsoPoints = parseElsoMessage(data.message);
         if (elsoPoints > 0) {
           const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
           diaryDb.addElsoPoints(data.date, timeOnly, elsoPoints);
@@ -315,7 +316,9 @@ class ChatLogProcessor {
       }
 
       // 엘소(Elso) 획득 표현을 한 설정으로 함께 필터링합니다.
-      const isTargetElso = /\[엘소\s*\d+포인트\]을\(를\)\s*\[\d+\]개\s*획득하였습니다/.test(data.message) ||
+      const isTargetElso = elsoPoints > 0 ||
+        /\[엘소\s*[\d,]+포인트\]/i.test(data.message) ||
+        /\[엘소\s*스크롤\s*\([\d,]+\s*포인트\)\]/i.test(data.message) ||
         /루미나의\s*회랑\s*ELSO\s*획득량\s*증가\s*효과로/i.test(data.message) ||
         /\[[\d,]+\]\s*ELSO를\s*습득했습니다/i.test(data.message);
       if (isTargetElso && cfg.chatOverlayShowElsoGain === false) {
@@ -354,6 +357,22 @@ class ChatLogProcessor {
 
     // 2-2. 경험치 변동 처리
     chatParser.on('XP_CHANGED', (data) => {
+      // 100억 단위 경험치 차감(경험의 정수 수동/자동 교환) 시 모험일지 및 요약에 기록합니다.
+      if (data.amount <= -9_000_000_000) {
+        const essenceCount = Math.round(Math.abs(data.amount) / 10_000_000_000);
+        if (essenceCount > 0) {
+          const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
+          diaryDb.addActivityLog(
+            data.date,
+            timeOnly,
+            'loot',
+            formatLootDiaryContent('경험의 정수'),
+            essenceCount,
+          );
+          showSupportedDesktopNotification('아이템 획득 알림', `경험의 정수 ${essenceCount}개를 교환했습니다.`);
+        }
+      }
+
       const cfg = config.load();
       if (cfg.chatOverlayShowXpGain === false) {
         return;
@@ -829,48 +848,3 @@ class ChatLogProcessor {
 }
 
 export const chatLogProcessor = new ChatLogProcessor();
-
-function parseElsoMessage(msg: string): number {
-  // 1. [엘소 N포인트]을(를) [K]개 획득하였습니다.
-  const match1 = msg.match(/\[엘소\s*([\d,]+)포인트\]을\(를\)\s*\[([\d,]+)\]개\s*획득하였습니다/);
-  if (match1) {
-    const pt = parseInt(match1[1].replace(/,/g, ''), 10);
-    const count = parseInt(match1[2].replace(/,/g, ''), 10);
-    return pt * count;
-  }
-
-  // 2. [엘소 스크롤 (N 포인트)]을(를) [K]개 획득하였습니다.
-  const match2 = msg.match(/\[엘소\s*스크롤\s*\(([\d,]+)\s*포인트\)\]을\(를\)\s*\[([\d,]+)\]개\s*획득하였습니다/);
-  if (match2) {
-    const pt = parseInt(match2[1].replace(/,/g, ''), 10);
-    const count = parseInt(match2[2].replace(/,/g, ''), 10);
-    return pt * count;
-  }
-
-  // 3. 콘텐츠 클리어 보상 등 (대괄호 없는 수량 매칭용)
-  // 예: 콘텐츠 클리어 기본 보상으로 [엘소 스크롤 (50 포인트)] 아이템을 5개 획득하였습니다
-  const match3 = msg.match(/\[엘소\s*스크롤\s*\(([\d,]+)\s*포인트\)\]/);
-  if (match3) {
-    // 수량(개수)이 명시적으로 적힌 텍스트가 있을 때만 매칭 성공 처리
-    const countMatch = msg.match(/아이템을\s*([\d,]+)개\s*획득/);
-    if (countMatch) {
-      const pt = parseInt(match3[1].replace(/,/g, ''), 10);
-      const count = parseInt(countMatch[1].replace(/,/g, ''), 10);
-      return pt * count;
-    }
-  }
-
-  // 4. 루미나의 회랑 ELSO 획득량 증가 효과로 [N] ELSO 포인트를 추가로 획득했습니다.
-  const match4 = msg.match(/루미나의\s*회랑\s*ELSO\s*획득량\s*증가\s*효과로\s*\[([\d,]+)\]\s*ELSO\s*포인트를\s*추가로\s*획득(?:했|하였)습니다/);
-  if (match4) {
-    return parseInt(match4[1].replace(/,/g, ''), 10);
-  }
-
-  // 5. [N]ELSO를 습득했습니다.
-  const match5 = msg.match(/\[([\d,]+)\]\s*ELSO를\s*습득했습니다/i);
-  if (match5) {
-    return parseInt(match5[1].replace(/,/g, ''), 10);
-  }
-
-  return 0;
-}

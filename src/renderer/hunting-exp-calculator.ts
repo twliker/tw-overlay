@@ -103,9 +103,16 @@
     return button;
   }
 
+  function updateDopingCount(): void {
+    const activeCount = dopings.filter(item => item.enabled).length;
+    const count = byId('doping-count');
+    if (count) count.textContent = `${activeCount}/${dopings.length}개 적용`;
+  }
+
   function renderDopings(): void {
     const list = byId<HTMLDivElement>('doping-list');
     if (!list) return;
+    const prevScrollTop = list.scrollTop;
     list.replaceChildren();
     const query = (byId<HTMLInputElement>('doping-search')?.value || '').trim().toLocaleLowerCase('ko');
     const filtered = dopings.filter(item => !query
@@ -155,9 +162,33 @@
       meta.textContent = [item.duration || '미정', item.note].filter(Boolean).join(' · ');
       info.append(title, meta);
 
-      const percent = document.createElement('span');
-      percent.className = 'percent-badge';
-      percent.textContent = `+${item.percent.toLocaleString()}%`;
+      let percentElement: HTMLElement;
+      if (item.id === 'core-siokan') {
+        const wrap = document.createElement('label');
+        wrap.className = 'percent-input-wrap';
+        wrap.title = '시오칸 코어 경험치 증가율 직접 입력';
+        const prefix = document.createElement('span');
+        prefix.textContent = '+';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = '100000';
+        input.step = '1';
+        input.value = String(item.percent);
+        input.dataset.action = 'percent-input';
+        input.dataset.id = item.id;
+        input.className = 'percent-input';
+        input.setAttribute('aria-label', `${item.name} 증가율 직접 입력`);
+        const suffix = document.createElement('span');
+        suffix.textContent = '%';
+        wrap.append(prefix, input, suffix);
+        percentElement = wrap;
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'percent-badge';
+        badge.textContent = `+${item.percent.toLocaleString()}%`;
+        percentElement = badge;
+      }
 
       const actions = document.createElement('div');
       actions.className = 'row-actions';
@@ -165,14 +196,13 @@
         actionButton('edit-doping', item.id, 'pencil', '수정'),
         actionButton('delete-doping', item.id, 'trash-2', '삭제', true),
       );
-      row.append(checkbox, imageBox, info, percent, actions);
+      row.append(checkbox, imageBox, info, percentElement, actions);
       list.append(row);
     });
 
-    const activeCount = dopings.filter(item => item.enabled).length;
-    const count = byId('doping-count');
-    if (count) count.textContent = `${activeCount}/${dopings.length}개 적용`;
+    updateDopingCount();
     window.lucide?.createIcons();
+    if (prevScrollTop > 0) list.scrollTop = prevScrollTop;
   }
 
   function renderGrounds(): void {
@@ -332,15 +362,45 @@
   });
   byId('close-window-btn')?.addEventListener('click', () => window.close());
 
-  byId('doping-list')?.addEventListener('change', event => {
+  byId('doping-list')?.addEventListener('input', event => {
     const target = event.target as HTMLInputElement;
-    if (target.dataset.action !== 'toggle-doping') return;
+    if (target.dataset.action !== 'percent-input') return;
     const item = dopings.find(doping => doping.id === target.dataset.id);
     if (!item) return;
-    item.enabled = target.checked;
-    renderDopings();
+    const value = Math.min(finiteNumber(target.value), 100_000);
+    item.percent = value;
     calculateAndRender();
-    persist();
+  });
+
+  byId('doping-list')?.addEventListener('change', event => {
+    const target = event.target as HTMLInputElement;
+    if (target.dataset.action === 'toggle-doping') {
+      const item = dopings.find(doping => doping.id === target.dataset.id);
+      if (!item) return;
+      item.enabled = target.checked;
+      const row = target.closest<HTMLElement>('.doping-row');
+      if (row) row.classList.toggle('active', item.enabled);
+      updateDopingCount();
+      calculateAndRender();
+      persist();
+      return;
+    }
+    if (target.dataset.action === 'percent-input') {
+      const item = dopings.find(doping => doping.id === target.dataset.id);
+      if (!item) return;
+      const value = Math.min(finiteNumber(target.value), 100_000);
+      item.percent = value;
+      target.value = String(value);
+      calculateAndRender();
+      persist();
+    }
+  });
+
+  byId('doping-list')?.addEventListener('keydown', event => {
+    const target = event.target as HTMLElement;
+    if (event.key === 'Enter' && target.classList.contains('percent-input')) {
+      (target as HTMLInputElement).blur();
+    }
   });
   byId('doping-list')?.addEventListener('click', event => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');

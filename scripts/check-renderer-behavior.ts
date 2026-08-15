@@ -412,6 +412,7 @@ async function checkTodaySummaryRenderer(window: BrowserWindow): Promise<void> {
 async function checkTodaySummarySettingsLayout(window: BrowserWindow): Promise<void> {
   window.setContentSize(1100, 720);
   await window.loadFile(path.join(projectRoot, 'dist', 'settings.html'));
+  await waitForSelector(window, '#today-summary-hud-settings-card');
   const result = await window.webContents.executeJavaScript(`
     (() => {
       document.getElementById('loading-overlay')?.remove();
@@ -509,6 +510,7 @@ async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
       const firstToggle = document.querySelector('[data-action="toggle-doping"]');
       firstToggle.checked = false;
       firstToggle.dispatchEvent(new Event('change', { bubbles: true }));
+      scrollMetrics.afterToggleTop = dopingList.scrollTop;
       const afterToggle = document.getElementById('applied-percent').textContent;
 
       const ground = document.getElementById('ground-select');
@@ -522,6 +524,15 @@ async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
       happy.checked = false;
       happy.dispatchEvent(new Event('change', { bubbles: true }));
 
+      const siokanInput = document.querySelector('[data-action="percent-input"][data-id="core-siokan"]');
+      const siokanInitialValue = siokanInput ? siokanInput.value : '';
+      if (siokanInput) {
+        siokanInput.value = '400';
+        siokanInput.dispatchEvent(new Event('input', { bubbles: true }));
+        siokanInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const afterSiokanChange = document.getElementById('applied-percent').textContent;
+
       document.getElementById('add-doping-btn').click();
       document.getElementById('editor-name').value = '<img id="injected-hunting">테스트 도핑';
       document.getElementById('editor-value').value = '25';
@@ -533,6 +544,8 @@ async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
         initial,
         scrollMetrics,
         afterToggle,
+        siokanInitialValue,
+        afterSiokanChange,
         finalPerKill: document.getElementById('xp-per-kill').textContent,
         finalPerHour: document.getElementById('xp-per-hour').textContent,
         finalEssence: document.getElementById('essence-per-hour').textContent,
@@ -544,8 +557,10 @@ async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
     })()
   `) as {
     initial: { applied: string; perKill: string; perHour: string; eok: string; essence: string; essenceImage: string; dopingImages: string[]; count: string };
-    scrollMetrics: { clientHeight: number; scrollHeight: number; initialTop: number; scrolledTop: number };
+    scrollMetrics: { clientHeight: number; scrollHeight: number; initialTop: number; scrolledTop: number; afterToggleTop: number };
     afterToggle: string;
+    siokanInitialValue: string;
+    afterSiokanChange: string;
     finalPerKill: string;
     finalPerHour: string;
     finalEssence: string;
@@ -577,10 +592,14 @@ async function checkHuntingExpCalculator(window: BrowserWindow): Promise<void> {
   assert.equal(result.scrollMetrics.initialTop, 0);
   assert.ok(result.scrollMetrics.scrolledTop > 0,
     '도핑 목록의 스크롤 위치가 변경되지 않습니다.');
+  assert.equal(result.scrollMetrics.afterToggleTop, result.scrollMetrics.scrolledTop,
+    '체크박스 토글 시 스크롤 위치가 최상단으로 초기화되지 않아야 합니다.');
   assert.equal(result.afterToggle, '4,795%');
-  assert.equal(result.finalPerKill, '47,971,000');
-  assert.equal(result.finalPerHour, '47,971,000,000');
-  assert.equal(result.finalEssence, '약 4.8개');
+  assert.equal(result.siokanInitialValue, '380');
+  assert.equal(result.afterSiokanChange, '4,815%');
+  assert.equal(result.finalPerKill, '48,167,000');
+  assert.equal(result.finalPerHour, '48,167,000,000');
+  assert.equal(result.finalEssence, '약 4.82개');
   assert.equal(result.injectedCount, 0);
   assert.equal(result.customName, '<img id="injected-hunting">테스트 도핑');
   assert.ok(result.savedCount >= 5);
@@ -608,7 +627,12 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
       const originalRandom = Math.random;
       Math.random = () => 0;
       document.getElementById('simulate-btn').click();
-      Math.random = originalRandom;
+      let closedByEscape = false;
+      const originalClose = window.close;
+      window.close = () => { closedByEscape = true; };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      window.close = originalClose;
+
       return {
         expectationText,
         simulationVisible: !document.getElementById('simulation-panel').classList.contains('hidden'),
@@ -616,9 +640,10 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
         currentGuide: document.getElementById('current-guide').textContent,
         statLabels: Array.from(document.querySelectorAll('#stat-inputs label')).map(label => label.textContent.trim()),
         statValues: Array.from(document.querySelectorAll('[data-relic-stat]')).map(input => input.value),
+        closedByEscape,
       };
     })()
-  `) as { expectationText: string; simulationVisible: boolean; simulationText: string; currentGuide: string; statLabels: string[]; statValues: string[] };
+  `) as { expectationText: string; simulationVisible: boolean; simulationText: string; currentGuide: string; statLabels: string[]; statValues: string[]; closedByEscape: boolean };
   assert.match(result.expectationText, /25회/);
   assert.match(result.expectationText, /달의 파편 750개/);
   assert.match(result.expectationText, /6억 1,250만 SEED/);
@@ -627,6 +652,7 @@ async function checkRelicCalculator(window: BrowserWindow): Promise<void> {
   assert.match(result.currentGuide, /합계 MAX 1,000/);
   assert.deepEqual(result.statLabels, ['찌르기 공격력', '베기 공격력', '마법 공격력', '명중률 보정', '크리티컬']);
   assert.deepEqual(result.statValues, ['199', '199', '199', '199', '199']);
+  assert.equal(result.closedByEscape, true);
 }
 
 async function checkContentsOrderingPersistence(): Promise<void> {

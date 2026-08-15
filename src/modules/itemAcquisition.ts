@@ -21,10 +21,10 @@ export function formatLootDiaryContent(itemName: string): string {
   return `[득템] ${normalizedName}`;
 }
 
-const ACQUISITION_VERB = '(?:획득\\s*(?:하였|했)습니다|습득\\s*(?:하였|했)습니다|입수\\s*(?:하였|했)습니다)';
+const ACQUISITION_VERB = '(?:(?:추가로\\s+)?(?:획득\\s*(?:하였|했)습니다|습득\\s*(?:하였|했)습니다|입수\\s*(?:하였|했)습니다))';
 const PET_PICKUP_RE = new RegExp(`^펫이\\s*\\[(.+?)\\](?:을\\(를\\)|을|를)?\\s*주웠습니다\\.?$`);
 const BRACKET_ITEM_RE = new RegExp(
-  `\\[([^\\]]+)\\]\\s*(?:을\\(를\\)|을|를)?\\s*(?:아이템을\\s*)?(?:\\[?([\\d,]+)\\]?개(?:를|을)?\\s*)?${ACQUISITION_VERB}`,
+  `\\[([^\\]]+)\\]\\s*(?:을\\(를\\)|을|를)?\\s*(?:아이템(?:을\\(를\\)|을|를)?\\s*)?(?:추가로\\s*)?(?:\\[?([\\d,]+)\\]?개(?:를|을)?\\s*)?${ACQUISITION_VERB}`,
 );
 const PLAIN_ITEM_RE = new RegExp(
   `^(누군가\\s+)?(.{1,60}?)\\s+([\\d,]+)개(?:를|을)?\\s+${ACQUISITION_VERB}`,
@@ -63,6 +63,11 @@ export function parseItemAcquisition(
 ): ItemAcquisition | null {
   const normalized = message.replace(/\s+/g, ' ').trim();
   if (!normalized) return null;
+
+  // 경험치 차감 후 발생하는 경험의 정수 자동 교환 안내 메시지는 XP_CHANGED 이벤트에서 일지 기록을 전담하므로 중복 득템 파싱에서 제외합니다.
+  if (/^경험치\s*[\d,억만\s]+(?:이|가)?\s*차감되고.*경험의\s*정수.*획득/i.test(normalized)) {
+    return null;
+  }
 
   const petMatch = normalized.match(PET_PICKUP_RE);
   if (petMatch) {
@@ -188,4 +193,52 @@ export function parseItemAcquisition(
     }
   }
   return null;
+}
+
+/** 다양한 형태의 엘소(Elso) 획득 메시지에서 최종 포인트 총합을 계산합니다. */
+export function parseElsoMessage(msg: string): number {
+  // 1. [엘소 스크롤 (N 포인트)] 관련 다양한 획득 패턴 (단품, 복수 개수, 클리어 보상, 1+1 등)
+  const scrollMatch = msg.match(/\[엘소\s*스크롤\s*\(([\d,]+)\s*포인트\)\]/);
+  if (scrollMatch) {
+    const pt = parseInt(scrollMatch[1].replace(/,/g, ''), 10);
+    // 개수 매칭: [K]개, K개, 아이템을 K개, 아이템을 [K]개 등
+    const countMatch = msg.match(/(?:아이템(?:을\(를\)|을|를)?\s*)?\[?([\d,]+)\]?개(?:를|을)?\s*(?:더\s*)?(?:획득|습득|입수)/);
+    const count = countMatch ? parseInt(countMatch[1].replace(/,/g, ''), 10) : 1;
+    return pt * count;
+  }
+
+  // 2. [엘소 N포인트] 관련 획득 패턴 (단품, 복수 개수 등)
+  const pointItemMatch = msg.match(/\[엘소\s*([\d,]+)포인트\]/);
+  if (pointItemMatch) {
+    const pt = parseInt(pointItemMatch[1].replace(/,/g, ''), 10);
+    const countMatch = msg.match(/(?:아이템(?:을\(를\)|을|를)?\s*)?\[?([\d,]+)\]?개(?:를|을)?\s*(?:더\s*)?(?:획득|습득|입수)/);
+    const count = countMatch ? parseInt(countMatch[1].replace(/,/g, ''), 10) : 1;
+    return pt * count;
+  }
+
+  // 3. 일일 보상으로 N Elso 포인트 획득
+  const dailyMatch = msg.match(/일일\s+보상으로\s+([\d,]+)\s*Elso\s*포인트/i);
+  if (dailyMatch) {
+    return parseInt(dailyMatch[1].replace(/,/g, ''), 10);
+  }
+
+  // 4. 루미나의 회랑 ELSO 획득량 증가 효과로 [N] ELSO 포인트를 추가로 획득했습니다.
+  const match4 = msg.match(/루미나의\s*회랑\s*ELSO\s*획득량\s*증가\s*효과로\s*\[([\d,]+)\]\s*ELSO\s*포인트를\s*추가로\s*획득(?:했|하였)습니다/i);
+  if (match4) {
+    return parseInt(match4[1].replace(/,/g, ''), 10);
+  }
+
+  // 5. [N] ELSO 포인트 추가 획득 (이벤트/보너스)
+  const matchBonus = msg.match(/\[([\d,]+)\]\s*ELSO\s*포인트를\s*추가로\s*획득/i);
+  if (matchBonus) {
+    return parseInt(matchBonus[1].replace(/,/g, ''), 10);
+  }
+
+  // 6. [N]ELSO를 습득했습니다.
+  const match5 = msg.match(/\[([\d,]+)\]\s*ELSO를\s*습득했습니다/i);
+  if (match5) {
+    return parseInt(match5[1].replace(/,/g, ''), 10);
+  }
+
+  return 0;
 }

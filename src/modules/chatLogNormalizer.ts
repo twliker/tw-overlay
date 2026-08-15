@@ -51,6 +51,8 @@ function isExplicitContinuation(previousText: string, currentText: string): bool
   return (
     /[습합됩입]$/u.test(previousText) && /^니다(?:\b|[.!?♪…]|$)/u.test(currentText)
   ) || (
+    /[습합됩입]?니$/u.test(previousText) && /^다(?:\b|[.!?♪…]|$)/u.test(currentText)
+  ) || (
     /같으$/u.test(previousText) && /^니(?:\s|까|다|$)/u.test(currentText)
   ) || (
     /처$/u.test(previousText) && /^치/u.test(currentText)
@@ -64,7 +66,7 @@ function isLikelyIncomplete(line: ParsedLogLine): boolean {
   if (!text) return false;
   if (hasUnclosedPair(text)) return true;
   if (hasCompleteEnding(text)) return false;
-  return /(?:[습합됩입]|같으|처)$/u.test(text)
+  return /(?:[습합됩입니]|같으|처)$/u.test(text)
     || /&(?:nbsp)?$/iu.test(text);
 }
 

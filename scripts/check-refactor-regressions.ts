@@ -1862,6 +1862,12 @@ function checkChatLogNormalizationAndItemAcquisition(): void {
   assert.equal(merged.length, 1);
   assert.match(merged[0], /적용되었습니다<\/font>/);
 
+  const elsoSplitFirst = `${prefix}콘텐츠 클리어 기본 보상으로 [엘소 스크롤 (50 포인트)] 아이템을 15개 획득하였습니</font></br>`;
+  const elsoSplitSecond = `${prefix}다.</font></br>`;
+  const elsoMerged = normalizeChatLogLines([elsoSplitFirst, elsoSplitSecond]);
+  assert.equal(elsoMerged.length, 1);
+  assert.match(elsoMerged[0], /15개 획득하였습니다\.<\/font>/);
+
   const distinct = normalizeChatLogLines([
     `${prefix}[머큐리얼 케이브 코어] 효과가 발동되었습니다.</font></br>`,
     `${prefix}[어비스 코어] 효과가 발동되었습니다.</font></br>`,
@@ -1925,13 +1931,47 @@ function checkChatLogNormalizationAndItemAcquisition(): void {
   assert.deepEqual(parseItemAcquisition('[엘소 50포인트]을(를) [2]개 획득하였습니다.'), {
     itemName: 'ELSO', count: 100, source: 'direct', isOwn: true,
   });
+
+  const { parseElsoMessage } = require(path.join(projectRoot, 'dist/modules/itemAcquisition.js')) as {
+    parseElsoMessage(msg: string): number;
+  };
+  assert.equal(parseElsoMessage('콘텐츠 클리어 기본 보상으로 [엘소 스크롤 (50 포인트)] 아이템을 15개 획득하였습니다.'), 750);
+  assert.equal(parseElsoMessage('[엘소 스크롤 (50 포인트)] 15개를 획득했습니다.'), 750);
+  assert.equal(parseElsoMessage('[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.'), 10);
+  assert.equal(parseElsoMessage('[엘소 스크롤 (10 포인트)]을(를) 획득하였습니다.'), 10);
+  assert.equal(parseElsoMessage('[엘소 50포인트]을(를) [2]개 획득하였습니다.'), 100);
+  assert.equal(parseElsoMessage('일일 보상으로 1,000 Elso 포인트를 획득하였습니다.'), 1000);
+  assert.equal(parseElsoMessage('루미나의 회랑 ELSO 획득량 증가 효과로 [500] ELSO 포인트를 추가로 획득했습니다.'), 500);
+  assert.equal(parseElsoMessage('[50]ELSO를 습득했습니다.'), 50);
   assert.deepEqual(parseItemAcquisition('테스터 : 금화 주머니를 획득했습니다.', { isSelfChat: true }), {
     itemName: '금화 주머니', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[경험의 정수] 아이템을 1개 획득하였습니다.'), {
+    itemName: '경험의 정수', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[경험의 정수] 아이템을 획득하였습니다.'), {
+    itemName: '경험의 정수', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('보급품 탈환 성공 보상으로 경험의 정수 1개를 획득했습니다.'), {
+    itemName: '경험의 정수', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('보급품 탈환 성공 보상으로 경험의 정수 1개와 3000만 Seed를 획득했습니다.'), {
+    itemName: '경험의 정수', count: 1, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[경험의 정수] 아이템을 10개 획득하였습니다.'), {
+    itemName: '경험의 정수', count: 10, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('달여왕 군대 훈련소 클리어 보상으로 경험의 정수 2개를 획득했습니다.'), {
+    itemName: '경험의 정수', count: 2, source: 'direct', isOwn: true,
+  });
+  assert.deepEqual(parseItemAcquisition('[경험의 정수] 아이템을 추가로 획득하였습니다.'), {
+    itemName: '경험의 정수', count: 1, source: 'direct', isOwn: true,
   });
   [
     '콘텐츠 클리어 보상으로 3500만 SEED를 획득했습니다.',
     '탐험 포인트를 10만큼 획득하였습니다.',
     '수호의 가호(피해 저항 +15%) 효과를 획득했습니다.',
+    '경험치 100억이 차감되고, 경험의 정수 1개를 획득 하였습니다.',
   ].forEach(message => assert.equal(
     parseItemAcquisition(message),
     null,
@@ -1940,6 +1980,8 @@ function checkChatLogNormalizationAndItemAcquisition(): void {
 
   const { chatParser } = require(path.join(projectRoot, 'dist/modules/chatParser.js')) as {
     chatParser: {
+      on(event: string, listener: (data: any) => void): void;
+      off(event: string, listener: (data: any) => void): void;
       once(event: string, listener: (data: { itemName: string; count: number; source: string; isOwn: boolean }) => void): void;
       parseLine(line: string): void;
     };
@@ -1955,6 +1997,43 @@ function checkChatLogNormalizationAndItemAcquisition(): void {
     },
     { itemName: '머큐리얼 케이브 코어', count: 1, source: 'pet' },
   );
+  const userLogLines = [
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">[달여왕 군단 훈장] 을(를) 1개 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">콘텐츠 클리어 보상으로 3500만 SEED를 획득했습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">콘텐츠 클리어 기본 보상으로 [엘소 스크롤 (50 포인트)] 아이템을 15개 획득하였습니</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">[이클립스 코어 상자] 아이템을 20개 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">[셀리니아코스의 보관 주머니] 아이템을 1개 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">[달여왕 군단 훈장] 을(를) 1개 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">앞서 획득한 달여왕 군단 훈장 훈장은 [1+1] 이벤트를 통해 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (50 포인트)] 15개를 획득했습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">앞서 획득한 엘소 스크롤 (50 포인트) 아이템은 [1+1] 이벤트를 통해 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">[셀리니아코스의 보관 주머니] 1개를 획득했습니다.</font></br>',
+    '<font size="2" color="white"> [ 0시 25분 25초] </font> <font size="2" color="#ff64ff">앞서 획득한 셀리니아코스의 보관 주머니 아이템은 [1+1] 이벤트를 통해 획득하였습니</font></br>',
+    '<font size="2" color="white"> [13시 34분 24초] </font> <font size="2" color="#ff64ff">전기세비싸님이 팀을 탈퇴하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 25초] </font> <font size="2" color="#ff64ff">[스매쉬]님이 [5000]의 HP를 회복시켜 주었습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 26초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 27초] </font> <font size="2" color="#ff64ff">[스매쉬]님이 [5000]의 HP를 회복시켜 주었습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 27초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 27초] </font> <font size="2" color="#c896c8">외치기 : 베한계 이클리스트 500베 효과 삽니다 Click [소온]</font></br>',
+    '<font size="2" color="white"> [13시 34분 28초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 28초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 29초] </font> <font size="2" color="#ff64ff">[스매쉬]님이 [5000]의 HP를 회복시켜 주었습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 29초] </font> <font size="2" color="#ff64ff">피버 효과가 종료되었습니다</font></br>',
+    '<font size="2" color="white"> [13시 34분 29초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 29초] </font> <font size="2" color="#ff64ff">[엘소 스크롤 (10 포인트)] 아이템을 획득하였습니다.</font></br>',
+    '<font size="2" color="white"> [13시 34분 30초] </font> <font size="2" color="#94ddfa">슈테리히트 : 흠</font></br>',
+  ];
+  const normalizedUserLogs = normalizeChatLogLines(userLogLines);
+  let totalParsedElso = 0;
+  const userLootListener = (data: { message: string }) => {
+    totalParsedElso += parseElsoMessage(data.message);
+  };
+  chatParser.on('ITEM_LOOTED', userLootListener);
+  normalizedUserLogs.forEach(l => chatParser.parseLine(l));
+  chatParser.off('ITEM_LOOTED', userLootListener);
+  assert.equal(totalParsedElso, 1560, `사용자 로그에서 총 1560 엘소가 감지되어야 하나 ${totalParsedElso}가 감지되었습니다.`);
+
   const rewardAcquisitions: Array<{ itemName: string; count: number; source: string; isOwn: boolean }> = [];
   chatParser.once('ITEM_LOOTED', data => { rewardAcquisitions.push(data); });
   chatParser.parseLine(`${prefix}오케스트라 룸 보상으로 경험의 정수 2개를 획득했습니다.</font></br>`);

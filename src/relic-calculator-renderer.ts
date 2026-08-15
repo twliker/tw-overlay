@@ -81,4 +81,10 @@ side.addEventListener('change', renderStatInputs); difficulty.addEventListener('
 document.querySelectorAll<HTMLButtonElement>('.tab').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active')); button.classList.add('active'); const simulation = button.dataset.tab === 'simulation'; $('simulation-panel').classList.toggle('hidden', !simulation); $('expectation-panel').classList.toggle('hidden', simulation); }));
 $('simulate-btn').addEventListener('click', () => render('simulation-result', api.runSimulation(input()), true));
 $('expectation-btn').addEventListener('click', () => render('expectation-result', api.calculateExpectation(input()), false));
-render('expectation-result', api.calculateExpectation(input()), false); (window as any).lucide?.createIcons();
+render('expectation-result', api.calculateExpectation(input()), false);
+(window as any).lucide?.createIcons();
+if ((window as any).bindEscapeClose) (window as any).bindEscapeClose();
+window.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (e.key === 'Escape') window.close();
+});
+

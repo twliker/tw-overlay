@@ -35,8 +35,7 @@ class XpTracker {
   private static readonly DEBUG_XP_MULTIPLIER = 1;
   private _xpSinceLastExchange = 0;
   private _sessionEssenceCount = 0;
-
-
+  private _lastAlertTier = 0;
 
   // 도전과제 추적 상태
   private _questActive = false;
@@ -89,9 +88,11 @@ class XpTracker {
 
       // 정수 교환 감지
       if (data.amount <= -9_000_000_000) {
-        this._xpSinceLastExchange = 0;
-        this._sessionEssenceCount++;
-
+        const exchangedCount = Math.round(Math.abs(data.amount) / XpTracker.ESSENCE_XP);
+        this._sessionEssenceCount += Math.max(1, exchangedCount);
+        // 잔여 경험치 보존: 110억 중 100억 교환 시 10억 보존
+        this._xpSinceLastExchange = Math.max(0, this._xpSinceLastExchange + data.amount);
+        this._lastAlertTier = Math.floor(Math.max(0, this._xpSinceLastExchange - XpTracker.ESSENCE_BUFFER) / XpTracker.ESSENCE_XP);
       }
 
       const cfg = config.load();
@@ -119,9 +120,10 @@ class XpTracker {
           }
         }
 
-        if (this._xpSinceLastExchange >= XpTracker.ESSENCE_XP + XpTracker.ESSENCE_BUFFER) {
+        const currentTier = Math.floor(Math.max(0, this._xpSinceLastExchange - XpTracker.ESSENCE_BUFFER) / XpTracker.ESSENCE_XP);
+        if (currentTier > this._lastAlertTier) {
           this._fireEssenceAlert();
-          this._xpSinceLastExchange -= XpTracker.ESSENCE_XP;
+          this._lastAlertTier = currentTier;
         }
       }
 
@@ -259,6 +261,7 @@ class XpTracker {
     this._lastMinuteTimestamp = Math.floor(Date.now() / 60000);
     this._xpSinceLastExchange = 0;
     this._sessionEssenceCount = 0;
+    this._lastAlertTier = 0;
 
     log('[XP_TRACKER] XP 세션 초기화됨');
 

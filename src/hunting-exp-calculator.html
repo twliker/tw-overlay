@@ -37,6 +37,10 @@
     .doping-name { overflow: hidden; color: #e2e8f0; font-size: 13px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
     .doping-meta { overflow: hidden; margin-top: 3px; color: #64748b; font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
     .percent-badge { min-width: 67px; border: 1px solid rgba(45,212,191,.16); border-radius: 8px; background: rgba(20,184,166,.1); color: #5eead4; font: 800 12px 'JetBrains Mono', monospace; text-align: center; padding: 5px 7px; }
+    .percent-input-wrap { display: inline-flex; align-items: center; gap: 2px; border: 1px solid rgba(45,212,191,.35); border-radius: 8px; background: rgba(15,23,42,.85); color: #5eead4; font: 800 12px 'JetBrains Mono', monospace; padding: 2px 6px; transition: .16s; }
+    .percent-input-wrap:focus-within { border-color: rgba(45,212,191,.8); box-shadow: 0 0 0 2px rgba(20,184,166,.2); background: rgba(13,148,136,.15); }
+    .percent-input { width: 52px; border: none; background: transparent; color: #5eead4; font: 800 12px 'JetBrains Mono', monospace; text-align: right; outline: none; padding: 2px 0; -moz-appearance: textfield; }
+    .percent-input::-webkit-inner-spin-button, .percent-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .row-actions { display: flex; gap: 3px; opacity: .35; transition: .16s; }
     .doping-row:hover .row-actions { opacity: 1; }
     .row-action { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 7px; color: #94a3b8; transition: .16s; }
