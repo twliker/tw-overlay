@@ -5,21 +5,20 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.5.0-violet.svg)
+![Version](https://img.shields.io/badge/version-2.5.1-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.5.0 (2026.08.15)
-이번 업데이트는 게임 오버레이 HUD의 마우스 드래그 위치 이동 편집 모드 지원, HUD별 단축키 미니 뱃지 표시, 숙제 체크리스트 카테고리 간 이동 및 어벤던로드 편의성·안정성이 개선된 **v2.5.0** 기능 업데이트입니다.
+## 🚀 최신 버전: v2.5.1 (2026.08.16)
+이번 업데이트는 경험의 정수 및 엘소 감지 파싱 오류 수정, 사냥 경험치 계산기 시오칸 코어 직접 입력 지원 및 렐릭 강화 창 단축키 편의성이 개선된 **v2.5.1** 패치 업데이트입니다.
 
-- **🎮 게임 오버레이 위치 편집 모드: 설정에서 '위치 설정'을 눌러 모든 HUD를 마우스 드래그로 자유롭게 배치**
-- **⌨️ 게임 오버레이 HUD 단축키 미니 뱃지: 토글 가능한 HUD 창에 직관적인 단축키(C, S, A 등) 표시**
-- **📋 숙제 체크리스트 카테고리 간 드래그 이동 & 헤더 소리 설정 바로가기 추가**
-- **✨ 어벤던로드 HUD 토글 단축키(Ctrl+Shift+A) 추가 및 마정석/입장료 집계 파싱 버그 수정**
-- **📔 오늘의 요약 HUD 접힘 상태 표시 개선(SEED, ELSO, 정수, 남은 숙제) 및 위치 좌표계 개선**
-- **📢 앱 업데이트 후 1회성 안내 공지 팝업 기능 추가**
+- **🐛 경험의 정수 및 엘소 획득 감지 파싱 오류 수정**
+- **🧮 사냥 도핑 & 예상 경험치 계산기 시오칸 코어 직접 입력(인라인 숫자 인풋) 지원**
+- **🖱️ 사냥 도핑 목록 체크박스 클릭 시 스크롤 위치 유지 (최상단 리셋 방지)**
+- **⌨️ 렐릭 강화 창 ESC 키로 닫기 지원**
+- **🎮 게임 오버레이 위치 편집 모드 및 HUD 단축키 미니 뱃지 지원 (v2.5.0 기능 유지)**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -74,7 +73,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.5.0.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.5.1.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 
