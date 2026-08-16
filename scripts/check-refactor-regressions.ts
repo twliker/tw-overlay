@@ -1633,7 +1633,9 @@ function checkRequestedFeatureContracts() {
 function checkRequestedChatSamples(): void {
   const { chatParser } = require(path.join(projectRoot, 'dist/modules/chatParser.js')) as {
     chatParser: {
+      on(event: string, listener: (data: { count?: number }) => void): void;
       once(event: string, listener: (data: { count?: number }) => void): void;
+      removeListener(event: string, listener: (data: { count?: number }) => void): void;
       parseLine(line: string): void;
     };
   };
@@ -1699,6 +1701,14 @@ function checkRequestedChatSamples(): void {
       assert.equal(parsedCount, expectedCount, `${event} 횟수 파싱에 실패했습니다.`);
     }
   }
+
+  // 타인 마정석 획득 공지 메시지는 MAGIC_STONE_GAIN을 발생시키지 않아야 함
+  let otherStoneGained = false;
+  const stoneListener = () => { otherStoneGained = true; };
+  chatParser.on('MAGIC_STONE_GAIN', stoneListener);
+  chatParser.parseLine('<font size="2" color="white"> [19시 38분 42초] </font> <font size="2" color="#ff64ff">누군가 어밴던로드에서 주문을 통해 하급 마정석 1000개를 획득 하였습니다.</font></br>');
+  chatParser.removeListener('MAGIC_STONE_GAIN', stoneListener);
+  assert.equal(otherStoneGained, false, '타인의 마정석 획득 공지 메시지가 MAGIC_STONE_GAIN 이벤트를 발생시켰습니다.');
 }
 
 function checkNoAuthoredJavaScriptSources(): void {

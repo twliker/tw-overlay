@@ -570,7 +570,7 @@ class ChatParser extends EventEmitter {
     }
 
     // 3. 마정석 획득 (예: "하급 마정석 1개를 획득 하였습니다.", "[중급 마정석] 1개를 입수했습니다.", "펫이 [최상급 마정석]을(를) 주웠습니다.")
-    if (cleanMsg.includes('마정석')) {
+    if (cleanMsg.includes('마정석') && !cleanMsg.startsWith('누군가')) {
       // 3-1. 펫 줍기 패턴
       const petStoneMatch = cleanMsg.match(/^펫이\s*(?:\[)?(하급|중급|상급|최상급)\s*마정석(?:\])?(?:을\(를\)|을|를)?\s*주웠습니다/);
       if (petStoneMatch) {
