@@ -5,20 +5,19 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.5.1-violet.svg)
+![Version](https://img.shields.io/badge/version-2.6.0-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.5.1 (2026.08.16)
-이번 업데이트는 경험의 정수 및 엘소 감지 파싱 오류 수정, 사냥 경험치 계산기 시오칸 코어 직접 입력 지원 및 렐릭 강화 창 단축키 편의성이 개선된 **v2.5.1** 패치 업데이트입니다.
+## 🚀 최신 버전: v2.6.0 (2026.08.16)
+이번 업데이트는 장비 강화/인챈트/인크립트 기댓값 계산기 신규 추가, 인게임 채팅 오버레이 당일 전체 로그 검색 기능 추가 및 어벤던로드 마정석 집계 오류가 수정된 **v2.6.0** 기능 업데이트입니다.
 
-- **🐛 경험의 정수 및 엘소 획득 감지 파싱 오류 수정**
-- **🧮 사냥 도핑 & 예상 경험치 계산기 시오칸 코어 직접 입력(인라인 숫자 인풋) 지원**
-- **🖱️ 사냥 도핑 목록 체크박스 클릭 시 스크롤 위치 유지 (최상단 리셋 방지)**
-- **⌨️ 렐릭 강화 창 ESC 키로 닫기 지원**
-- **🎮 게임 오버레이 위치 편집 모드 및 HUD 단축키 미니 뱃지 지원 (v2.5.0 기능 유지)**
+- **🧮 장비 강화 / 인챈트 / 인크립트 기댓값 계산기 신규 추가**
+- **🔍 인게임 채팅 오버레이 당일 전체 로그 실시간 검색(단축키 Ctrl+F) 기능 추가**
+- **🐛 어벤던로드 타인의 마정석 획득 공지 메시지 오인 집계 버그 수정**
+- **⌨️ 렐릭 강화 창 ESC 키로 닫기 및 사냥 도핑 목록 스크롤 위치 유지**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -73,7 +72,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.5.1.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.0.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 
