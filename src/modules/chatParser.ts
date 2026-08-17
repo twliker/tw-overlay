@@ -3,7 +3,7 @@ import { log } from './logger';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { ChatTrigger, ChatPatternType, ChatParserEventMap } from '../shared/types';
-import { parseItemAcquisition } from './itemAcquisition';
+import { parseItemAcquisition, parseItemAcquisitions } from './itemAcquisition';
 
 const { isNpcSender } = require('../shared/chatConstants') as ChatConstants;
 const { COLORS: CHAT_COLORS } = require('../shared/chatChannels') as ChatChannelConstants;
@@ -159,16 +159,18 @@ export class ChatParser extends EventEmitter {
 
     // 표현 방식과 관계없이 모든 아이템 획득을 하나의 공통 이벤트로 먼저 전달합니다.
     // 콘텐츠 완료·마정석 등 기존 특화 이벤트는 아래에서 별도로 계속 발생합니다.
-    const acquisition = parseItemAcquisition(cleanMsg, {
+    const acquisitions = parseItemAcquisitions(cleanMsg, {
       isSelfChat: rawLine.toLowerCase().includes(CHAT_COLORS.selfGeneral),
     });
-    if (acquisition) {
-      this.emit('ITEM_LOOTED', {
-        date: this._currentDate,
-        timestamp,
-        message: cleanMsg,
-        ...acquisition,
-      });
+    if (acquisitions.length > 0) {
+      for (const item of acquisitions) {
+        this.emit('ITEM_LOOTED', {
+          date: this._currentDate,
+          timestamp,
+          message: cleanMsg,
+          ...item,
+        });
+      }
     }
 
     // J. 숙제 체크 관련 특화 패턴
@@ -530,6 +532,36 @@ export class ChatParser extends EventEmitter {
       return;
     }
 
+    // 25. 혼란한 대지 완료 (감정 균형 장치 방어 보상으로 N ELSO를 획득했습니다.)
+    if (/감정\s*균형\s*장치\s*방어\s*보상으로\s+[\d,]+\s*ELSO를\s*(?:추가로\s*)?획득/i.test(cleanMsg)) {
+      this.emit('CONFUSED_LAND_CLEAR', {
+        date: this._currentDate,
+        timestamp,
+        message: cleanMsg
+      });
+    }
+
+    // 26. 색을 잃은 땅 완료 (색을 잃은 땅 미션에 성공하여 N ELSO를 획득했습니다.)
+    if (/색을\s*잃은\s*땅\s*미션에\s*성공하여\s+[\d,]+\s*ELSO를\s*(?:추가로\s*)?획득/i.test(cleanMsg)) {
+      this.emit('COLORLESS_LAND_CLEAR', {
+        date: this._currentDate,
+        timestamp,
+        message: cleanMsg
+      });
+    }
+
+    // 27. 설계자의 채굴장 입장 (하급 조합 조각 N개를 획득했습니다.)
+    if (/(?:^|보상으로\s+)(?:\[?하급\s*조합\s*조각\]?)\s*(?:을\(를\)|을|를)?\s*(?:\[?[\d,]+\]?개(?:를|을)?\s*)?획득\s*(?:하였|했)습니다/i.test(cleanMsg) && !/\(.*하급\s*조합\s*조각.*\)/.test(cleanMsg)) {
+      const pieceMatch = cleanMsg.match(/하급\s*조합\s*조각\s*(?:을\(를\)|을|를)?\s*\[?([\d,]+)\]?개/);
+      const pieceCount = pieceMatch ? parseInt(pieceMatch[1].replace(/,/g, ''), 10) : 1;
+      this.emit('ARCHITECT_MINE_ENTRY', {
+        date: this._currentDate,
+        timestamp,
+        count: pieceCount,
+        message: cleanMsg
+      });
+    }
+
     // G. 어벤던로드 특화 패턴
     // 1. 입장료 (예: "입장료 5680만 Seed를 지불 하였습니다.", "입장료 5,680,000 Seed를 지불하였습니다.")
     if (cleanMsg.includes('입장료') && (cleanMsg.toLowerCase().includes('seed') || cleanMsg.includes('시드'))) {
@@ -676,7 +708,7 @@ export class ChatParser extends EventEmitter {
     }
 
     // 공통 아이템 이벤트를 발생시킨 메시지는 일반 채팅/시스템 폴백으로 중복 발행하지 않습니다.
-    if (acquisition) return;
+    if (acquisitions.length > 0) return;
 
     // D. 외치기
     if (rawLine.includes(`color="${CHAT_COLORS.shout}"`) && cleanMsg.includes('외치기 :')) {

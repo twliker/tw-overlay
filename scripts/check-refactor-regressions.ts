@@ -2068,6 +2068,102 @@ function checkChatLogNormalizationAndItemAcquisition(): void {
     },
     { itemName: '경험의 정수', count: 2, source: 'direct', isOwn: true },
   );
+
+  // ── 신규 숙제 및 로그 파싱 검증 (혼란한 대지, 색을 잃은 땅, 설계자의 채굴장) ──
+  const contents = JSON.parse(read('src/assets/data/contents.json')) as Array<{ id: string; name: string; resetRule: { type: string } }>;
+  assert.ok(contents.some(c => c.id === 'daily-confused-land' && c.name === '혼란한 대지' && c.resetRule.type === 'daily'), '혼란한 대지 숙제 정의가 누락되었습니다.');
+  assert.ok(contents.some(c => c.id === 'daily-colorless-land' && c.name === '색을 잃은 땅' && c.resetRule.type === 'daily'), '색을 잃은 땅 숙제 정의가 누락되었습니다.');
+  assert.ok(contents.some(c => c.id === 'daily-architect-mine' && c.name === '설계자의 채굴장' && c.resetRule.type === 'daily'), '설계자의 채굴장 숙제 정의가 누락되었습니다.');
+
+  // 1. 혼란한 대지 ELSO 및 완료 이벤트 검증
+  assert.equal(parseElsoMessage('감정 균형 장치 방어 보상으로 5000 ELSO를 획득했습니다.'), 5000);
+  assert.equal(parseElsoMessage('혼란한 대지 미션에 성공하여 10000 ELSO를 획득했습니다.'), 10000);
+
+  let confusedClearCalled = false;
+  const onConfusedClear = () => { confusedClearCalled = true; };
+  chatParser.once('CONFUSED_LAND_CLEAR', onConfusedClear);
+  chatParser.parseLine('<font size="2" color="white"> [ 0시  6분 37초] </font> <font size="2" color="#ff64ff">감정 균형 장치 방어 보상으로 5000 ELSO를 획득했습니다.</font></br>');
+  assert.ok(confusedClearCalled, '혼란한 대지 완료 이벤트(CONFUSED_LAND_CLEAR)가 발생하지 않았습니다.');
+
+  // 2. 색을 잃은 땅 줄바꿈 병합, 경험의 정수 추출, ELSO 및 완료 이벤트 검증
+  const colorlessSplitLogs = [
+    '<font size="2" color="white"> [18시 22분 45초] </font> <font size="2" color="#ff64ff">색을 잃은 땅 미션에 성공하여 경험의 정수 2개, 레이티아의 시든 꽃 1개, 루비코나 코</font></br>',
+    '<font size="2" color="white"> [18시 22분 45초] </font> <font size="2" color="#ff64ff">어 상자 10개를 획득했습니다.</font></br>',
+  ];
+  const mergedColorless = normalizeChatLogLines(colorlessSplitLogs);
+  assert.equal(mergedColorless.length, 1, '색을 잃은 땅 줄바꿈 로그가 하나로 병합되지 않았습니다.');
+  assert.match(mergedColorless[0], /루비코나 코어 상자 10개를 획득했습니다\./);
+
+  const colorlessLootItems: Array<{ itemName: string; count: number }> = [];
+  const onColorlessLoot = (data: { itemName: string; count: number }) => {
+    colorlessLootItems.push({ itemName: data.itemName, count: data.count });
+  };
+  chatParser.on('ITEM_LOOTED', onColorlessLoot);
+  chatParser.parseLine(mergedColorless[0]);
+  chatParser.off('ITEM_LOOTED', onColorlessLoot);
+  const essenceItem = colorlessLootItems.find(item => item.itemName === '경험의 정수');
+  assert.ok(essenceItem, '색을 잃은 땅 보상에서 경험의 정수가 감지되지 않았습니다.');
+  assert.equal(essenceItem?.count, 2, '경험의 정수 획득 수량이 일치하지 않습니다.');
+
+  assert.equal(parseElsoMessage('색을 잃은 땅 미션에 성공하여 10000 ELSO를 획득했습니다.'), 10000);
+  assert.equal(parseElsoMessage('미션 효과 미적용 보상으로 10000 ELSO를 추가로 획득했습니다.'), 10000);
+
+  let colorlessClearCalled = false;
+  const onColorlessClear = () => { colorlessClearCalled = true; };
+  chatParser.once('COLORLESS_LAND_CLEAR', onColorlessClear);
+  chatParser.parseLine('<font size="2" color="white"> [18시 22분 45초] </font> <font size="2" color="#ff64ff">색을 잃은 땅 미션에 성공하여 10000 ELSO를 획득했습니다.</font></br>');
+  assert.ok(colorlessClearCalled, '색을 잃은 땅 완료 이벤트(COLORLESS_LAND_CLEAR)가 발생하지 않았습니다.');
+
+  // 3. 설계자의 채굴장 하급 조합 조각 획득 및 입장 감지 검증
+  let architectEntryCount = 0;
+  const onArchitectEntry = (data: { count?: number }) => { architectEntryCount = data.count || 0; };
+  chatParser.once('ARCHITECT_MINE_ENTRY', onArchitectEntry);
+  chatParser.parseLine('<font size="2" color="white"> [18시 29분 58초] </font> <font size="2" color="#ff64ff">하급 조합 조각 5개를 획득했습니다.</font></br>');
+  assert.equal(architectEntryCount, 5, '설계자의 채굴장 입장 이벤트(ARCHITECT_MINE_ENTRY) 수량이 일치하지 않습니다.');
+
+  // 4. 실제 유저 로그 파일(.agents/plan/혼대_색땅_채굴장/TWChatLog_2026_08_17.html) 종합 파싱 검증
+  const actualLogPath = path.join(projectRoot, '.agents/plan/혼대_색땅_채굴장/TWChatLog_2026_08_17.html');
+  if (fs.existsSync(actualLogPath)) {
+    const rawBuf = fs.readFileSync(actualLogPath);
+    const decodedLog = decodeChatLogBuffer(rawBuf);
+    const normalizedLines = normalizeChatLogLines(decodedLog.content.split('\n'));
+
+    let fileConfusedClears = 0;
+    let fileColorlessClears = 0;
+    let fileArchitectEntries = 0;
+    let fileColorlessEssenceCount = 0;
+    let fileConfusedElso = 0;
+    let fileColorlessElso = 0;
+
+    const actualParser = new (chatParser.constructor as any)();
+    actualParser.on('CONFUSED_LAND_CLEAR', () => { fileConfusedClears++; });
+    actualParser.on('COLORLESS_LAND_CLEAR', () => { fileColorlessClears++; });
+    actualParser.on('ARCHITECT_MINE_ENTRY', () => { fileArchitectEntries++; });
+    actualParser.on('ITEM_LOOTED', (data: { itemName: string; count: number; timestamp: string; message: string }) => {
+      if (data.itemName === '경험의 정수' && data.timestamp.includes('18시 22분 45초')) {
+        fileColorlessEssenceCount += data.count;
+      }
+      if (data.timestamp.includes('0시  6분 37초')) {
+        fileConfusedElso += parseElsoMessage(data.message);
+      }
+      if (data.timestamp.includes('18시 22분 45초')) {
+        fileColorlessElso += parseElsoMessage(data.message);
+      }
+    });
+
+    for (const l of normalizedLines) {
+      if (l && !l.includes('회복되었습니다')) {
+        actualParser.parseLine(l);
+      }
+    }
+
+    assert.equal(fileConfusedClears, 1, '실제 로그 파일에서 혼란한 대지 완료가 1회 감지되어야 합니다.');
+    assert.equal(fileConfusedElso, 15000, '실제 로그 파일에서 혼란한 대지 ELSO 획득 총합(10000+5000)이 15000이어야 합니다.');
+    assert.equal(fileColorlessClears, 1, '실제 로그 파일에서 색을 잃은 땅 완료가 1회 감지되어야 합니다.');
+    assert.equal(fileColorlessElso, 20000, '실제 로그 파일에서 색을 잃은 땅 ELSO 획득 총합(10000+10000)이 20000이어야 합니다.');
+    assert.equal(fileColorlessEssenceCount, 2, '실제 로그 파일에서 색을 잃은 땅 경험의 정수 획득이 2개여야 합니다.');
+    assert.ok(fileArchitectEntries > 0, '실제 로그 파일에서 설계자의 채굴장(하급 조합 조각)이 감지되어야 합니다.');
+  }
 }
 
 function checkTodaySummary(): void {

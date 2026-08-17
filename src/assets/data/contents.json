@@ -565,5 +565,35 @@
     "resetRule": { "type": "daily", "hour": 0 },
     "maxCount": 2,
     "auto": true
+  },
+  {
+    "id": "daily-confused-land",
+    "name": "혼란한 대지",
+    "category": "재화",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "daily", "hour": 0 },
+    "maxCount": 1,
+    "auto": true
+  },
+  {
+    "id": "daily-colorless-land",
+    "name": "색을 잃은 땅",
+    "category": "내실",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "daily", "hour": 0 },
+    "maxCount": 1,
+    "auto": true
+  },
+  {
+    "id": "daily-architect-mine",
+    "name": "설계자의 채굴장",
+    "category": "내실",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "daily", "hour": 0 },
+    "maxCount": 1,
+    "auto": true
   }
 ]

@@ -1,4 +1,4 @@
-# 📦 TW-Overlay Release Note - v2.6.1 (2026-08-17)
+# 📦 TW-Overlay Release Note - [Mandatory Update] v2.6.1 (2026-08-17)
 
 이번 v2.6.1 버전은 마우스 버벅임 및 간헐적 프리징 완화, 테일즈위버 게임창 항상 위 고정 방지, 경험의 정수 알림 개선 및 성능 최적화가 적용된 안정화 업데이트입니다.
 

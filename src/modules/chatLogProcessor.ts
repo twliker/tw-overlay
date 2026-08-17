@@ -781,7 +781,10 @@ class ChatLogProcessor {
       ['THURSDAY_CLEAN_CLEAR', 'weekly-thursday-clean'],
       ['ETA_DAILY_BOX_GAIN', 'daily-eta-quest'],
       ['ETA_WILL_UPGRADE_GAIN', 'daily-eta-will-upgrade'],
-      ['CLUB_POINT_500_GAIN', 'daily-club-boss']
+      ['CLUB_POINT_500_GAIN', 'daily-club-boss'],
+      ['CONFUSED_LAND_CLEAR', 'daily-confused-land'],
+      ['COLORLESS_LAND_CLEAR', 'daily-colorless-land'],
+      ['ARCHITECT_MINE_ENTRY', 'daily-architect-mine']
     ].forEach(([event, homeworkId]) => queueFixedHomework(event as keyof ChatParserEventMap, homeworkId));
 
     // 어벤던로드 지역별 도전 횟수 감지 및 숙제 리스트 연동

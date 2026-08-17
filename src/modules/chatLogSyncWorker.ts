@@ -245,6 +245,18 @@ async function runWorker() {
     recordHomework('daily-club-boss', 1, true);
   });
 
+  syncParser.on('CONFUSED_LAND_CLEAR', () => {
+    recordHomework('daily-confused-land', 1, true);
+  });
+
+  syncParser.on('COLORLESS_LAND_CLEAR', () => {
+    recordHomework('daily-colorless-land', 1, true);
+  });
+
+  syncParser.on('ARCHITECT_MINE_ENTRY', () => {
+    recordHomework('daily-architect-mine', 1, true);
+  });
+
   syncParser.on('ABANDONED_ENTRY', (evt) => {
     const regionMapping: Record<string, string> = {
       '필멸의 땅': 'weekly-abandon-road-mortal',

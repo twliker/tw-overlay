@@ -99,6 +99,11 @@ export function parseItemAcquisition(
     return { itemName: 'ELSO', count: countValue(elsoDailyMatch[1]), source: 'direct', isOwn: true };
   }
 
+  const generalElsoMatch = normalized.match(/(?:^|보상으로\s+|성공하여\s+|으로\s+)?\[?([\d,]+)\]?\s*ELSO(?:를|을)?\s*(?:추가로\s*)?(?:획득|습득|입수)\s*(?:하였|했)습니다/i);
+  if (generalElsoMatch) {
+    return { itemName: 'ELSO', count: countValue(generalElsoMatch[1]), source: 'direct', isOwn: true };
+  }
+
   if (ELSO_BONUS_RE.test(normalized)) {
     const amountMatch = normalized.match(/\[([\d,]+)\]\s*ELSO\s*포인트/i);
     return { itemName: 'ELSO', count: countValue(amountMatch?.[1]), source: 'direct', isOwn: true };
@@ -197,7 +202,68 @@ export function parseItemAcquisition(
       return { itemName: selfChatMatch[1].trim(), count: 1, source: 'direct', isOwn: true };
     }
   }
+
+  // 쉼표(,)로 나열된 복수 아이템 획득 문구 중 첫 번째 아이템 폴백
+  const multiItems = parseMultiItemAcquisition(normalized);
+  if (multiItems.length > 0) {
+    return multiItems[0];
+  }
+
   return null;
+}
+
+function parseMultiItemAcquisition(normalized: string): ItemAcquisition[] {
+  // 예: 색을 잃은 땅 미션에 성공하여 경험의 정수 2개, 레이티아의 시든 꽃 1개, 루비코나 코어 상자 10개를 획득했습니다.
+  const multiMatch = normalized.match(/^(?:누군가\s+)?(?:.+?(?:성공하여|보상으로)\s+)?(.+?)\s*(?:를|을)?\s*(?:추가로\s+)?(?:획득|습득|입수)\s*(?:하였|했)습니다\.?$/i);
+  if (multiMatch && multiMatch[1].includes(',')) {
+    const isOwn = !normalized.startsWith('누군가');
+    const items: ItemAcquisition[] = [];
+    const parts = multiMatch[1].split(',');
+    for (const part of parts) {
+      const itemMatch = part.trim().match(/^(?:\[([^\]]+)\]|([^,\d]+?))\s*(?:아이템(?:을\(를\)|을|를)?\s*)?\[?([\d,]+)\]?개(?:를|을)?$/);
+      if (itemMatch) {
+        const rawName = (itemMatch[1] || itemMatch[2] || '').trim();
+        const count = countValue(itemMatch[3]);
+        if (rawName) {
+          items.push({
+            itemName: itemNameValue(rawName),
+            count,
+            source: isOwn ? 'direct' : 'other',
+            isOwn,
+          });
+        }
+      }
+    }
+    return items;
+  }
+  return [];
+}
+
+/** 단일 또는 복수 아이템 획득 메시지에서 모든 아이템 획득 목록을 반환합니다. */
+export function parseItemAcquisitions(
+  message: string,
+  context: ItemAcquisitionContext = {},
+): ItemAcquisition[] {
+  const normalized = message.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+
+  // 경험치 차감 후 발생하는 경험의 정수 자동 교환 안내 메시지는 XP_CHANGED 이벤트에서 일지 기록을 전담하므로 중복 득템 파싱에서 제외합니다.
+  if (/^경험치\s*[\d,억만\s]+(?:이|가)?\s*차감되고.*경험의\s*정수.*획득/i.test(normalized)) {
+    return [];
+  }
+
+  // 순수 SEED 획득 문구는 아이템 획득이 아닌 SEED 전용 파서에서 처리합니다.
+  if (/(?:SEED|Seed|시드)(?:를|을|가)?\s*(?:획득|습득|입수|얻었|받았|지급|증가|올랐|주웠)/i.test(normalized) && !/개와/i.test(normalized)) {
+    return [];
+  }
+
+  const multi = parseMultiItemAcquisition(normalized);
+  if (multi.length > 0) {
+    return multi;
+  }
+
+  const single = parseItemAcquisition(message, context);
+  return single ? [single] : [];
 }
 
 /** 다양한 형태의 엘소(Elso) 획득 메시지에서 최종 포인트 총합을 계산합니다. */
@@ -243,6 +309,12 @@ export function parseElsoMessage(msg: string): number {
   const match5 = msg.match(/\[([\d,]+)\]\s*ELSO를\s*습득했습니다/i);
   if (match5) {
     return parseInt(match5[1].replace(/,/g, ''), 10);
+  }
+
+  // 7. 일반 ELSO 획득 및 추가 획득 (혼란한 대지, 색을 잃은 땅, 방어 보상, 미션 효과 미적용 등)
+  const generalMatch = msg.match(/(?:^|보상으로\s+|성공하여\s+|으로\s+)?\[?([\d,]+)\]?\s*ELSO(?:를|을)?\s*(?:추가로\s*)?(?:획득|습득|입수)\s*(?:하였|했)습니다/i);
+  if (generalMatch) {
+    return parseInt(generalMatch[1].replace(/,/g, ''), 10);
   }
 
   return 0;

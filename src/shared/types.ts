@@ -60,6 +60,9 @@ export interface ChatParserEventMap {
     SIOKAN_ODIN_CLEAR: { date: string; timestamp: string; count: number; message: string };
     ECLIPSE_BOSS_SUBJUGATION_CLEAR: { date: string; timestamp: string; count: number; message: string };
     MOON_QUEEN_TRAINING_CLEAR: { date: string; timestamp: string; count: number; message: string };
+    CONFUSED_LAND_CLEAR: { date: string; timestamp: string; message: string };
+    COLORLESS_LAND_CLEAR: { date: string; timestamp: string; message: string };
+    ARCHITECT_MINE_ENTRY: { date: string; timestamp: string; count?: number; message: string };
     NORMAL_CHAT: { date: string; timestamp: string; sender: string; message: string; color: string };
     ABYSS_APOSTLE_PATTERN: { date: string; timestamp: string; message: string };
     WAVE_MONSTER_WARNING: { date: string; timestamp: string; message: string };

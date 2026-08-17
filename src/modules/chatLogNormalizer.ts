@@ -10,7 +10,7 @@ interface ParsedLogLine {
   suffix: string;
 }
 
-const LOG_LINE_RE = /^(.*?<font[^>]*color=["']white["'][^>]*>\s*\[\s*([^\]]+)\s*\]\s*<\/font>\s*<font[^>]*color=["'](#[0-9a-fA-F]{6})["'][^>]*>)(.*?)(<\/font>\s*<\/br>.*)$/i;
+const LOG_LINE_RE = /^(.*?<font[^>]*color=["']white["'][^>]*>\s*\[\s*([^\]]+)\s*\]\s*<\/font>\s*<font[^>]*color=["'](#[0-9a-fA-F]{6})["'][^>]*>)(.*?)(<\/font>\s*<\/br>[\s\S]*)$/i;
 const HTML_TAG_RE = /<[^>]*>/g;
 
 function parseLogLine(line: string): ParsedLogLine | null {
@@ -58,6 +58,9 @@ function isExplicitContinuation(previousText: string, currentText: string): bool
     /처$/u.test(previousText) && /^치/u.test(currentText)
   ) || (
     /&(?:nbsp)?$/iu.test(previousText) && /^[가-힣0-9]/u.test(currentText)
+  ) || (
+    /(?:미션에\s+성공하여|보상으로|기본\s*보상으로|클리어\s*보상으로)[^.!?]*$/u.test(previousText)
+    && /(?:획득|습득|입수)\s*(?:하였|했)습니다/u.test(currentText)
   );
 }
 
@@ -67,7 +70,8 @@ function isLikelyIncomplete(line: ParsedLogLine): boolean {
   if (hasUnclosedPair(text)) return true;
   if (hasCompleteEnding(text)) return false;
   return /(?:[습합됩입니]|같으|처)$/u.test(text)
-    || /&(?:nbsp)?$/iu.test(text);
+    || /&(?:nbsp)?$/iu.test(text)
+    || /(?:미션에\s+성공하여|보상으로|기본\s*보상으로|클리어\s*보상으로)[^.!?]*$/u.test(text);
 }
 
 function canMerge(previous: ParsedLogLine, current: ParsedLogLine): boolean {
