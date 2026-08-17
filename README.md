@@ -5,19 +5,20 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.6.0-violet.svg)
+![Version](https://img.shields.io/badge/version-2.6.1-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.6.0 (2026.08.16)
-이번 업데이트는 장비 강화/인챈트/인크립트 기댓값 계산기 신규 추가, 인게임 채팅 오버레이 당일 전체 로그 검색 기능 추가 및 어벤던로드 마정석 집계 오류가 수정된 **v2.6.0** 기능 업데이트입니다.
+## 🚀 최신 버전: v2.6.1 (2026.08.17)
+이번 업데이트는 마우스 버벅임 및 간헐적 프리징 완화, 테일즈위버 게임창 항상 위 고정 방지, 경험의 정수 알림 개선 및 프로덕션 로깅 최적화가 적용된 **v2.6.1** 안정화 업데이트입니다.
 
-- **🧮 장비 강화 / 인챈트 / 인크립트 기댓값 계산기 신규 추가**
-- **🔍 인게임 채팅 오버레이 당일 전체 로그 실시간 검색(단축키 Ctrl+F) 기능 추가**
-- **🐛 어벤던로드 타인의 마정석 획득 공지 메시지 오인 집계 버그 수정**
-- **⌨️ 렐릭 강화 창 ESC 키로 닫기 및 사냥 도핑 목록 스크롤 위치 유지**
+- **⚡ Windows OS 전역 마우스 훅 최적화로 마우스 버벅임 및 프리징(Stuttering) 대폭 완화**
+- **🛡️ 게임 창 조작 시 테일즈위버가 간헐적으로 항상 위(Topmost)로 고정되던 현상 수정**
+- **✨ 경험의 정수 알림 및 쿨타임 관련 편의 기능 개선**
+- **📊 주간 채팅 로그 데이터 동기화 및 어벤던로드 정산 로직 고도화**
+- **🚀 프로덕션 환경 로깅 최적화 (불필요한 파일 I/O 제거 및 에러 전용 기록)**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -72,7 +73,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.0.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.1.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 
