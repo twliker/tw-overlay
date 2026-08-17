@@ -10,6 +10,7 @@ import * as diaryDb from './diaryDb';
  */
 export async function exportBackup(parentWindow: BrowserWindow): Promise<boolean> {
   try {
+    diaryDb.flushPendingElso();
     const userDataPath = app.getPath('userData');
     const configPath = path.join(userDataPath, 'config.json');
     const dbPath = path.join(userDataPath, 'diary.db');

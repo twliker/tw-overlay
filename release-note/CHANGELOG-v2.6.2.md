@@ -1,4 +1,4 @@
-# 📦 TW-Overlay Release Note - v2.6.2 (2026-08-17)
+# 📦 TW-Overlay Release Note - [Mandatory Update] v2.6.2 (2026-08-17)
 
 이번 v2.6.2 버전은 신규 숙제 3종(혼란한 대지, 색을 잃은 땅, 설계자의 채굴장) 추가, ELSO 및 경험의 정수 자동 획득 파싱 지원, 게임 오버레이 위치 설정 창 Z-Order 개선이 적용된 기능 및 안정화 업데이트입니다.
 

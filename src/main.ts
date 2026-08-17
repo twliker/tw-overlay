@@ -213,6 +213,7 @@ app.whenReady().then(() => {
 app.on('before-quit', () => {
   appState.isQuitting = true;
   if (config.hasPending()) config.saveImmediate();
+  diaryDb.flushPendingElso();
   pollingLoop.stop();
   bossNotifier.stop();
   customNotifier.stop();

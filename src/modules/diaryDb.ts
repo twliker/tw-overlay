@@ -16,9 +16,94 @@ const POINTS = {
   CALC_RECORD: 10
 };
 
-/** 일지 창에 갱신 신호를 보냅니다. */
+/** 엘소 포인트 인메모리 버퍼 (날짜별 누적 및 3초 디바운스 배치 저장) */
+const ELSO_FLUSH_DEBOUNCE_MS = 3000;
+let _elsoDebounceTimer: NodeJS.Timeout | null = null;
+const _pendingElsoByDate = new Map<string, { latestTime: string; totalAmount: number }>();
+
+/** 일지 창 및 오늘의 요약에 갱신 신호를 보냅니다. */
 function notifyUpdate(): void {
   broadcastToAllWindows('diary-updated');
+}
+
+/** 1초(1000ms) 쓰로틀링을 적용하여 초당 수십 건의 이벤트가 들어와도 UI 갱신 신호는 최대 1초에 1회만 발송합니다. */
+let _lastNotifyTime = 0;
+let _notifyThrottleTimer: NodeJS.Timeout | null = null;
+function throttleNotifyUpdate(delayMs = 1000): void {
+  const now = Date.now();
+  if (now - _lastNotifyTime >= delayMs) {
+    _lastNotifyTime = now;
+    if (_notifyThrottleTimer) {
+      clearTimeout(_notifyThrottleTimer);
+      _notifyThrottleTimer = null;
+    }
+    notifyUpdate();
+  } else if (!_notifyThrottleTimer) {
+    const wait = delayMs - (now - _lastNotifyTime);
+    _notifyThrottleTimer = setTimeout(() => {
+      _lastNotifyTime = Date.now();
+      _notifyThrottleTimer = null;
+      notifyUpdate();
+    }, wait);
+  }
+}
+
+/** 대기 중인 엘소 포인트가 있는지 여부 */
+export function hasPendingElso(): boolean {
+  return _pendingElsoByDate.size > 0;
+}
+
+/** 인메모리 버퍼에 대기 중인 엘소 포인트를 DB에 즉시 1회 트랜잭션으로 커밋합니다. */
+export function flushPendingElso(): void {
+  if (_elsoDebounceTimer) {
+    clearTimeout(_elsoDebounceTimer);
+    _elsoDebounceTimer = null;
+  }
+  if (_notifyThrottleTimer) {
+    clearTimeout(_notifyThrottleTimer);
+    _notifyThrottleTimer = null;
+  }
+  if (_pendingElsoByDate.size === 0) return;
+  if (!db) initDb();
+  if (!db) return;
+
+  const entries = Array.from(_pendingElsoByDate.entries());
+  _pendingElsoByDate.clear();
+
+  try {
+    const transaction = db.transaction(() => {
+      const selectElso = db!.prepare("SELECT id, amount FROM activity_logs WHERE date = ? AND type = 'elso'");
+      const updateElso = db!.prepare("UPDATE activity_logs SET time = ?, amount = ? WHERE id = ?");
+      const insertElso = db!.prepare("INSERT INTO activity_logs (date, type, content, time, amount) VALUES (?, 'elso', '엘소 포인트 획득', ?, ?)");
+
+      for (const [date, info] of entries) {
+        if (info.totalAmount <= 0) continue;
+        ensureDiaryExists(date);
+        const existing = selectElso.get(date) as { id: number; amount: number } | undefined;
+
+        if (existing) {
+          const newAmount = existing.amount + info.totalAmount;
+          updateElso.run(info.latestTime, newAmount, existing.id);
+          log(`[DiaryDB] Elso batch flushed for date ${date}: ${existing.amount} + ${info.totalAmount} = ${newAmount}`);
+        } else {
+          insertElso.run(date, info.latestTime, info.totalAmount);
+          log(`[DiaryDB] Elso batch created for date ${date}: ${info.totalAmount}`);
+        }
+      }
+    });
+
+    transaction();
+    notifyUpdate();
+  } catch (error) {
+    // DB 트랜잭션 실패 시 데이터 유실 방지를 위해 버퍼 복원
+    for (const [date, info] of entries) {
+      const cur = _pendingElsoByDate.get(date) || { latestTime: info.latestTime, totalAmount: 0 };
+      cur.totalAmount += info.totalAmount;
+      cur.latestTime = info.latestTime;
+      _pendingElsoByDate.set(date, cur);
+    }
+    log(`[DiaryDB] flushPendingElso failed: ${error}`);
+  }
 }
 
 export function initDb(): void {
@@ -435,6 +520,7 @@ function parseMigrationNumber(s: string): number {
 
 /** 데이터베이스 연결을 명시적으로 닫습니다 (백업 복구용). */
 export function closeDb(): void {
+  flushPendingElso();
   if (db) {
     db.close();
     db = null;
@@ -450,7 +536,7 @@ function ensureDiaryExists(date: string): void {
   stmt.run(date);
 }
 
-/** 날짜별 일지 데이터를 모두 가져옵니다. */
+/** 날짜별 일지 데이터를 모두 가져옵니다. (메모리 대기 중인 엘소 포인트도 디스크 I/O 없이 실시간 병합) */
 export function getDiaryByDate(date: string): DiaryData {
   if (!db) initDb();
   if (!db) return { diary: null, homeworkLogs: [], activityLogs: [] };
@@ -458,13 +544,41 @@ export function getDiaryByDate(date: string): DiaryData {
   ensureDiaryExists(date);
   const diary = db.prepare('SELECT * FROM diaries WHERE date = ?').get(date) as DiaryEntry;
   const homeworkLogs = db.prepare('SELECT * FROM homework_logs WHERE date = ? ORDER BY completed_at ASC').all(date) as HomeworkLog[];
-  const activityLogs = db.prepare('SELECT * FROM activity_logs WHERE date = ? ORDER BY time ASC').all(date) as ActivityLog[];
+  let activityLogs = db.prepare('SELECT * FROM activity_logs WHERE date = ? ORDER BY time ASC').all(date) as ActivityLog[];
+
+  // 메모리에 대기 중인 엘소 포인트가 있다면 디스크 I/O 없이 실시간 합산하여 반환 (오늘의 요약 HUD 초고속 실시간 반영)
+  const pending = _pendingElsoByDate.get(date);
+  if (pending && pending.totalAmount > 0) {
+    let found = false;
+    activityLogs = activityLogs.map(log => {
+      if (log.type === 'elso') {
+        found = true;
+        return {
+          ...log,
+          time: pending.latestTime,
+          amount: (log.amount || 0) + pending.totalAmount
+        };
+      }
+      return log;
+    });
+    if (!found) {
+      activityLogs.push({
+        id: -1,
+        date,
+        type: 'elso',
+        content: '엘소 포인트 획득',
+        time: pending.latestTime,
+        amount: pending.totalAmount
+      });
+    }
+  }
 
   return { diary, homeworkLogs, activityLogs };
 }
 
 /** 특정 월의 달력 렌더링을 위해 요약 데이터 목록을 가져옵니다. (주변 날짜 포함) */
 export function getDiariesByMonth(yearMonth: string): DiaryEntry[] {
+  flushPendingElso();
   if (!db) initDb();
   if (!db) return [];
 
@@ -669,6 +783,7 @@ export function updateDiaryMonster(date: string, monsterId: string): void {
 
 /** 특정 월의 요약 정보 (득템 수, 누적 시드, 상세 목록)를 가져옵니다. */
 export function getMonthlySummary(yearMonth: string): { totalLoots: number, totalSeed: number, lootList: any[], seedList: any[] } {
+  flushPendingElso();
   if (!db) initDb();
   if (!db) return { totalLoots: 0, totalSeed: 0, lootList: [], seedList: [] };
 
@@ -696,6 +811,7 @@ export function getMonthlySummary(yearMonth: string): { totalLoots: number, tota
 
 /** 월간 통계 데이터를 추출합니다 (인포그래픽용). */
 export function getMonthlyStatistics(yearMonth: string): any {
+  flushPendingElso();
   if (!db) initDb();
   if (!db) return null;
 
@@ -920,6 +1036,7 @@ export interface BatchSyncResult {
  * 주간 동기화 결과물을 단 1회의 트랜잭션으로 초고속 일괄 커밋합니다. (0.01초 미만 완료, UI 멈춤 제로)
  */
 export function batchInsertSyncResults(data: BatchSyncData): BatchSyncResult {
+  flushPendingElso();
   if (!db) initDb();
   if (!db) return { lootsAdded: 0, essencesAdded: 0, seedsAdded: 0, elsoPointsAdded: 0, shoutsAdded: 0 };
 
@@ -1261,33 +1378,23 @@ export function cleanOldDiaryData(keepDays: number): void {
 }
 
 export function addElsoPoints(date: string, time: string, points: number): void {
-  if (!db) initDb();
-  if (!db) return;
-
   if (points <= 0) return;
 
-  try {
-    const transaction = db.transaction(() => {
-      ensureDiaryExists(date);
+  const current = _pendingElsoByDate.get(date) || { latestTime: time, totalAmount: 0 };
+  current.totalAmount += points;
+  current.latestTime = time;
+  _pendingElsoByDate.set(date, current);
 
-      const existing = db!.prepare("SELECT id, amount FROM activity_logs WHERE date = ? AND type = 'elso'").get(date) as { id: number, amount: number } | undefined;
-
-      if (existing) {
-        const newAmount = existing.amount + points;
-        db!.prepare("UPDATE activity_logs SET amount = ? WHERE id = ?").run(newAmount, existing.id);
-        log(`[DiaryDB] Elso points updated for date ${date}: ${existing.amount} + ${points} = ${newAmount}`);
-      } else {
-        db!.prepare("INSERT INTO activity_logs (date, type, content, time, amount) VALUES (?, 'elso', '엘소 포인트 획득', ?, ?)")
-           .run(date, time, points);
-        log(`[DiaryDB] Elso points created for date ${date}: ${points}`);
-      }
-    });
-
-    transaction();
-    notifyUpdate();
-  } catch (error) {
-    log(`[DiaryDB] addElsoPoints failed (date: ${date}, points: ${points}): ${error}`);
+  // 1. 디스크 영구 저장용 3초 디바운스 타이머
+  if (_elsoDebounceTimer) {
+    clearTimeout(_elsoDebounceTimer);
   }
+  _elsoDebounceTimer = setTimeout(() => {
+    flushPendingElso();
+  }, ELSO_FLUSH_DEBOUNCE_MS);
+
+  // 2. 오늘의 요약 HUD 실시간 반영용 1초 쓰로틀링 UI 알림 (디스크 I/O 없이 메모리 데이터로 부드럽게 실시간 갱신)
+  throttleNotifyUpdate(1000);
 }
 
 /**

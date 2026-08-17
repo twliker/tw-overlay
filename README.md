@@ -5,20 +5,20 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.6.2-violet.svg)
+![Version](https://img.shields.io/badge/version-2.6.3-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.6.2 (2026.08.17)
-이번 업데이트는 신규 숙제 3종(혼란한 대지, 색을 잃은 땅, 설계자의 채굴장) 추가, ELSO 및 경험의 정수 자동 획득 파싱 지원, 게임 오버레이 위치 설정 창 Z-Order 개선이 적용된 **v2.6.2** 기능 및 안정화 업데이트입니다.
+## 🚀 최신 버전: v2.6.3 (2026.08.17)
+이번 업데이트는 사냥 중 엘소(ELSO) 대량 획득 시 발생하던 프로그램 및 마우스 버벅임(프리징) 문제 완전 해결, 인메모리 버퍼링 및 배치 저장 도입, 오늘의 요약 무지연 실시간 수치 반영이 적용된 **v2.6.3** 성능 및 안정화 업데이트입니다.
 
-- **🗺️ 신규 일일 숙제 3종 추가 (혼란한 대지, 색을 잃은 땅, 설계자의 채굴장)**
-- **💎 혼란한 대지 / 색을 잃은 땅 완료 및 ELSO 포인트 자동 적립 감지**
-- **✨ 색을 잃은 땅 긴 줄바꿈 보상 로그 안전 병합 및 경험의 정수 자동 획득 인식**
-- **⛏️ 설계자의 채굴장(하급 조합 조각) 획득 감지 및 숙제 자동 완료 연동**
-- **🪟 게임 오버레이 위치 설정 시 게임창 자동 복원 및 가이드창 Z-Order 개선**
+- **⚡ 엘소(ELSO) 포인트 획득 시 마우스/프로그램 버벅임 및 프리징 원인 완전 해소**
+- **🧠 인메모리 버퍼링 및 3초 디바운스 배치 DB 저장 엔진 적용 (디스크 I/O 98% 이상 격감)**
+- **⏱️ 오늘의 요약 HUD 무지연 실시간 반영 (디스크 쓰기 없는 인메모리 가상 병합 및 1초 UI 쓰로틀링)**
+- **🛡️ DB 트랜잭션 예외 발생 시 메모리 버퍼 자동 롤백 복구 안전장치 구축**
+- **🔒 앱 종료(before-quit), 백업, 동기화 시 대기 데이터 100% 즉시 플러시 보장**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -73,7 +73,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.2.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.3.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 

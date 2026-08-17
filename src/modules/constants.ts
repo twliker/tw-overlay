@@ -1,8 +1,17 @@
 /**
  * 앱 전역 상수 정의
  */
-import { app } from 'electron';
 import * as path from 'path';
+
+function getElectronApp(): Electron.App | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const electron = require('electron');
+    return electron?.app || (electron?.remote ? electron.remote.app : null);
+  } catch {
+    return null;
+  }
+}
 
 // 타입은 shared/types.ts에서 통합 관리 (preload.ts와 공유)
 export { QuickSlotItem, WatchedPost, WindowPosition, GameRect, GameNotRunning, GameError, GameQueryResult, BossSetting, AppConfig, GalleryPost, GalleryActivity, UpdateStatusInfo, TradePost, TradeActivity, MAIN_CHAR_ID, DEFAULT_CHAR_NAME } from '../shared/types';
@@ -16,7 +25,11 @@ const huntingExpDefaults = require('../shared/huntingExpCalculator') as {
 
 // 테일즈위버 실제 프로세스 명 (확장자 제외)
 export const GAME_PROCESS_NAME = 'InphaseNXD';
-export const IS_DEV = process.argv.includes('--dev') || (app ? !app.isPackaged : false);
+export const IS_DEV = (() => {
+  if (process.argv.includes('--dev')) return true;
+  const electronApp = getElectronApp();
+  return electronApp ? !electronApp.isPackaged : false;
+})();
 export const MIN_W = 400;
 export const MIN_H = 300;
 export const LOG_MAX_SIZE = 1 * 1024 * 1024; // 1MB
@@ -44,12 +57,23 @@ export const FOCUS_RESTORE_DELAY_MS = 100;
 /** GetWindowTextW 호출용 타이틀 버퍼 길이 */
 export const TITLE_BUFFER_LENGTH = 256;
 
-export const get_CONFIG_PATH = () => path.join(app.getPath('userData'), 'config.json');
-export const get_LOG_PATH = () => path.join(app.getPath('userData'), 'debug.log');
+export const get_CONFIG_PATH = () => {
+  const electronApp = getElectronApp();
+  const userData = electronApp ? electronApp.getPath('userData') : process.cwd();
+  return path.join(userData, 'config.json');
+};
+
+export const get_LOG_PATH = () => {
+  const electronApp = getElectronApp();
+  const userData = electronApp ? electronApp.getPath('userData') : process.cwd();
+  return path.join(userData, 'debug.log');
+};
 
 /** 리소스 경로 유틸리티 (dist 폴더 기준) */
 export const get_RESOURCE_PATH = (...paths: string[]) => {
-  return path.join(app.getAppPath(), 'dist', ...paths);
+  const electronApp = getElectronApp();
+  const basePath = electronApp ? electronApp.getAppPath() : path.join(__dirname, '..');
+  return path.join(basePath, 'dist', ...paths);
 };
 
 export const get_CONTENTS_DATA_PATH = () => get_RESOURCE_PATH('assets', 'data', 'contents.json');
