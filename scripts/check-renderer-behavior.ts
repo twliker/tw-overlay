@@ -1594,15 +1594,15 @@ async function checkWelcomeGuideTabs(window: BrowserWindow): Promise<void> {
       const tabLabels = Array.from(document.querySelectorAll('.tab-btn')).map(btn => btn.textContent?.trim());
       const totalPanels = document.querySelectorAll('.content-panel').length;
       
-      // Tab 2 (게임 오버레이 HUD) 전환
-      switchTab(2);
-      const panel2Active = document.getElementById('panel-2')?.classList.contains('active');
-      const componentCards = document.querySelectorAll('#panel-2 .feature-bullet').length;
+      // Tab 3 (게임 오버레이 HUD) 전환
+      switchTab(3);
+      const panel3Active = document.getElementById('panel-3')?.classList.contains('active');
+      const componentCards = document.querySelectorAll('#panel-3 .feature-bullet').length;
 
       return {
         tabLabels,
         totalPanels,
-        panel2Active,
+        panel3Active,
         componentCards
       };
     })()
@@ -1610,11 +1610,11 @@ async function checkWelcomeGuideTabs(window: BrowserWindow): Promise<void> {
 
   assert.deepEqual(
     result.tabLabels,
-    ['앱 소개', '필수 설정', '게임 오버레이 HUD', '전체화면 대응 팁', '알람음 설정', '단축키 요약'],
-    '가이드 6개 탭 레이블이 일치하지 않습니다.',
+    ['시작 마법사', '앱 소개', '필수 설정', '게임 오버레이 HUD', '전체화면 대응 팁', '알람음 설정', '단축키 요약'],
+    '가이드 7개 탭 레이블이 일치하지 않습니다.',
   );
-  assert.equal(result.totalPanels, 6, '가이드 패널이 6개가 아닙니다.');
-  assert.equal(result.panel2Active, true, '게임 오버레이 탭 전환이 동작하지 않습니다.');
+  assert.equal(result.totalPanels, 7, '가이드 패널이 7개가 아닙니다.');
+  assert.equal(result.panel3Active, true, '게임 오버레이 탭 전환이 동작하지 않습니다.');
   assert.equal(result.componentCards, 5, '게임 오버레이 5개 컴포넌트 설명 카드가 렌더링되지 않았습니다.');
 }
 

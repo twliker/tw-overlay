@@ -23,7 +23,7 @@ export interface ParsedChatData {
  * chatParser.on('EVENT_NAME', ...) 호출 시 이벤트명과 페이로드를 컴파일 타임에 검증
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
-interface ChatParser {
+export interface ChatParser {
   on<K extends keyof ChatParserEventMap>(event: K, listener: (data: ChatParserEventMap[K]) => void): this;
   emit<K extends keyof ChatParserEventMap>(event: K, data: ChatParserEventMap[K]): boolean;
 }
@@ -31,7 +31,7 @@ interface ChatParser {
 /**
  * 채팅 로그 파서 엔진
  */
-class ChatParser extends EventEmitter {
+export class ChatParser extends EventEmitter {
   private _currentDate: string = ''; // YYYY-MM-DD 형식
 
   // 버프 트리거 역인덱스: keyword → [{ buffId, trigger }]
@@ -44,6 +44,12 @@ class ChatParser extends EventEmitter {
     // 초기값은 오늘 날짜로 설정 (로그 헤더 감지 전 대비)
     this._currentDate = new Date().toISOString().split('T')[0];
     this.loadBuffTriggers();
+  }
+
+  public setCurrentDate(dateStr: string): void {
+    if (dateStr) {
+      this._currentDate = dateStr;
+    }
   }
 
   /**
@@ -644,10 +650,11 @@ class ChatParser extends EventEmitter {
         }
     }
 
-    // A. SEED 획득 (콘텐츠 보상 및 일반 습득 모두 대응)
-    if (cleanMsg.includes('SEED를') || cleanMsg.includes('Seed를') || cleanMsg.includes('시드를')) {
-        // "보상으로 1500만 SEED", "[300000]SEED", "1500만 SEED를 획득" 등
-        const amountMatch = cleanMsg.match(/(?:보상으로\s+)?([\[\]\d,억만\s]+)(?:SEED|Seed|시드)/i);
+    // A. SEED 획득 (콘텐츠 보상, 일반 습득, 펫 줍기, 증가/상승 등 모든 SEED 패턴 대응)
+    if (/SEED|Seed|시드/i.test(cleanMsg) && /(?:획득|습득|입수|얻었|받았|지급|증가|올랐|주웠)/.test(cleanMsg)) {
+        const amountMatch = cleanMsg.match(/(?:보상으로\s+)?(?:\[)?([\d,억만\s]+)(?:\])?\s*(?:SEED|Seed|시드)/i) ||
+                            cleanMsg.match(/(?:SEED|Seed|시드)(?:를|을|가)?\s*(?:\[)?([\d,억만\s]+)(?:\])?/i) ||
+                            cleanMsg.match(/\[([\d,억만\s]+)\]\s*(?:SEED|Seed|시드)/i);
         if (amountMatch) {
             const amount = this.parseKoreanNumber(amountMatch[1]);
             if (amount > 0) {

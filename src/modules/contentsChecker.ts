@@ -978,6 +978,37 @@ export function updateItemCount(id: string, characterId: string, count: number):
   }
 }
 
+/** 주간/과거 로그 동기화 시 완료 횟수를 안전하게 병합 (Math.max) */
+export function mergeHomeworkCountFromSync(id: string, detectedCount: number, characterId?: string): boolean {
+  const cfg = config.load();
+  const presets = cfg.characterPresets || [];
+  const targetCharId = characterId || presets[0]?.id || cfg.selectedCharacterId || MAIN_CHAR_ID;
+
+  const context = getItemStateContext(id, targetCharId);
+  if (!context) return false;
+
+  const { items, item, state } = context;
+  if (state.isExcluded || item.isVisible === false) return false;
+
+  const max = item.maxCount || 1;
+  const current = state.currentCount || 0;
+  const targetCount = Math.max(0, Math.min(max, detectedCount));
+
+  if (targetCount > current) {
+    const prevCompleted = state.isCompleted;
+    state.currentCount = targetCount;
+    state.isCompleted = (state.currentCount === max);
+    state.lastCompletedAt = Date.now();
+
+    config.saveImmediate({ contentsCheckerItems: items });
+    syncHomeworkDiary(cfg, item, targetCharId, state, prevCompleted);
+    syncDiaryStats(items);
+    refreshUI();
+    return true;
+  }
+  return false;
+}
+
 /** 특정 숙제의 완료 횟수 증감 (채팅 로그 등 외부 연동용) */
 export function incrementItemCount(id: string, characterId: string, amount: number = 1): void {
   const cfg = config.load();

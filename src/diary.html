@@ -631,42 +631,179 @@
       4: 'assets/monster/5step.png', 5: 'assets/monster/6step.png'
     };
 
+    const lootItemCache = new Map();
 
-
-    /** 득템 로그 파싱 헬퍼 함수 */
+    /** 득템 로그 파싱 헬퍼 함수 (캐시 적용) */
     function parseLootItem(content, amount = 0) {
-      const clean = content.replace('[득템] ', '').trim();
-      
+      const cacheKey = `${content}_${amount}`;
+      if (lootItemCache.has(cacheKey)) return lootItemCache.get(cacheKey);
+
+      let clean = content.replace(/^\[득템\]\s*/u, '').trim();
       let name = clean;
       let count = resolveLootCount(content, amount);
-      
-      // 1단계: 채팅 자동 수집 로그 매칭 (예: "[태양의 눈물]을(를) [2]개 획득하였습니다.")
-      const chatLootMatch = clean.match(/^\[(.*?)\]을\(를\)\s*\[(\d+)\]개\s*획득하였습니다/);
-      if (chatLootMatch) {
-        name = chatLootMatch[1].trim();
-        count = resolveLootCount(content, amount || chatLootMatch[2]);
+
+      // 1단계: 대괄호 포함 획득 문구 (예: "[아이템명] 아이템을 획득하였습니다", "[아이템명]을(를) [1]개 획득하였습니다")
+      const bracketMatch = clean.match(/^\[(.*?)\](?:\s*(?:을\(를\)|아이템을))?\s*(?:\[?(\d+)\]?개)?\s*획득\s*하였/u);
+      if (bracketMatch) {
+        name = bracketMatch[1].trim();
+        count = resolveLootCount(content, amount || bracketMatch[2]);
       } else {
-        // 2단계: 수동 및 트래커 입력 로그 매칭 (예: "경험의 정수 5개", "강화 주문서")
-        const manualLootMatch = clean.match(/^(.*?)\s*(\d+개)?$/);
-        if (manualLootMatch) {
-          name = manualLootMatch[1].trim();
-          count = resolveLootCount(content, amount || (manualLootMatch[2] ? manualLootMatch[2].replace('개', '') : 0));
+        // 2단계: 대괄호 없는 획득 문구 (예: "스페셜 스킬 (ⓟ 무기 연마) 아이템을 획득 하였습니다")
+        const sentenceMatch = clean.match(/^(.*?)(?:\s+아이템을)?\s*(?:\[?(\d+)\]?개)?\s*획득\s*하였/u);
+        if (sentenceMatch && sentenceMatch[1].trim()) {
+          name = sentenceMatch[1].trim();
+          count = resolveLootCount(content, amount || sentenceMatch[2]);
+        } else {
+          // 3단계: 단순 아이템명 + 수량 (예: "경험의 정수 5개", "아크론 요새의 문양")
+          const simpleMatch = clean.match(/^(.*?)\s*(\d+개)?$/u);
+          if (simpleMatch) {
+            name = simpleMatch[1].trim();
+            count = resolveLootCount(content, amount || (simpleMatch[2] ? simpleMatch[2].replace('개', '') : 0));
+          }
         }
       }
-      
+
+      // 대괄호 잔여물 정리
+      name = name.replace(/^\[|\]$/g, '').trim();
+
       let img = '';
       if (name === '경험의 정수') {
         img = 'assets/img/경험의정수.png';
+      } else if (name.includes('마정석')) {
+        if (name.includes('최상급')) img = 'assets/items/magic_stone/최상급마정석.png';
+        else if (name.includes('상급')) img = 'assets/items/magic_stone/상급마정석.png';
+        else if (name.includes('중급')) img = 'assets/items/magic_stone/중급마정석.png';
+        else img = 'assets/items/magic_stone/하급마정석.png';
       } else {
-        const matched = allItems.find(it => it.name === name);
-        if (matched) {
+        const norm = (s) => (s || '').replace(/[\s\(\)\[\]ⓟ]/gu, '').toLowerCase();
+        const cleanName = name.replace(/[^a-zA-Z0-9가-힣]/g, '');
+
+        // 1. allItems 정규화 매칭
+        const matched = allItems.find(it => {
+          const itNorm = norm(it.name);
+          const targetNorm = norm(name);
+          return itNorm === targetNorm || itNorm.includes(targetNorm) || targetNorm.includes(itNorm);
+        });
+
+        if (matched && matched.image) {
           img = `assets/items/${matched.image}`;
+        } else if (name.includes('스페셜 스킬') || name.includes('연마') || cleanName.includes('연마')) {
+          img = 'assets/items/스페셜스킬.png';
         } else {
-          const cleanName = name.replace(/[^a-zA-Z0-9가-힣]/g, '');
           img = `assets/items/${cleanName}.png`;
         }
       }
-      return { name, count, img };
+
+      const result = { name, count, img };
+      if (lootItemCache.size > 2000) lootItemCache.clear();
+      lootItemCache.set(cacheKey, result);
+      return result;
+    }
+
+    // 타임라인 무한/청크 스크롤 상태 관리
+    let activeTimelineChunks = [];
+    let currentChunkIndex = 0;
+    const TIMELINE_CHUNK_SIZE = 80;
+
+    function initTimelineScroll(container, groupedLogs, isWeekly = false) {
+      container.innerHTML = '';
+      activeTimelineChunks = groupedLogs;
+      currentChunkIndex = 0;
+
+      if (!groupedLogs || groupedLogs.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500 italic text-center py-10">기록된 활동이 없습니다.</div>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons({ root: container });
+        return;
+      }
+
+      renderNextTimelineChunk(container, isWeekly);
+
+      const scrollParent = container.closest('.overflow-y-auto') || container.parentElement;
+      if (scrollParent && !scrollParent._hasTimelineScrollHandler) {
+        scrollParent._hasTimelineScrollHandler = true;
+        scrollParent.addEventListener('scroll', () => {
+          if (currentChunkIndex * TIMELINE_CHUNK_SIZE >= activeTimelineChunks.length) return;
+          if (scrollParent.scrollTop + scrollParent.clientHeight >= scrollParent.scrollHeight - 150) {
+            renderNextTimelineChunk(container, scrollParent._isWeeklyTimeline);
+          }
+        }, { passive: true });
+      }
+      if (scrollParent) scrollParent._isWeeklyTimeline = isWeekly;
+    }
+
+    function renderNextTimelineChunk(container, isWeekly = false) {
+      const start = currentChunkIndex * TIMELINE_CHUNK_SIZE;
+      const end = Math.min(start + TIMELINE_CHUNK_SIZE, activeTimelineChunks.length);
+      if (start >= end) return;
+
+      const slice = activeTimelineChunks.slice(start, end);
+      const htmls = [];
+
+      slice.forEach((log, idx) => {
+        const gIdx = start + idx;
+        if (log.isAutoGroup) {
+          const gid = isWeekly ? `timeline-auto-week-${gIdx}` : `timeline-auto-${gIdx}`;
+          const timeDisplay = isWeekly ? `${log.startTime}~${log.endTime}` : `${log.startTime}~${log.endTime}`;
+          const timeClass = isWeekly ? 'w-24' : 'w-20';
+          const itemsHtml = log.items.map(it => {
+            const t = isWeekly ? it.displayTime.split(' ')[1] : it.time;
+            const msg = it.content.split('(')[0].replace('[자동] ', '').trim();
+            const seed = (it.content.match(/\(([^)]+)\)/) || [])[1] || '';
+            return `<div class="flex justify-between py-1 px-2 text-xs"><span class="text-slate-500">${t}</span><span class="text-slate-400 truncate flex-1 px-2">${msg}</span><span class="text-orange-300/50 font-mono">${seed}</span></div>`;
+          }).join('');
+
+          htmls.push(`<div class="timeline-item flex flex-col pr-2"><i data-lucide="gem" class="w-3 h-3 text-orange-400/50 absolute left-0.5 top-[5px]"></i><div onclick="toggleAutoGroup('${gid}')" class="flex items-baseline gap-2 pl-1 pt-[2px] cursor-pointer hover:bg-white/5 rounded px-1 transition-colors"><span class="text-xs font-bold text-slate-600 font-mono ${timeClass} shrink-0">${timeDisplay}</span><span class="text-[11px] font-bold text-slate-500 shrink-0">[Auto]</span><span class="text-[11px] font-medium text-slate-400 flex-1">자동 수익 합계 (${log.items.length}건)</span><span class="text-[11px] font-black text-orange-400/70">${window.formatSeedAmount(log.totalAmount).replace(' 시드', '')}</span><i data-lucide="chevron-down" id="${gid}-icon" class="w-2.5 h-2.5 text-slate-600 rotate-icon"></i></div><div id="${gid}" class="auto-group-content ml-6 mt-1 bg-black/20 rounded border-l border-orange-500/20">${itemsHtml}</div></div>`);
+        } else if (log.isStoneGroup) {
+          const gid = isWeekly ? `timeline-stone-week-${gIdx}` : `timeline-stone-${gIdx}`;
+          const stoneImg = `assets/items/magic_stone/${log.grade}마정석.png`;
+          const hasMultiple = log.items.length > 1;
+          const timeDisplay = isWeekly ? `${log.startTime}${log.startTime !== log.endTime ? '~' + log.endTime : ''}` : log.startTime;
+          const timeClass = isWeekly ? 'w-24 text-xs' : 'w-10 text-[13px]';
+          const itemsHtml = hasMultiple ? log.items.map(it => {
+            const t = isWeekly ? it.displayTime.split(' ')[1] : it.time;
+            const cnt = it.amount || resolveLootCount(it.content, it.amount);
+            return `<div class="flex justify-between py-1 px-2 text-xs"><span class="text-slate-500">${t}</span><span class="text-slate-400 truncate flex-1 px-2">${it.content.replace('[득템] ', '').trim()}</span><span class="text-amber-300/70 font-mono font-bold">${cnt}개</span></div>`;
+          }).join('') : '';
+
+          htmls.push(`<div class="timeline-item flex flex-col pr-2"><img src="${stoneImg}" class="w-3.5 h-3.5 object-contain absolute left-[1px] top-[4px] select-none" onerror="handleLootImageError(this, 'sparkles', 'amber-400')"><div ${hasMultiple ? `onclick="toggleAutoGroup('${gid}')"` : ''} class="flex items-baseline gap-2 pl-1 pt-[2px] ${hasMultiple ? 'cursor-pointer hover:bg-white/5' : ''} rounded px-1 transition-colors"><span class="font-bold text-slate-500 font-mono ${timeClass} shrink-0">${timeDisplay}</span><span class="text-[11px] font-bold text-amber-400/80 shrink-0">[마정석]</span><span class="text-[11px] font-medium text-slate-300 flex-1">${log.grade} 마정석 ${hasMultiple ? `(${log.items.length}회 획득)` : ''}</span><span class="text-[12px] font-black text-amber-400 font-mono">${log.totalCount.toLocaleString()}개</span>${hasMultiple ? `<i data-lucide="chevron-down" id="${gid}-icon" class="w-2.5 h-2.5 text-slate-600 rotate-icon"></i>` : ''}</div>${hasMultiple ? `<div id="${gid}" class="auto-group-content ml-6 mt-1 bg-black/20 rounded border-l border-amber-500/20">${itemsHtml}</div>` : ''}</div>`);
+        } else {
+          let icon = log.type === 'boss' ? 'sword' : (log.type === 'calc' ? 'gem' : (log.type === 'homework' ? 'check-square' : 'sparkles'));
+          let color = log.type === 'boss' ? 'red-400' : (log.type === 'calc' ? 'orange-400' : (log.type === 'homework' ? 'blue-400' : 'amber-400'));
+          const isEssence = log.content.includes('경험의 정수');
+          const del = (!isWeekly && (log.type === 'calc' || log.type === 'loot') && !isEssence)
+            ? `<button onclick="deleteTimelineItem('${log.type}', '${log.content.replace(/'/g, "\\'")}')" class="w-5 h-5 flex items-center justify-center ml-2 text-slate-500 hover:text-red-400 bg-slate-800/50 rounded transition-colors shrink-0"><i data-lucide="x" class="w-3 h-3"></i></button>`
+            : '';
+
+          let iconHtml = '';
+          if (log.type === 'loot') {
+            const parsed = parseLootItem(log.content, log.amount);
+            if (parsed.img) {
+              iconHtml = `<img src="${parsed.img}" class="w-3.5 h-3.5 object-contain absolute left-[1px] top-[2px] select-none" onerror="handleLootImageError(this, '${icon}', '${color}')">`;
+            } else {
+              iconHtml = `<i data-lucide="${icon}" class="w-3 h-3 text-${color} absolute left-0.5 top-[1px]"></i>`;
+            }
+          } else if (isEssence) {
+            iconHtml = `<img src="assets/img/경험의정수.png" class="w-3.5 h-3.5 object-contain absolute left-[1px] top-[2px] select-none">`;
+          } else {
+            iconHtml = `<i data-lucide="${icon}" class="w-3 h-3 text-${color} absolute left-0.5 top-[1px]"></i>`;
+          }
+
+          const timeVal = isWeekly ? log.displayTime : log.time;
+          const timeClass = isWeekly ? 'w-24 text-xs' : 'w-10 text-[13px]';
+          htmls.push(`<div class="timeline-item flex items-start pr-2">${iconHtml}<div class="flex items-baseline gap-2 pl-1 flex-1 pt-[2px]"><span class="font-bold text-slate-500 font-mono ${timeClass} shrink-0">${timeVal}</span><span class="text-xs font-medium text-slate-200 leading-snug">${formatTimelineLogContent(log)}</span></div>${del}</div>`);
+        }
+      });
+
+      if (start === 0) {
+        container.innerHTML = htmls.join('');
+      } else {
+        container.insertAdjacentHTML('beforeend', htmls.join(''));
+      }
+      currentChunkIndex++;
+
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons({ root: container });
+      }
     }
 
     function formatTimelineLogContent(log) {
@@ -942,7 +1079,7 @@
           seedListEl.innerHTML += `<div class="flex items-baseline justify-between py-2 border-b border-orange-500/5 last:border-0 gap-3"><div class="flex items-baseline gap-2 min-w-0 flex-1"><span class="text-[13px] font-mono text-slate-500 shrink-0">${item.date.slice(5)}</span><span class="text-[13px] font-bold text-slate-400 truncate">${desc}</span></div><span class="text-[13px] font-black text-orange-300 shrink-0 text-right">${(item.content.match(/\(([^)]+)\)/) || [])[1] || ''}</span></div>`;
         });
 
-        Object.values(autoGroups).sort((a, b) => b.date.localeCompare(a.date)).forEach((group, idx) => {
+                Object.values(autoGroups).sort((a, b) => b.date.localeCompare(a.date)).forEach((group, idx) => {
           const groupId = `auto-group-${idx}`;
           seedListEl.innerHTML += `<div class="border-b border-orange-500/5 last:border-0"><div onclick="toggleAutoGroup('${groupId}')" class="auto-group-header flex items-baseline justify-between py-2 gap-3 hover:bg-white/5 transition-colors px-1 rounded-md"><div class="flex items-center gap-2 min-w-0 flex-1"><span class="text-[13px] font-mono text-slate-500 shrink-0">${group.date.slice(5)}</span><span class="text-[11px] font-black text-slate-500 bg-slate-800 px-1.5 py-0.5 rounded shrink-0">Auto</span><span class="text-[12px] font-bold text-slate-400">자동 수익 요약 (${group.items.length}건)</span></div><div class="flex items-center gap-1.5"><span class="text-[13px] font-black text-orange-300/60 shrink-0">${window.formatSeedAmount(group.total).replace(' 시드', '')}</span><i data-lucide="chevron-down" id="${groupId}-icon" class="w-3 h-3 text-slate-600 rotate-icon"></i></div></div><div id="${groupId}" class="auto-group-content bg-black/20 rounded-lg mx-1 mb-1">${group.items.map(it => `<div class="flex justify-between py-1.5 px-3 text-[11px] border-b border-white/5 last:border-0"><span class="text-slate-500">${it.content.split('(')[0].replace('[자동] ', '').trim()}</span><span class="text-slate-400 font-mono">${it.amountStr}</span></div>`).join('')}</div></div>`;
         });
@@ -1052,7 +1189,7 @@
       }
     }
 
-    async function selectWeek(weekIndex, dates, cellElement, hwDone, hwTotal) {
+        async function selectWeek(weekIndex, dates, cellElement, hwDone, hwTotal) {
       selectedDateStr = null; 
       document.querySelectorAll('.calendar-cell').forEach(c => c.classList.remove('active'));
       if (cellElement) cellElement.classList.add('active');
@@ -1069,24 +1206,22 @@
       let totalWeekEssences = 0;
       let totalWeekElso = 0;
       
-      for (const d of dates) {
-        try {
-          const res = await window.electronAPI.diaryGetByDate(d);
-          if (res) {
-             if (res.diary) totalScore += res.diary.total_score;
-             res.homeworkLogs.forEach(h => allHomework.push({...h, date: d}));
-             res.activityLogs.forEach(a => {
-               allActivity.push({...a, date: d});
-               if (a.type === 'boss') totalBossKills++;
-               else if (a.type === 'calc') totalWeekSeed += a.amount || 0;
-               else if (a.type === 'elso') totalWeekElso += a.amount || 0;
-               else if (a.type === 'loot' && a.content.includes('경험의 정수')) {
-                 totalWeekEssences += a.amount || 1;
-               }
-             });
+      const weekResults = await Promise.all(dates.map(d => window.electronAPI.diaryGetByDate(d).catch(() => null)));
+      weekResults.forEach((res, idx) => {
+        if (!res) return;
+        const d = dates[idx];
+        if (res.diary) totalScore += res.diary.total_score;
+        res.homeworkLogs.forEach(h => allHomework.push({...h, date: d}));
+        res.activityLogs.forEach(a => {
+          allActivity.push({...a, date: d});
+          if (a.type === 'boss') totalBossKills++;
+          else if (a.type === 'calc') totalWeekSeed += a.amount || 0;
+          else if (a.type === 'elso') totalWeekElso += a.amount || 0;
+          else if (a.type === 'loot' && a.content.includes('경험의 정수')) {
+            totalWeekEssences += a.amount || 1;
           }
-        } catch(e){}
-      }
+        });
+      });
       
       // 요약 패널 표시
       const summaryArea = document.getElementById('weekly-summary-area');
@@ -1127,7 +1262,7 @@
       document.getElementById('detail-hw').innerText = `주간 숙제 ${hwDone}/${hwTotal}`;
       document.getElementById('detail-monster').innerHTML = `<i data-lucide="calendar-range" class="w-8 h-8 text-purple-400"></i>`; 
 
-      const list = document.getElementById('timeline-list'); list.innerHTML = '';
+      const list = document.getElementById('timeline-list');
       let logs = [];
       allHomework.forEach(h => logs.push({ 
         displayTime: `${h.date.slice(5)} ${new Date(h.completed_at).toLocaleTimeString('ko-KR', {hour12:false, hour:'2-digit', minute:'2-digit'})}`, 
@@ -1146,46 +1281,40 @@
       });
       logs.sort((a, b) => a.sortTime.localeCompare(b.sortTime));
 
-      if (logs.length === 0) { list.innerHTML = `<div class="text-xs text-slate-500 italic text-center py-10">기록된 활동이 없습니다.</div>`; lucide.createIcons(); return; }
-
       const groupedLogs = [];
       logs.forEach(log => {
         const last = groupedLogs[groupedLogs.length - 1];
-        if (log.content.includes('[자동]') && last && last.isAutoGroup && last.date === log.sortTime.split(' ')[0]) {
+        const logDate = log.sortTime ? log.sortTime.split(' ')[0] : '';
+        const isStone = log.type === 'loot' && log.content.includes('마정석');
+        const stoneGrade = isStone ? (log.content.includes('최상급') ? '최상급' : (log.content.includes('상급') ? '상급' : (log.content.includes('중급') ? '중급' : '하급'))) : '';
+
+        if (log.content.includes('[자동]') && last && last.isAutoGroup && last.date === logDate) {
           last.items.push(log); last.endTime = log.displayTime.split(' ')[1];
           last.totalAmount += parseAutoLogAmount(log.content);
         } else if (log.content.includes('[자동]')) {
           groupedLogs.push({ 
-            isAutoGroup: true, date: log.sortTime.split(' ')[0],
+            isAutoGroup: true, date: logDate,
             startTime: log.displayTime, endTime: log.displayTime.split(' ')[1], 
             items: [log], totalAmount: parseAutoLogAmount(log.content), type: 'calc'
+          });
+        } else if (isStone && last && last.isStoneGroup && last.grade === stoneGrade && last.date === logDate) {
+          last.items.push(log); last.endTime = log.displayTime.split(' ')[1];
+          last.totalCount += (log.amount || resolveLootCount(log.content, log.amount));
+        } else if (isStone) {
+          groupedLogs.push({
+            isStoneGroup: true,
+            grade: stoneGrade,
+            date: logDate,
+            startTime: log.displayTime,
+            endTime: log.displayTime.split(' ')[1],
+            items: [log],
+            totalCount: (log.amount || resolveLootCount(log.content, log.amount)),
+            type: 'loot'
           });
         } else { groupedLogs.push(log); }
       });
 
-      groupedLogs.forEach((log, gIdx) => {
-        if (log.isAutoGroup) {
-          const gid = `timeline-auto-week-${gIdx}`;
-          list.innerHTML += `<div class="timeline-item flex flex-col pr-2"><i data-lucide="gem" class="w-3 h-3 text-orange-400/50 absolute left-0.5 top-[5px]"></i><div onclick="toggleAutoGroup('${gid}')" class="flex items-baseline gap-2 pl-1 pt-[2px] cursor-pointer hover:bg-white/5 rounded px-1 transition-colors"><span class="text-xs font-bold text-slate-600 font-mono w-24 shrink-0">${log.startTime}~${log.endTime}</span><span class="text-[11px] font-bold text-slate-500 shrink-0">[Auto]</span><span class="text-[11px] font-medium text-slate-400 flex-1">수익 합계 (${log.items.length}건)</span><span class="text-[11px] font-black text-orange-400/70">${window.formatSeedAmount(log.totalAmount).replace(' 시드', '')}</span><i data-lucide="chevron-down" id="${gid}-icon" class="w-2.5 h-2.5 text-slate-600 rotate-icon"></i></div><div id="${gid}" class="auto-group-content ml-6 mt-1 bg-black/20 rounded border-l border-orange-500/20">${log.items.map(it => `<div class="flex justify-between py-1 px-2 text-xs"><span class="text-slate-500">${it.displayTime.split(' ')[1]}</span><span class="text-slate-400 truncate flex-1 px-2">${it.content.split('(')[0].replace('[자동] ', '').trim()}</span><span class="text-orange-300/50 font-mono">${(it.content.match(/\(([^)]+)\)/) || [])[1] || ''}</span></div>`).join('')}</div></div>`;
-        } else {
-          let icon = log.type === 'boss' ? 'sword' : (log.type === 'calc' ? 'gem' : (log.type === 'homework' ? 'check-square' : 'sparkles'));
-          let color = log.type === 'boss' ? 'red-400' : (log.type === 'calc' ? 'orange-400' : (log.type === 'homework' ? 'blue-400' : 'amber-400'));
-          
-          let iconHtml = '';
-          if (log.type === 'loot') {
-            const parsed = parseLootItem(log.content, log.amount);
-            if (parsed.img) {
-              iconHtml = `<img src="${parsed.img}" class="w-3.5 h-3.5 object-contain absolute left-[1px] top-[2px] select-none" onerror="handleLootImageError(this, '${icon}', '${color}')">`;
-            } else {
-              iconHtml = `<i data-lucide="${icon}" class="w-3 h-3 text-${color} absolute left-0.5 top-[1px]"></i>`;
-            }
-          } else {
-            iconHtml = `<i data-lucide="${icon}" class="w-3 h-3 text-${color} absolute left-0.5 top-[1px]"></i>`;
-          }
-          list.innerHTML += `<div class="timeline-item flex items-start pr-2">${iconHtml}<div class="flex items-baseline gap-2 pl-1 flex-1 pt-[2px]"><span class="text-xs font-bold text-slate-500 font-mono w-24 shrink-0">${log.displayTime}</span><span class="text-xs font-medium text-slate-200 leading-snug">${formatTimelineLogContent(log)}</span></div></div>`;
-        }
-      });
-      lucide.createIcons();
+      initTimelineScroll(list, groupedLogs, true);
     }
 
     async function selectDate(dateStr, cellElement) {
@@ -1243,7 +1372,7 @@
         </div>
       `;
 
-      const list = document.getElementById('timeline-list'); list.innerHTML = '';
+      const list = document.getElementById('timeline-list');
       let logs = [];
       data.homeworkLogs.forEach(h => logs.push({ time: new Date(h.completed_at).toLocaleTimeString('ko-KR', {hour12:false, hour:'2-digit', minute:'2-digit'}), type: 'homework', content: `[숙제 완료] ${h.content_name}` }));
       data.activityLogs.forEach(a => {
@@ -1254,47 +1383,34 @@
       });
       logs.sort((a, b) => a.time.localeCompare(b.time));
 
-      if (logs.length === 0) { list.innerHTML = `<div class="text-xs text-slate-500 italic text-center py-10">기록된 활동이 없습니다.</div>`; lucide.createIcons(); return; }
-
       const groupedLogs = [];
       logs.forEach(log => {
         const last = groupedLogs[groupedLogs.length - 1];
+        const isStone = log.type === 'loot' && log.content.includes('마정석');
+        const stoneGrade = isStone ? (log.content.includes('최상급') ? '최상급' : (log.content.includes('상급') ? '상급' : (log.content.includes('중급') ? '중급' : '하급'))) : '';
+
         if (log.content.includes('[자동]') && last && last.isAutoGroup) {
           last.items.push(log); last.endTime = log.time;
           last.totalAmount += parseAutoLogAmount(log.content);
         } else if (log.content.includes('[자동]')) {
           groupedLogs.push({ isAutoGroup: true, startTime: log.time, endTime: log.time, items: [log], totalAmount: parseAutoLogAmount(log.content), type: 'calc' });
+        } else if (isStone && last && last.isStoneGroup && last.grade === stoneGrade) {
+          last.items.push(log); last.endTime = log.time;
+          last.totalCount += (log.amount || resolveLootCount(log.content, log.amount));
+        } else if (isStone) {
+          groupedLogs.push({
+            isStoneGroup: true,
+            grade: stoneGrade,
+            startTime: log.time,
+            endTime: log.time,
+            items: [log],
+            totalCount: (log.amount || resolveLootCount(log.content, log.amount)),
+            type: 'loot'
+          });
         } else { groupedLogs.push(log); }
       });
 
-      groupedLogs.forEach((log, gIdx) => {
-        if (log.isAutoGroup) {
-          const gid = `timeline-auto-${gIdx}`;
-          list.innerHTML += `<div class="timeline-item flex flex-col pr-2"><i data-lucide="gem" class="w-3 h-3 text-orange-400/50 absolute left-0.5 top-[5px]"></i><div onclick="toggleAutoGroup('${gid}')" class="flex items-baseline gap-2 pl-1 pt-[2px] cursor-pointer hover:bg-white/5 rounded px-1 transition-colors"><span class="text-[11px] font-bold text-slate-600 font-mono w-20 shrink-0">${log.startTime}~${log.endTime}</span><span class="text-[11px] font-bold text-slate-500 shrink-0">[Auto]</span><span class="text-[11px] font-medium text-slate-400 flex-1">자동 수익 합계 (${log.items.length}건)</span><span class="text-[11px] font-black text-orange-400/70">${window.formatSeedAmount(log.totalAmount).replace(' 시드', '')}</span><i data-lucide="chevron-down" id="${gid}-icon" class="w-2.5 h-2.5 text-slate-600 rotate-icon"></i></div><div id="${gid}" class="auto-group-content ml-6 mt-1 bg-black/20 rounded border-l border-orange-500/20">${log.items.map(it => `<div class="flex justify-between py-1 px-2 text-xs"><span class="text-slate-500">${it.time}</span><span class="text-slate-400 truncate flex-1 px-2">${it.content.split('(')[0].replace('[자동] ', '').trim()}</span><span class="text-orange-300/50 font-mono">${(it.content.match(/\(([^)]+)\)/) || [])[1] || ''}</span></div>`).join('')}</div></div>`;
-        } else {
-          let icon = log.type === 'boss' ? 'sword' : (log.type === 'calc' ? 'gem' : (log.type === 'homework' ? 'check-square' : 'sparkles'));
-          let color = log.type === 'boss' ? 'red-400' : (log.type === 'calc' ? 'orange-400' : (log.type === 'homework' ? 'blue-400' : 'amber-400'));
-          const isEssence = log.content.includes('경험의 정수');
-          const del = ((log.type === 'calc' || log.type === 'loot') && !isEssence) ? `<button onclick="deleteTimelineItem('${log.type}', '${log.content.replace(/'/g, "\\'")}')" class="w-5 h-5 flex items-center justify-center ml-2 text-slate-500 hover:text-red-400 bg-slate-800/50 rounded transition-colors shrink-0"><i data-lucide="x" class="w-3 h-3"></i></button>` : '';
-          
-          let iconHtml = '';
-          if (log.type === 'loot') {
-            const parsed = parseLootItem(log.content, log.amount);
-            if (parsed.img) {
-              iconHtml = `<img src="${parsed.img}" class="w-3.5 h-3.5 object-contain absolute left-[1px] top-[2px] select-none" onerror="handleLootImageError(this, '${icon}', '${color}')">`;
-            } else {
-              iconHtml = `<i data-lucide="${icon}" class="w-3 h-3 text-${color} absolute left-0.5 top-[1px]"></i>`;
-            }
-          } else if (isEssence) {
-            iconHtml = `<img src="assets/img/경험의정수.png" class="w-3.5 h-3.5 object-contain absolute left-[1px] top-[2px] select-none">`;
-          } else {
-            iconHtml = `<i data-lucide="${icon}" class="w-3 h-3 text-${color} absolute left-0.5 top-[1px]"></i>`;
-          }
-
-          list.innerHTML += `<div class="timeline-item flex items-start pr-2">${iconHtml}<div class="flex items-baseline gap-2 pl-1 flex-1 pt-[2px]"><span class="text-[13px] font-bold text-slate-500 font-mono w-10 shrink-0">${log.time}</span><span class="text-xs font-medium text-slate-200 leading-snug">${formatTimelineLogContent(log)}</span></div>${del}</div>`;
-        }
-      });
-      lucide.createIcons();
+      initTimelineScroll(list, groupedLogs, false);
     }
 
     function deleteTimelineItem(type, content) {

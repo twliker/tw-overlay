@@ -20,11 +20,11 @@ export function log(message: string, forceInProd: boolean = false): void {
     console.log(`[${timestamp}][${envString}] ${message}`);
   }
 
-  // 프로덕션 환경(실제 빌드)에서는 불필요한 반복 로그 필터링
+  // 프로덕션 환경(실제 빌드)에서는 에러 및 예외 로그만 파일에 기록
   if (!IS_DEV && !forceInProd) {
-    const isErrorOrImportant = /(fail|error|err|실패|오류|경고|critical|exception|시작|종료|초기화|완료|준비)/i.test(message);
-    if (!isErrorOrImportant) {
-      return; // 에러나 중요 상태 변경이 아니면 파일에 쓰지 않음
+    const isError = /(fail|error|err|실패|오류|critical|exception|fatal)/i.test(message);
+    if (!isError) {
+      return; // 에러가 아니면 파일에 쓰지 않음
     }
   }
 

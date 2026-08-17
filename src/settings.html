@@ -1031,6 +1031,32 @@
                 </button>
               </div>
               <p class="text-xs text-slate-500 italic ml-1">* 테일즈위버가 설치된 폴더 내의 ChatLog 폴더를 선택해주세요.</p>
+              <div id="settings-chatlog-status-badge" class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span id="settings-chatlog-status-text">로그 폴더 상태 확인 중...</span>
+              </div>
+            </div>
+
+            <!-- 주간 데이터 수동 동기화 카드 -->
+            <div class="p-6 bg-white/5 rounded-2xl border border-white/5 space-y-4">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <label class="section-label flex items-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-purple-400"></i> 주간 채팅 로그 데이터 동기화
+                  </label>
+                  <p class="text-xs text-slate-400 mt-1">
+                    이번 주 월요일(00:00)부터의 채팅 로그를 역추적하여 누락된 득템, 주간 숙제, 외치기, SEED 내역을 안전하게 동기화합니다.
+                  </p>
+                </div>
+                <button onclick="triggerManualSync()" id="btn-manual-sync"
+                  class="px-4 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl transition-all text-xs flex items-center gap-2 shrink-0 shadow-lg shadow-purple-900/30">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> 지금 동기화 실행
+                </button>
+              </div>
+              <div id="settings-sync-status-box" style="display: none;" class="p-3 bg-black/40 border border-purple-500/20 rounded-xl text-xs text-purple-300 flex items-center gap-2">
+                <i data-lucide="info" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                <span id="settings-sync-status-text">동기화 진행 중...</span>
+              </div>
             </div>
 
             <!-- 채팅 로그 자동 삭제 -->
@@ -2299,10 +2325,41 @@ window.bindElectronListenerCleanup();
       }
     }
 
+    async function validateSettingsChatLogPath(pathVal) {
+      const badge = document.getElementById('settings-chatlog-status-badge');
+      const txt = document.getElementById('settings-chatlog-status-text');
+      if (!badge || !txt) return;
+
+      const pathToCheck = pathVal || document.getElementById('chat-log-path-input')?.value;
+      if (!pathToCheck) {
+        badge.className = 'p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300 flex items-center gap-2';
+        txt.textContent = '로그 폴더가 설정되지 않았습니다. [폴더 선택]을 눌러주세요.';
+        return;
+      }
+
+      try {
+        if (window.electronAPI && window.electronAPI.validateChatLogPath) {
+          const res = await window.electronAPI.validateChatLogPath(pathToCheck);
+          if (res.valid) {
+            badge.className = 'p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 flex items-center gap-2';
+            txt.innerHTML = `<strong>정상 연동 완료</strong> — 테일즈위버 로그 파일 <strong>${res.fileCount}개</strong> 발견 (최신: ${res.latestFile || '확인됨'})`;
+          } else {
+            badge.className = 'p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-300 flex items-center gap-2';
+            txt.textContent = res.message;
+          }
+        }
+      } catch (e) {
+        badge.className = 'p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-300 flex items-center gap-2';
+        txt.textContent = `검증 오류: ${e}`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
     async function selectLogFolder() {
       const result = await window.electronAPI.openChatLogFolderDialog();
       if (result) {
         document.getElementById('chat-log-path-input').value = result;
+        validateSettingsChatLogPath(result);
       }
     }
 
@@ -2316,6 +2373,43 @@ window.bindElectronListenerCleanup();
       window.electronAPI.applySettings({ chatLogPath: rawPath });
       window.electronAPI.startChatLogWatch();
       alert('챗로그 인식을 시작했습니다.');
+    }
+
+    async function triggerManualSync() {
+      const btn = document.getElementById('btn-manual-sync');
+      const box = document.getElementById('settings-sync-status-box');
+      const txt = document.getElementById('settings-sync-status-text');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-50');
+        btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> 분석 중...`;
+      }
+      if (box) box.style.display = 'flex';
+      if (txt) txt.textContent = '이번 주 월요일부터의 채팅 로그 파일을 분석하고 있습니다...';
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        if (window.electronAPI && window.electronAPI.startChatLogSync) {
+          const res = await window.electronAPI.startChatLogSync();
+          if (res && res.success) {
+            if (txt) {
+              txt.textContent = `✅ 동기화 완료! (파일 ${res.totalFiles}개 | 신규 반영: 득템 ${res.lootsAdded}건, 숙제 ${res.homeworkUpdated}종, 외치기 ${res.shoutsAdded}건, SEED ${res.seedsAdded}건, 엘소 ${res.elsoPointsAdded.toLocaleString()}P, 정수 ${res.essencesAdded}개 | 총 검출: 득템 ${res.lootsDetected}건, 숙제 ${res.homeworkDetected}종, 외치기 ${res.shoutsDetected}건, SEED ${res.seedsDetected}건, 엘소 ${res.elsoPointsDetected.toLocaleString()}P, 정수 ${res.essencesDetected}개)`;
+            }
+          } else {
+            if (txt) txt.textContent = `동기화 완료: ${res?.error || '로그 파일 없음'}`;
+          }
+        }
+      } catch (err) {
+        if (txt) txt.textContent = `동기화 실패: ${err}`;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-50');
+          btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> 지금 동기화 실행`;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
     }
 
     function renderLootKeywordList() {
@@ -2855,6 +2949,8 @@ window.bindElectronListenerCleanup();
         config,
         window.electronAPI.DEFAULT_CONFIG,
       );
+
+      validateSettingsChatLogPath(config.chatLogPath);
 
       // Pickr 초기화 및 관리
       if (typeof window.chatPickers === 'undefined') {

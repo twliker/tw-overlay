@@ -1,5 +1,21 @@
 [
   {
+    "name": "하급 마정석",
+    "image": "magic_stone/하급마정석.png"
+  },
+  {
+    "name": "중급 마정석",
+    "image": "magic_stone/중급마정석.png"
+  },
+  {
+    "name": "상급 마정석",
+    "image": "magic_stone/상급마정석.png"
+  },
+  {
+    "name": "최상급 마정석",
+    "image": "magic_stone/최상급마정석.png"
+  },
+  {
     "name": "융합된 기운",
     "image": "융합된기운.png"
   },

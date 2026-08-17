@@ -69,6 +69,11 @@ export function parseItemAcquisition(
     return null;
   }
 
+  // 순수 SEED 획득 문구는 아이템 획득이 아닌 SEED 전용 파서에서 처리합니다.
+  if (/(?:SEED|Seed|시드)(?:를|을|가)?\s*(?:획득|습득|입수|얻었|받았|지급|증가|올랐|주웠)/i.test(normalized) && !/개와/i.test(normalized)) {
+    return null;
+  }
+
   const petMatch = normalized.match(PET_PICKUP_RE);
   if (petMatch) {
     return { itemName: petMatch[1].trim(), count: 1, source: 'pet', isOwn: true };

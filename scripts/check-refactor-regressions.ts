@@ -1563,7 +1563,7 @@ function checkPreloadDefaultConfigCompatibility() {
   assert.deepEqual(listenerChannels, [
     'trigger-jellyppy-rain', 'trigger-firework', 'sidebar-status', 'overlay-status',
     'chat-overlay-status', 'click-through-status', 'active-windows', 'config-data',
-    'today-summary-config',
+    'chat-log-sync-progress', 'today-summary-config',
     'url-change', 'load-status', 'gallery-posts', 'gallery-new-activity',
     'gallery-watched-update', 'gallery-connection-status', 'update-status',
     'boss-times-data', 'play-sound', 'trade-posts', 'trade-new-activity',
@@ -2042,8 +2042,18 @@ function checkChatLogNormalizationAndItemAcquisition(): void {
     totalParsedElso += parseElsoMessage(data.message);
   };
   chatParser.on('ITEM_LOOTED', userLootListener);
+
+  let totalParsedSeed = 0;
+  const userSeedListener = (data: { amount: number }) => {
+    totalParsedSeed += data.amount;
+  };
+  chatParser.on('SEED_GAINED', userSeedListener);
+
   normalizedUserLogs.forEach(l => chatParser.parseLine(l));
   chatParser.off('ITEM_LOOTED', userLootListener);
+  chatParser.off('SEED_GAINED', userSeedListener);
+
+  assert.equal(totalParsedSeed, 35000000, '3500만 SEED 획득 문구가 정상 파싱되지 않았습니다.');
   assert.equal(totalParsedElso, 1560, `사용자 로그에서 총 1560 엘소가 감지되어야 하나 ${totalParsedElso}가 감지되었습니다.`);
 
   const rewardAcquisitions: Array<{ itemName: string; count: number; source: string; isOwn: boolean }> = [];
@@ -2417,6 +2427,48 @@ checkDevtoolsInitializationIsIdempotent();
 checkInlineScriptSyntax();
 checkPageScriptNamespaceCollisions();
 checkHtmlScriptResourcesAndHandlers();
+function checkChatLogSyncManagerContracts() {
+  const { getRecentMonday } = require('../dist/modules/chatLogSyncManager');
+  const diaryDb = require('../dist/modules/diaryDb');
+
+  // 1. 월요일 날짜 계산 검증
+  // 2026-08-16은 일요일 -> 2026-08-10(월)
+  const sunday = new Date(2026, 7, 16, 15, 30, 0);
+  const monFromSun = getRecentMonday(sunday);
+  assert.equal(monFromSun.getFullYear(), 2026);
+  assert.equal(monFromSun.getMonth(), 7);
+  assert.equal(monFromSun.getDate(), 10);
+  assert.equal(monFromSun.getHours(), 0);
+
+  // 2026-08-17은 월요일 -> 2026-08-17(월)
+  const monday = new Date(2026, 7, 17, 10, 0, 0);
+  const monFromMon = getRecentMonday(monday);
+  assert.equal(monFromMon.getDate(), 17);
+
+  // 2026-08-19는 수요일 -> 2026-08-17(월)
+  const wednesday = new Date(2026, 7, 19, 23, 59, 0);
+  const monFromWed = getRecentMonday(wednesday);
+  assert.equal(monFromWed.getDate(), 17);
+
+  // 2. diaryDb 중복 방지 멱등성 검증
+  diaryDb.initDb();
+  const testDate = '2099-12-31';
+  const testTime = '23:59:59';
+  const testContent = '[득템] 테스트 동기화 아이템 획득';
+
+  const firstAdd = diaryDb.addActivityLogIfAbsent(testDate, testTime, 'loot', testContent, 1, false);
+  assert.equal(firstAdd, true, '최초 활동 기록 추가는 true여야 합니다.');
+
+  const secondAdd = diaryDb.addActivityLogIfAbsent(testDate, testTime, 'loot', testContent, 1, false);
+  assert.equal(secondAdd, false, '중복 활동 기록 추가는 false(스킵)여야 합니다.');
+
+  const exists = diaryDb.hasActivityLog(testDate, testTime, testContent);
+  assert.equal(exists, true, 'hasActivityLog가 true를 반환해야 합니다.');
+
+  // 테스트 후 데이터 정리
+  diaryDb.removeActivityLog(testDate, 'loot', testContent);
+}
+
 checkRendererResources();
 checkCoefficientCalculatorVisibilityContract();
 checkHuntingPathArrowSizing();
@@ -2446,5 +2498,6 @@ checkAgentDocumentationLocations();
 checkBuffTimerChatTriggers();
 checkResponsiveDockFlyouts();
 checkUpdateNoticeFeature();
+checkChatLogSyncManagerContracts();
 
 console.log('Refactor regression checks passed.');

@@ -13,6 +13,22 @@
       user-select: none;
     }
     
+    /* Custom Theme Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(168, 85, 247, 0.25);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(168, 85, 247, 0.45);
+    }
+    
     html, body {
       width: 870px;
       height: 720px;
@@ -37,11 +53,11 @@
     
     /* Header Drag Area */
     .guide-header {
-      height: 70px;
+      height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 30px;
+      padding: 0 24px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       -webkit-app-region: drag;
     }
@@ -49,17 +65,17 @@
     .header-title-container {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
     
     .header-logo {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       color: #a78bfa;
     }
     
     .header-title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       color: #cbd5e1;
       letter-spacing: 0.5px;
@@ -74,8 +90,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
       transition: all 0.2s;
     }
@@ -89,43 +105,51 @@
     .guide-tabs {
       -webkit-app-region: no-drag;
       display: flex;
-      padding: 16px 30px 0;
-      gap: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 8px 16px 0;
+      gap: 3px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+    
+    .guide-tabs::-webkit-scrollbar {
+      display: none;
     }
     
     .tab-btn {
       background: transparent;
       border: none;
       color: #94a3b8;
-      font-size: 14.5px;
+      font-size: 12.8px;
       font-weight: 600;
-      padding: 12px 14px;
-      border-radius: 10px 10px 0 0;
+      padding: 8px 9px;
+      border-radius: 8px 8px 0 0;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       transition: all 0.2s;
       border-bottom: 2px solid transparent;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     
     .tab-btn:hover {
       color: #f1f5f9;
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(255, 255, 255, 0.04);
     }
     
     .tab-btn.active {
       color: #c084fc; /* purple-400 */
       border-bottom: 3px solid #a855f7;
-      background: rgba(168, 85, 247, 0.05);
+      background: rgba(168, 85, 247, 0.08);
     }
     
     /* Content Panels */
     .guide-content {
       flex: 1;
-      padding: 30px 36px;
+      min-height: 0;
+      padding: 16px 24px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -134,8 +158,16 @@
     .content-panel {
       display: none;
       flex-direction: column;
-      gap: 20px;
+      gap: 14px;
       animation: fadeIn 0.3s ease-in-out;
+      width: 100%;
+    }
+    
+    .wizard-view {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
     }
     
     .content-panel.active {
@@ -148,133 +180,105 @@
     }
     
     .section-title {
-      font-size: 21.5px;
+      font-size: 19px;
       font-weight: 700;
       color: #e2e8f0;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
     
     .section-desc {
-      font-size: 17.5px;
+      font-size: 14.5px;
       color: #94a3b8;
-      line-height: 1.65;
+      line-height: 1.55;
     }
     
     /* Features Bullet Styling */
     .features-list-container {
       display: flex;
       flex-direction: column;
-      gap: 15px;
-      margin-top: 10px;
-      background: rgba(30, 41, 59, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.02);
-      padding: 20px;
-      border-radius: 16px;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 14px 18px;
     }
     
     .feature-bullet {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      font-size: 17px;
-      line-height: 1.6;
+      gap: 10px;
+      font-size: 14.5px;
       color: #cbd5e1;
+      line-height: 1.5;
     }
     
     .feature-bullet strong {
-      color: #e2e8f0;
+      color: #f1f5f9;
     }
     
     .bullet-icon {
-      color: #c084fc;
-      margin-top: 4px;
+      color: #a855f7;
+      margin-top: 2px;
       flex-shrink: 0;
     }
     
-    /* Setup Page Info Box */
+    /* Tip & Info Box */
     .info-box {
-      background: rgba(168, 85, 247, 0.04);
+      background: rgba(168, 85, 247, 0.08);
       border-left: 4px solid #a855f7;
-      border-radius: 0 12px 12px 0;
-      padding: 16px 20px;
+      border-radius: 0 10px 10px 0;
+      padding: 12px 16px;
       display: flex;
-      gap: 14px;
+      gap: 10px;
       align-items: flex-start;
     }
     
     .info-icon {
-      color: #c084fc;
+      color: #a855f7;
+      margin-top: 1px;
       flex-shrink: 0;
-      margin-top: 2px;
     }
     
     .info-title {
-      font-size: 17.5px;
+      font-size: 14.5px;
       font-weight: 700;
-      color: #d8b4fe;
-      margin-bottom: 4px;
+      color: #f1f5f9;
+      margin-bottom: 2px;
     }
     
     .info-desc {
-      font-size: 16px;
+      font-size: 13.5px;
       color: #94a3b8;
-      line-height: 1.6;
+      line-height: 1.5;
     }
     
     .info-desc strong {
-      color: #e9d5ff;
+      color: #e2e8f0;
     }
     
-    /* Screenshot Area placeholder */
-    .guide-screenshot-frame {
-      width: 100%;
-      min-height: 120px;
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      color: #a78bfa;
-      font-size: 16px;
-      overflow: hidden;
-      margin-top: 8px;
-      padding: 16px;
-    }
-    
-    .guide-screenshot-frame img {
-      max-width: 100%;
-      max-height: 280px;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      border-radius: 8px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-      display: block;
-    }
-    
-    /* Shortcut Table */
+    /* Tables */
     .shortcut-table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 6px;
+      background: rgba(30, 41, 59, 0.3);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
     }
     
     .shortcut-table th, .shortcut-table td {
-      padding: 10px 15px;
+      padding: 10px 16px;
       text-align: left;
       border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      font-size: 16px;
+      font-size: 14.5px;
     }
     
     .shortcut-table th {
       color: #94a3b8;
       font-weight: 700;
-      background: rgba(30, 41, 59, 0.3);
+      background: rgba(30, 41, 59, 0.4);
     }
     
     .shortcut-table td {
@@ -283,11 +287,11 @@
     
     .key-badge {
       font-family: 'Consolas', monospace;
-      font-size: 14px;
+      font-size: 13px;
       background: rgba(168, 85, 247, 0.15);
       color: #e9d5ff;
       border: 1px solid rgba(168, 85, 247, 0.3);
-      padding: 3px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       font-weight: bold;
       margin-right: 4px;
@@ -296,32 +300,40 @@
     
     /* Footer & Submit Button */
     .guide-footer {
-      padding: 20px 36px;
-      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      flex-shrink: 0;
+      height: 64px;
+      padding: 0 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(15, 23, 42, 0.98);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-radius: 0 0 20px 20px;
     }
     
     .footer-tip {
-      font-size: 15px;
+      font-size: 13px;
       color: #64748b;
+      white-space: nowrap;
     }
     
     .submit-btn {
       background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
       color: #fff;
       border: none;
-      padding: 12px 28px;
+      padding: 9px 22px;
       border-radius: 10px;
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
       transition: all 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     
     .submit-btn:hover {
@@ -332,20 +344,23 @@
     .submit-btn:active {
       transform: translateY(1px);
     }
-
+ 
     .nav-btn {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(168, 85, 247, 0.3);
       color: #e9d5ff;
-      padding: 10px 20px;
+      padding: 8px 18px;
       border-radius: 10px;
-      font-size: 16px;
+      font-size: 14.5px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       transition: all 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     
     .nav-btn:hover {
@@ -356,6 +371,187 @@
     
     .nav-btn:active {
       transform: translateY(1px);
+    }
+
+    /* Setup Wizard Styles */
+    .wizard-steps-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 8px 16px;
+      background: rgba(30, 41, 59, 0.4);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .wizard-step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 13.5px;
+      transition: all 0.2s;
+    }
+
+    .wizard-step-item.active {
+      color: #c084fc;
+    }
+
+    .wizard-step-item.completed {
+      color: #34d399;
+    }
+
+    .wizard-step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .wizard-step-item.active .wizard-step-badge {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: #a855f7;
+      color: #e9d5ff;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+    }
+
+    .wizard-step-item.completed .wizard-step-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    .wizard-step-arrow {
+      color: #475569;
+      font-size: 13px;
+    }
+
+    .wizard-card {
+      background: rgba(30, 41, 59, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .server-card-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .server-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s;
+    }
+
+    .server-card:hover {
+      border-color: rgba(168, 85, 247, 0.4);
+      background: rgba(168, 85, 247, 0.04);
+    }
+
+    .server-card.selected {
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.12);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.25);
+    }
+
+    .server-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .server-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    .server-check-icon {
+      color: #a855f7;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .server-card.selected .server-check-icon {
+      opacity: 1;
+    }
+
+    .sync-progress-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(168, 85, 247, 0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sync-progress-bar-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .sync-progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #a855f7, #6366f1, #34d399);
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    .sync-result-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .sync-stat-card {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+
+    .sync-stat-value {
+      font-size: 15px;
+      font-weight: 800;
+      color: #c084fc;
+    }
+
+    .sync-stat-label {
+      font-size: 10.5px;
+      color: #94a3b8;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -372,32 +568,303 @@
       </button>
     </header>
     
-    <!-- Tab Controls (6 Tabs) -->
+    <!-- Tab Controls (7 Tabs) -->
     <nav class="guide-tabs">
       <button class="tab-btn active" onclick="switchTab(0)">
-        <i data-lucide="info" style="width:20px;height:20px;"></i>앱 소개
+        <i data-lucide="sparkles" style="width:20px;height:20px;color:#c084fc;"></i>시작 마법사
       </button>
       <button class="tab-btn" onclick="switchTab(1)">
-        <i data-lucide="settings" style="width:20px;height:20px;"></i>필수 설정
+        <i data-lucide="info" style="width:20px;height:20px;"></i>앱 소개
       </button>
       <button class="tab-btn" onclick="switchTab(2)">
-        <i data-lucide="layers" style="width:20px;height:20px;"></i>게임 오버레이 HUD
+        <i data-lucide="settings" style="width:20px;height:20px;"></i>필수 설정
       </button>
       <button class="tab-btn" onclick="switchTab(3)">
-        <i data-lucide="monitor" style="width:20px;height:20px;"></i>전체화면 대응 팁
+        <i data-lucide="layers" style="width:20px;height:20px;"></i>게임 오버레이 HUD
       </button>
       <button class="tab-btn" onclick="switchTab(4)">
-        <i data-lucide="volume-2" style="width:20px;height:20px;"></i>알람음 설정
+        <i data-lucide="monitor" style="width:20px;height:20px;"></i>전체화면 대응 팁
       </button>
       <button class="tab-btn" onclick="switchTab(5)">
+        <i data-lucide="volume-2" style="width:20px;height:20px;"></i>알람음 설정
+      </button>
+      <button class="tab-btn" onclick="switchTab(6)">
         <i data-lucide="keyboard" style="width:20px;height:20px;"></i>단축키 요약
       </button>
     </nav>
     
     <!-- Content Area -->
     <main class="guide-content">
-      <!-- Tab 0: 앱 소개 (제공 기능 나열) -->
+      <!-- Tab 0: 시작 마법사 (온보딩 & 주간 동기화) -->
       <div id="panel-0" class="content-panel active">
+        <!-- Wizard Steps Indicator -->
+        <div class="wizard-steps-header">
+          <div id="step-ind-1" class="wizard-step-item active">
+            <span class="wizard-step-badge">1</span>
+            <span>기본 환경 설정</span>
+          </div>
+          <i data-lucide="chevron-right" class="wizard-step-arrow"></i>
+          <div id="step-ind-2" class="wizard-step-item">
+            <span class="wizard-step-badge">2</span>
+            <span>모험일지 설정</span>
+          </div>
+          <i data-lucide="chevron-right" class="wizard-step-arrow"></i>
+          <div id="step-ind-3" class="wizard-step-item">
+            <span class="wizard-step-badge">3</span>
+            <span>주간 데이터 동기화</span>
+          </div>
+        </div>
+
+        <!-- Wizard Step 1: 경로 & 서버 설정 -->
+        <div id="wizard-view-1" class="wizard-view">
+          <div class="section-title">
+            <i data-lucide="sliders" style="width:22px;height:22px;color:#a855f7;"></i>
+            1단계: 기본 게임 환경 설정
+          </div>
+          <p class="section-desc">
+            오버레이가 게임 채팅 로그를 실시간으로 감지할 수 있도록 폴더 경로와 플레이 서버를 확인해주세요.
+          </p>
+
+          <!-- 필수 안내: 게임 내 채팅 로그 저장 옵션 -->
+          <div class="wizard-card" style="border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.06); padding: 12px 16px;">
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+              <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(245, 158, 11, 0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #f59e0b; margin-top: 1px;">
+                <i data-lucide="alert-triangle" style="width: 18px; height: 18px;"></i>
+              </div>
+              <div style="flex: 1;">
+                <div style="font-size: 14px; font-weight: 700; color: #fbbf24; display: flex; align-items: center; gap: 6px;">
+                  <span>게임 내 [채팅 로그] 옵션 필수 활성화 (ON)</span>
+                </div>
+                <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-top: 3px;">
+                  테일즈위버 게임 내 <strong>[환경설정(단축키 O) → 게임 탭]</strong>에서 <strong>'채팅 로그'</strong>를 <strong>ON</strong>으로 설정해 주셔야 twOverlay가 실시간 채팅 감지, 모험일지 및 숙제 동기화를 정상적으로 수행합니다.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wizard-card">
+            <label style="font-size: 15px; font-weight: 700; color: #cbd5e1;">📁 테일즈위버 채팅 로그(ChatLog) 폴더</label>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <input type="text" id="wizard-log-path-input" readonly style="flex: 1; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 14px; color: #e2e8f0; font-size: 14px; outline: none;" placeholder="자동 감지 중...">
+              <button onclick="browseLogFolder()" class="nav-btn" style="padding: 9px 16px; font-size: 14px; white-space: nowrap;">
+                <i data-lucide="folder-search" style="width:16px;height:16px;"></i> 폴더 선택
+              </button>
+            </div>
+            <div id="wizard-path-status" style="font-size: 13px; color: #34d399; display: flex; align-items: center; gap: 6px;">
+              <i data-lucide="check-circle" style="width:15px;height:15px;"></i> 기본 경로가 감지되었습니다.
+            </div>
+          </div>
+
+          <div class="wizard-card" style="padding: 12px 16px; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <label style="font-size: 14px; font-weight: 700; color: #cbd5e1; display: flex; align-items: center; gap: 6px;">
+                  <i data-lucide="clock" style="width:16px;height:16px;color:#a855f7;"></i>
+                  <span>채팅 로그 파일 보관 일수</span>
+                </label>
+                <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
+                  설정한 일수만큼만 보관하고 오래된 원본 채팅 로그 파일(TWChatLog_*.html)을 자동 정리합니다. (<strong>0일 = 영구 보관</strong>)
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="number" id="wizard-chatlog-keep-days-input" min="0" max="3650" value="0" style="width: 76px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 7px 10px; color: #e2e8f0; font-size: 14px; font-weight: 700; text-align: center; outline: none;">
+                <span style="font-size: 13.5px; color: #cbd5e1; font-weight: 600;">일</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wizard-card">
+            <label style="font-size: 15px; font-weight: 700; color: #cbd5e1;">🌐 플레이 서버 선택</label>
+            <div class="server-card-group">
+              <div id="server-card-7" class="server-card selected" onclick="selectServer(7)">
+                <div>
+                  <div class="server-name">하이아칸</div>
+                  <div class="server-desc">하이아칸 서버 (기본값)</div>
+                </div>
+                <i data-lucide="check" class="server-check-icon" style="width:22px;height:22px;"></i>
+              </div>
+              <div id="server-card-16" class="server-card" onclick="selectServer(16)">
+                <div>
+                  <div class="server-name">네냐플</div>
+                  <div class="server-desc">네냐플 서버</div>
+                </div>
+                <i data-lucide="check" class="server-check-icon" style="width:22px;height:22px;"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wizard Step 2: 모험일지 설정 -->
+        <div id="wizard-view-2" class="wizard-view" style="display: none;">
+          <div class="section-title">
+            <i data-lucide="book-open-check" style="width:22px;height:22px;color:#a855f7;"></i>
+            2단계: 모험일지 득템 & 보관 설정
+          </div>
+          <p class="section-desc">
+            사냥 및 레이드 중 획득 시 <strong>모험일지 캘린더와 타임라인에 기록할 득템 목록</strong> 및 데이터 보관 기간을 설정합니다.
+          </p>
+
+          <!-- 득템 감지 키워드 추천 프리셋 -->
+          <div class="wizard-card" style="padding: 14px 18px; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <label style="font-size: 15px; font-weight: 700; color: #cbd5e1; display: flex; align-items: center; gap: 6px;">
+                  <i data-lucide="sparkles" style="width:17px;height:17px;color:#a855f7;"></i>
+                  <span>모험일지 득템 감지 키워드 프리셋</span>
+                </label>
+                <div style="font-size: 12.5px; color: #94a3b8; margin-top: 3px;">
+                  획득 로그 감지 시 모험일지에 자동 박제되고 득템 알림을 발생시킵니다.
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span id="wizard-loot-count-badge" style="font-size: 13px; font-weight: 800; color: #c084fc; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); padding: 4px 10px; border-radius: 8px;">0종 선택됨</span>
+              </div>
+            </div>
+            
+            <!-- 프리셋 선택 버튼 그룹 -->
+            <div style="display: flex; gap: 10px; margin-top: 4px;">
+              <button type="button" onclick="applyWizardLootPreset('default')" id="btn-loot-preset-default" class="nav-btn" style="flex: 1; padding: 8px 12px; font-size: 13px; border-color: rgba(168, 85, 247, 0.4); background: rgba(168, 85, 247, 0.15); color: #e9d5ff;">
+                <i data-lucide="check-circle-2" style="width:15px;height:15px;"></i> 기본 추천 득템 세트 (143종 - 권장)
+              </button>
+              <button type="button" onclick="applyWizardLootPreset('all')" id="btn-loot-preset-all" class="nav-btn" style="flex: 1; padding: 8px 12px; font-size: 13px; border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: #94a3b8;">
+                <i data-lucide="layers" style="width:15px;height:15px;"></i> 전체 콘텐츠 아이템 (314종)
+              </button>
+            </div>
+
+            <!-- 대표 태그 미리보기 박스 -->
+            <div style="margin-top: 4px;">
+              <div style="font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                <span>선택된 득템 키워드 미리보기 (※ 환경설정에서 개별 추가/삭제 가능)</span>
+              </div>
+              <div id="wizard-loot-tags-preview" style="display: flex; flex-wrap: wrap; gap: 5px; max-height: 110px; overflow-y: auto; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 8px 10px;">
+              </div>
+            </div>
+          </div>
+
+          <!-- 모험일지 데이터 보관 일수 -->
+          <div class="wizard-card" style="padding: 12px 18px; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <label style="font-size: 14.5px; font-weight: 700; color: #cbd5e1; display: flex; align-items: center; gap: 6px;">
+                  <i data-lucide="calendar" style="width:16px;height:16px;color:#a855f7;"></i>
+                  <span>모험일지 데이터 보관 일수</span>
+                </label>
+                <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
+                  모험일지 DB의 일일 활동 기록 및 득템 내역을 설정한 일수만큼 보관합니다. (<strong>0일 = 영구 보관</strong>)
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="number" id="wizard-diary-keep-days-input" min="0" max="3650" value="0" style="width: 76px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 7px 10px; color: #e2e8f0; font-size: 14px; font-weight: 700; text-align: center; outline: none;">
+                <span style="font-size: 13.5px; color: #cbd5e1; font-weight: 600;">일</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wizard Step 3: 주간 데이터 동기화 -->
+        <div id="wizard-view-3" class="wizard-view" style="display: none;">
+          <div class="section-title">
+            <i data-lucide="refresh-cw" style="width:22px;height:22px;color:#a855f7;"></i>
+            3단계: 주간 데이터 자동 동기화
+          </div>
+          <p class="section-desc">
+            테일즈위버 주간 초기화 기준인 <strong id="wizard-monday-label" style="color: #c084fc;">이번 주 월요일(00:00)</strong>부터 오늘까지의 로그를 분석하여 <strong>누락된 득템, 주간 숙제, 외치기, SEED</strong>를 자동으로 채워 넣습니다.
+          </p>
+
+          <div class="sync-progress-box">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span id="sync-status-title" style="font-size: 15px; font-weight: 700; color: #e2e8f0;">동기화 준비 완료</span>
+              <span id="sync-status-percent" style="font-size: 15px; font-weight: 800; color: #a855f7;">0%</span>
+            </div>
+            <div class="sync-progress-bar-track">
+              <div id="sync-progress-bar" class="sync-progress-bar-fill"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px;">
+              <div id="sync-status-detail" style="font-size: 13px; color: #94a3b8;">
+                [동기화 시작] 버튼을 눌러 지난 로그 데이터를 분석하세요.
+              </div>
+              <button id="btn-start-sync" onclick="runWeeklySync()" class="submit-btn" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); font-size: 14px; padding: 8px 18px; shrink: 0; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+                <i data-lucide="play" style="width:16px;height:16px;"></i>
+                <span>지금 동기화 실행</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 동기화 결과 요약 그리드 -->
+          <div id="sync-result-summary" style="display: none; flex-direction: column; gap: 8px; margin-top: 4px;">
+            <!-- 1. 신규 반영 결과 -->
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: #a78bfa; margin-bottom: 4px; display: flex; align-items: center; gap: 5px;">
+                <i data-lucide="check-circle-2" style="width:15px;height:15px;color:#34d399;"></i>
+                <span>동기화 완료 결과 (신규 DB 반영)</span>
+              </div>
+              <div class="sync-result-grid">
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-added-loots">0</span>
+                  <span class="sync-stat-label">💎 득템 내역</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-added-homework">0</span>
+                  <span class="sync-stat-label">📋 숙제 이력</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-added-shouts">0</span>
+                  <span class="sync-stat-label">💬 외치기 기록</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-added-seeds">0</span>
+                  <span class="sync-stat-label">💰 시드 내역</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-added-elso">0</span>
+                  <span class="sync-stat-label">🔮 엘소 내역</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-added-essences">0</span>
+                  <span class="sync-stat-label">🧪 경험의 정수</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 로그 총 검출 결과 -->
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: #94a3b8; margin-bottom: 4px; display: flex; align-items: center; gap: 5px;">
+                <i data-lucide="search" style="width:15px;height:15px;color:#60a5fa;"></i>
+                <span>로그 총 검출 갯수 (스캔 전체 감지)</span>
+              </div>
+              <div class="sync-result-grid">
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-detected-loots" style="color: #60a5fa;">0</span>
+                  <span class="sync-stat-label">💎 득템 검출</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-detected-homework" style="color: #60a5fa;">0</span>
+                  <span class="sync-stat-label">📋 숙제 검출</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-detected-shouts" style="color: #60a5fa;">0</span>
+                  <span class="sync-stat-label">💬 외치기 검출</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-detected-seeds" style="color: #60a5fa;">0</span>
+                  <span class="sync-stat-label">💰 시드 검출</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-detected-elso" style="color: #60a5fa;">0</span>
+                  <span class="sync-stat-label">🔮 엘소 검출</span>
+                </div>
+                <div class="sync-stat-card">
+                  <span class="sync-stat-value" id="stat-detected-essences" style="color: #60a5fa;">0</span>
+                  <span class="sync-stat-label">🧪 경험의 정수</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 1: 앱 소개 (제공 기능 나열) -->
+      <div id="panel-1" class="content-panel">
         <div class="section-title">
           <i data-lucide="compass" style="width:22px;height:22px;color:#a855f7;"></i>
           twOverlay(테일즈위버 오버레이) 제공 기능
@@ -434,8 +901,8 @@
         </div>
       </div>
       
-      <!-- Tab 1: 필수 설정 -->
-      <div id="panel-1" class="content-panel">
+      <!-- Tab 2: 필수 설정 -->
+      <div id="panel-2" class="content-panel">
         <div class="section-title">
           <i data-lucide="folder-key" style="width:22px;height:22px;color:#a855f7;"></i>
           테일즈위버 로그(ChatLog) 폴더 지정
@@ -471,8 +938,8 @@
         </div>
       </div>
 
-      <!-- Tab 2: 게임 오버레이 (신규) -->
-      <div id="panel-2" class="content-panel">
+      <!-- Tab 3: 게임 오버레이 -->
+      <div id="panel-3" class="content-panel">
         <div class="section-title">
           <i data-lucide="layers" style="width:22px;height:22px;color:#a855f7;"></i>
           게임 오버레이 (HUD) 컴포넌트 안내 & 위치 설정
@@ -637,8 +1104,8 @@
         </div>
       </div>
       
-      <!-- Tab 3: 전체화면 대응 팁 -->
-      <div id="panel-3" class="content-panel">
+      <!-- Tab 4: 전체화면 대응 팁 -->
+      <div id="panel-4" class="content-panel">
         <div class="section-title">
           <i data-lucide="monitor-off" style="width:22px;height:22px;color:#ef4444;"></i>
           전체화면 실행 시 사이드바/독바 가려짐 대처법
@@ -672,8 +1139,8 @@
         </div>
       </div>
       
-      <!-- Tab 4: 알람음 설정 가이드 -->
-      <div id="panel-4" class="content-panel">
+      <!-- Tab 5: 알람음 설정 가이드 -->
+      <div id="panel-5" class="content-panel">
         <div class="section-title">
           <i data-lucide="volume-2" style="width:22px;height:22px;color:#a855f7;"></i>
           알림 효과음 및 오디오 변경 방법
@@ -700,8 +1167,8 @@
         </div>
       </div>
       
-      <!-- Tab 5: 단축키 요약 -->
-      <div id="panel-5" class="content-panel">
+      <!-- Tab 6: 단축키 요약 -->
+      <div id="panel-6" class="content-panel">
         <div class="section-title">
           <i data-lucide="command" style="width:22px;height:22px;color:#a855f7;"></i>
           프로그램 지원 단축키 요약
@@ -776,17 +1243,17 @@
     <!-- Footer -->
     <footer class="guide-footer">
       <div style="display: flex; gap: 10px; align-items: center;">
-        <button id="prev-btn" class="nav-btn" onclick="prevPage()">
-          <i data-lucide="chevron-left" style="width:20px;height:20px;"></i>이전
+        <button id="prev-btn" class="nav-btn" onclick="handlePrevClick()">
+          <i data-lucide="chevron-left" style="width:20px;height:20px;"></i><span id="prev-btn-text">이전</span>
         </button>
         <span class="footer-tip">※ 환경설정 ➡️ 일반 설정 메뉴에서 가이드를 언제든 다시 볼 수 있습니다.</span>
       </div>
       <div style="display: flex; gap: 10px; align-items: center;">
-        <button id="next-btn" class="nav-btn" onclick="nextPage()">
-          다음<i data-lucide="chevron-right" style="width:20px;height:20px;"></i>
+        <button id="next-btn" class="submit-btn" onclick="handleNextClick()" style="font-size: 15px; padding: 9px 20px;">
+          <span id="next-btn-text">다음</span><i id="next-btn-icon" data-lucide="chevron-right" style="width:18px;height:18px;"></i>
         </button>
-        <button id="submit-btn" class="submit-btn" onclick="closeGuide()" style="display: none;">
-          <i data-lucide="check" style="width:20px;height:20px;"></i>확인
+        <button id="submit-btn" class="submit-btn" onclick="handleFinalSubmit()" style="display: none; font-size: 15px; padding: 9px 22px; background: linear-gradient(135deg, #9333ea 0%, #4f46e5 100%);">
+          <i id="submit-btn-icon" data-lucide="check" style="width:18px;height:18px;"></i><span id="submit-btn-text">확인</span>
         </button>
       </div>
     </footer>
@@ -797,10 +1264,347 @@
     lucide.createIcons();
     
     let currentTabIdx = 0;
-    const totalTabs = 6;
+    let currentWizardStep = 1;
+    const totalTabs = 7;
+    let selectedUserServer = 7; // 기본값 하이아칸 (7)
+    let currentChatLogPath = '';
+    let isSyncRunning = false;
     
+    let wizardLootKeywords = [];
+    let allContentsItemsList = [];
+    let defaultLootKeywordsList = [];
+
     // Sync buttons on load
     updateFooterButtons();
+    initWizard();
+    
+    async function initWizard() {
+      if (!window.electronAPI) return;
+      try {
+        const cfg = await window.electronAPI.getConfig();
+        if (cfg) {
+          selectedUserServer = cfg.userServer || 7;
+          selectServer(selectedUserServer);
+
+          currentChatLogPath = cfg.chatLogPath || '';
+          updatePathDisplay(currentChatLogPath);
+
+          const keepDaysInput = document.getElementById('wizard-chatlog-keep-days-input');
+          if (keepDaysInput) {
+            keepDaysInput.value = cfg.chatLogAutoDeleteDays !== undefined ? cfg.chatLogAutoDeleteDays : 0;
+          }
+
+          const diaryKeepDaysInput = document.getElementById('wizard-diary-keep-days-input');
+          if (diaryKeepDaysInput) {
+            diaryKeepDaysInput.value = cfg.diaryKeepDays !== undefined ? cfg.diaryKeepDays : 0;
+          }
+
+          await initWizardLootKeywords(cfg);
+        } else {
+          await initWizardLootKeywords(null);
+        }
+
+        if (window.electronAPI.getRecentMondayDate) {
+          const mondayDate = await window.electronAPI.getRecentMondayDate();
+          const lbl = document.getElementById('wizard-monday-label');
+          if (lbl && mondayDate) {
+            lbl.textContent = `이번 주 월요일(${mondayDate} 00:00)`;
+          }
+        }
+
+        // 실시간 동기화 프로그레스 리스너 등록
+        if (window.electronAPI.onChatLogSyncProgress) {
+          window.electronAPI.onChatLogSyncProgress((info) => {
+            updateSyncProgressUI(info);
+          });
+        }
+      } catch (e) {
+        console.error('Wizard init error:', e);
+      }
+    }
+
+    async function initWizardLootKeywords(cfg) {
+      try {
+        const resDef = await fetch('assets/data/contents_items_default.json');
+        const defItems = await resDef.json();
+        defaultLootKeywordsList = defItems.map(it => it.name);
+
+        const resAll = await fetch('assets/data/contents_items.json');
+        const allItems = await resAll.json();
+        allContentsItemsList = allItems.map(it => it.name);
+
+        if (cfg && Array.isArray(cfg.lootKeywords) && cfg.lootKeywords.length > 0) {
+          wizardLootKeywords = [...cfg.lootKeywords];
+        } else {
+          wizardLootKeywords = [...defaultLootKeywordsList];
+        }
+        renderWizardLootKeywordsUI();
+      } catch (e) {
+        console.error('Failed to init wizard loot keywords:', e);
+      }
+    }
+
+    function applyWizardLootPreset(presetType) {
+      if (presetType === 'all') {
+        wizardLootKeywords = [...allContentsItemsList];
+      } else {
+        wizardLootKeywords = [...defaultLootKeywordsList];
+      }
+      if (window.electronAPI && window.electronAPI.applySettings) {
+        window.electronAPI.applySettings({ lootKeywords: wizardLootKeywords, lootKeywordsMigratedV2: true });
+      }
+      renderWizardLootKeywordsUI();
+    }
+
+    function renderWizardLootKeywordsUI() {
+      const countBadge = document.getElementById('wizard-loot-count-badge');
+      const tagsContainer = document.getElementById('wizard-loot-tags-preview');
+      const btnDef = document.getElementById('btn-loot-preset-default');
+      const btnAll = document.getElementById('btn-loot-preset-all');
+
+      if (countBadge) {
+        countBadge.textContent = `${wizardLootKeywords.length}종 선택됨`;
+      }
+
+      const isAll = wizardLootKeywords.length >= allContentsItemsList.length && allContentsItemsList.length > 0;
+      if (btnDef) {
+        btnDef.style.background = !isAll ? 'rgba(168, 85, 247, 0.18)' : 'rgba(255, 255, 255, 0.04)';
+        btnDef.style.borderColor = !isAll ? '#a855f7' : 'rgba(255, 255, 255, 0.1)';
+        btnDef.style.color = !isAll ? '#e9d5ff' : '#94a3b8';
+      }
+      if (btnAll) {
+        btnAll.style.background = isAll ? 'rgba(168, 85, 247, 0.18)' : 'rgba(255, 255, 255, 0.04)';
+        btnAll.style.borderColor = isAll ? '#a855f7' : 'rgba(255, 255, 255, 0.1)';
+        btnAll.style.color = isAll ? '#e9d5ff' : '#94a3b8';
+      }
+
+      if (tagsContainer) {
+        const previewList = wizardLootKeywords.slice(0, 36);
+        const hasMore = wizardLootKeywords.length > 36;
+        tagsContainer.innerHTML = previewList.map(name => `
+          <span style="font-size: 11.5px; font-weight: 600; color: #cbd5e1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); padding: 3px 7px; border-radius: 5px; white-space: nowrap;">
+            ${name}
+          </span>
+        `).join('') + (hasMore ? `<span style="font-size: 11.5px; color: #a78bfa; padding: 3px 6px; font-weight: 700;">+외 ${wizardLootKeywords.length - 36}종</span>` : '');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function selectServer(serverCode) {
+      selectedUserServer = serverCode;
+      const card7 = document.getElementById('server-card-7');
+      const card16 = document.getElementById('server-card-16');
+      if (card7) card7.classList.toggle('selected', serverCode === 7);
+      if (card16) card16.classList.toggle('selected', serverCode === 16);
+    }
+
+    async function updatePathDisplay(folderPath) {
+      const input = document.getElementById('wizard-log-path-input');
+      const status = document.getElementById('wizard-path-status');
+      if (input) input.value = folderPath || '';
+
+      if (status) {
+        if (!folderPath) {
+          status.style.color = '#f87171';
+          status.innerHTML = `<i data-lucide="alert-circle" style="width:15px;height:15px;"></i> 로그 폴더를 찾을 수 없습니다. [폴더 선택]을 눌러주세요.`;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        status.style.color = '#c084fc';
+        status.innerHTML = `<i data-lucide="loader" class="animate-spin" style="width:14px;height:14px;"></i> <span>폴더 내 로그 파일 확인 중...</span>`;
+        if (window.lucide) lucide.createIcons();
+
+        try {
+          if (window.electronAPI && window.electronAPI.validateChatLogPath) {
+            const res = await window.electronAPI.validateChatLogPath(folderPath);
+            if (res.valid) {
+              status.style.color = '#34d399';
+              status.innerHTML = `<i data-lucide="check-circle-2" style="width:15px;height:15px;"></i> <span><strong>정상 연동 완료!</strong> — 로그 파일 <strong>${res.fileCount}개</strong> 발견 (최신: ${res.latestFile || '확인됨'})</span>`;
+            } else {
+              status.style.color = '#fbbf24';
+              status.innerHTML = `<i data-lucide="alert-triangle" style="width:15px;height:15px;"></i> <span>${res.message}</span>`;
+            }
+          } else {
+            status.style.color = '#34d399';
+            status.innerHTML = `<i data-lucide="check-circle" style="width:15px;height:15px;"></i> 로그 폴더가 설정되었습니다: ${folderPath}`;
+          }
+        } catch (e) {
+          status.style.color = '#f87171';
+          status.innerHTML = `<i data-lucide="alert-circle" style="width:15px;height:15px;"></i> ${e}`;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    async function browseLogFolder() {
+      if (window.electronAPI && window.electronAPI.openChatLogFolderDialog) {
+        const selected = await window.electronAPI.openChatLogFolderDialog();
+        if (selected) {
+          currentChatLogPath = selected;
+          updatePathDisplay(selected);
+          window.electronAPI.applySettings({ chatLogPath: selected });
+        }
+      }
+    }
+
+    function goToWizardStep(stepNumber) {
+      currentWizardStep = stepNumber;
+      // Step Indicators
+      [1, 2, 3].forEach(step => {
+        const ind = document.getElementById(`step-ind-${step}`);
+        const view = document.getElementById(`wizard-view-${step}`);
+        if (ind) {
+          ind.classList.remove('active', 'completed');
+          if (step === stepNumber) ind.classList.add('active');
+          else if (step < stepNumber) ind.classList.add('completed');
+        }
+        if (view) {
+          if (step === stepNumber) {
+            view.style.display = 'flex';
+            view.style.flexDirection = 'column';
+          } else {
+            view.style.display = 'none';
+          }
+        }
+      });
+      updateFooterButtons();
+      lucide.createIcons();
+    }
+
+    function updateSyncProgressUI(info) {
+      const pBar = document.getElementById('sync-progress-bar');
+      const pText = document.getElementById('sync-status-percent');
+      const detail = document.getElementById('sync-status-detail');
+      const title = document.getElementById('sync-status-title');
+
+      if (pBar) pBar.style.width = `${info.percent}%`;
+      if (pText) pText.textContent = `${info.percent}%`;
+      if (title) title.textContent = `로그 파일 분석 중 (${info.currentFileIndex}/${info.totalFiles})`;
+      if (detail) {
+        detail.textContent = `[${info.date}] ${info.currentFile} 처리 중... (누적 라인: ${info.processedLines.toLocaleString()}줄)`;
+      }
+
+      // 수치 실시간 업데이트
+      const statLoots = document.getElementById('stat-added-loots');
+      const statHomework = document.getElementById('stat-added-homework');
+      const statShouts = document.getElementById('stat-added-shouts');
+      const statSeeds = document.getElementById('stat-added-seeds');
+      const statElso = document.getElementById('stat-added-elso');
+      const statEssences = document.getElementById('stat-added-essences');
+
+      if (statLoots) statLoots.textContent = info.lootsAdded.toLocaleString();
+      if (statHomework) statHomework.textContent = info.homeworkUpdated.toLocaleString();
+      if (statShouts) statShouts.textContent = info.shoutsAdded.toLocaleString();
+      if (statSeeds) statSeeds.textContent = info.seedsAdded.toLocaleString();
+      if (statElso) statElso.textContent = info.elsoPointsAdded.toLocaleString();
+      if (statEssences) statEssences.textContent = info.essencesAdded.toLocaleString();
+    }
+
+    async function runWeeklySync() {
+      if (isSyncRunning) return;
+      isSyncRunning = true;
+
+      const btnStart = document.getElementById('btn-start-sync');
+      const title = document.getElementById('sync-status-title');
+      const detail = document.getElementById('sync-status-detail');
+      const resultArea = document.getElementById('sync-result-summary');
+
+      if (btnStart) {
+        btnStart.disabled = true;
+        btnStart.style.opacity = '0.6';
+        btnStart.innerHTML = `<i data-lucide="loader" class="animate-spin" style="width:16px;height:16px;"></i> 동기화 진행 중...`;
+      }
+      if (resultArea) resultArea.style.display = 'none';
+      if (title) title.textContent = '동기화 준비 중...';
+      if (detail) detail.textContent = '로그 파일을 검색하고 워커 스레드를 초기화하고 있습니다.';
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        if (window.electronAPI && window.electronAPI.startChatLogSync) {
+          const res = await window.electronAPI.startChatLogSync();
+          if (res.success) {
+            if (title) title.textContent = '✅ 주간 데이터 동기화 완료!';
+            if (detail) {
+              detail.textContent = `총 ${res.totalFiles}개 파일(${res.startDate} ~ ${res.endDate})의 분석 및 DB 반영이 완료되었습니다.`;
+            }
+            if (resultArea) resultArea.style.display = 'flex';
+
+            // 신규 반영 결과
+            const addedLoots = document.getElementById('stat-added-loots');
+            const addedHomework = document.getElementById('stat-added-homework');
+            const addedShouts = document.getElementById('stat-added-shouts');
+            const addedSeeds = document.getElementById('stat-added-seeds');
+            const addedElso = document.getElementById('stat-added-elso');
+            const addedEssences = document.getElementById('stat-added-essences');
+
+            if (addedLoots) addedLoots.textContent = res.lootsAdded.toLocaleString();
+            if (addedHomework) addedHomework.textContent = res.homeworkUpdated.toLocaleString();
+            if (addedShouts) addedShouts.textContent = res.shoutsAdded.toLocaleString();
+            if (addedSeeds) addedSeeds.textContent = res.seedsAdded.toLocaleString();
+            if (addedElso) addedElso.textContent = res.elsoPointsAdded.toLocaleString();
+            if (addedEssences) addedEssences.textContent = res.essencesAdded.toLocaleString();
+
+            // 총 검출 결과
+            const detectedLoots = document.getElementById('stat-detected-loots');
+            const detectedHomework = document.getElementById('stat-detected-homework');
+            const detectedShouts = document.getElementById('stat-detected-shouts');
+            const detectedSeeds = document.getElementById('stat-detected-seeds');
+            const detectedElso = document.getElementById('stat-detected-elso');
+            const detectedEssences = document.getElementById('stat-detected-essences');
+
+            if (detectedLoots) detectedLoots.textContent = res.lootsDetected.toLocaleString();
+            if (detectedHomework) detectedHomework.textContent = res.homeworkDetected.toLocaleString();
+            if (detectedShouts) detectedShouts.textContent = res.shoutsDetected.toLocaleString();
+            if (detectedSeeds) detectedSeeds.textContent = res.seedsDetected.toLocaleString();
+            if (detectedElso) detectedElso.textContent = res.elsoPointsDetected.toLocaleString();
+            if (detectedEssences) detectedEssences.textContent = res.essencesDetected.toLocaleString();
+
+            if (btnStart) {
+              btnStart.innerHTML = `<i data-lucide="check-circle" style="width:16px;height:16px;color:#34d399;"></i> 동기화 완료 (다시 실행)`;
+              btnStart.disabled = false;
+              btnStart.style.opacity = '1';
+            }
+          } else {
+            if (title) title.textContent = '동기화 실패';
+            if (detail) detail.textContent = res.error || '로그 파일이 없거나 분석 중 오류가 발생했습니다.';
+            if (btnStart) {
+              btnStart.disabled = false;
+              btnStart.style.opacity = '1';
+              btnStart.innerHTML = `<i data-lucide="refresh-cw" style="width:16px;height:16px;"></i> 다시 시도`;
+            }
+          }
+        }
+      } catch (err) {
+        if (title) title.textContent = '동기화 오류';
+        if (detail) detail.textContent = String(err);
+        if (btnStart) {
+          btnStart.disabled = false;
+          btnStart.style.opacity = '1';
+        }
+      } finally {
+        isSyncRunning = false;
+        lucide.createIcons();
+      }
+    }
+
+    function finishWizardAndStart() {
+      if (window.electronAPI && window.electronAPI.completeSetupWizard) {
+        const keepDaysInput = document.getElementById('wizard-chatlog-keep-days-input');
+        const chatLogAutoDeleteDays = keepDaysInput ? Math.max(0, parseInt(keepDaysInput.value, 10) || 0) : 0;
+        const diaryKeepDaysInput = document.getElementById('wizard-diary-keep-days-input');
+        const diaryKeepDays = diaryKeepDaysInput ? Math.max(0, parseInt(diaryKeepDaysInput.value, 10) || 0) : 0;
+        window.electronAPI.completeSetupWizard({
+          chatLogPath: currentChatLogPath,
+          userServer: selectedUserServer,
+          chatLogAutoDeleteDays,
+          diaryKeepDays,
+          lootKeywords: wizardLootKeywords
+        });
+      } else {
+        closeGuide();
+      }
+    }
     
     // Tab Switching Logic
     function switchTab(index) {
@@ -814,8 +1618,8 @@
       panels.forEach(panel => panel.classList.remove('active'));
       
       // Activate selected tab and panel
-      tabs[index].classList.add('active');
-      panels[index].classList.add('active');
+      if (tabs[index]) tabs[index].classList.add('active');
+      if (panels[index]) panels[index].classList.add('active');
       
       updateFooterButtons();
     }
@@ -824,36 +1628,106 @@
       const prevBtn = document.getElementById('prev-btn');
       const nextBtn = document.getElementById('next-btn');
       const submitBtn = document.getElementById('submit-btn');
+      const prevText = document.getElementById('prev-btn-text');
+      const nextText = document.getElementById('next-btn-text');
+      const submitText = document.getElementById('submit-btn-text');
+      const submitIcon = document.getElementById('submit-btn-icon');
+      const footerTip = document.querySelector('.footer-tip');
       
       if (!prevBtn || !nextBtn || !submitBtn) return;
       
-      // 이전 버튼: 첫 페이지(0)에서만 숨김
       if (currentTabIdx === 0) {
-        prevBtn.style.visibility = 'hidden';
-      } else {
-        prevBtn.style.visibility = 'visible';
-      }
-      
-      // 마지막 페이지(5)에서는 다음 버튼 숨기고 확인 버튼 노출
-      if (currentTabIdx === totalTabs - 1) {
-        nextBtn.style.display = 'none';
-        submitBtn.style.display = 'flex';
-      } else {
-        nextBtn.style.display = 'flex';
+        // [시작 마법사 탭]
+        if (footerTip) footerTip.style.visibility = 'hidden';
         submitBtn.style.display = 'none';
+        nextBtn.style.display = 'flex';
+        
+        if (currentWizardStep === 1) {
+          prevBtn.style.display = 'flex';
+          prevBtn.style.visibility = 'hidden';
+          if (nextText) nextText.textContent = '다음';
+        } else if (currentWizardStep === 2) {
+          prevBtn.style.display = 'flex';
+          prevBtn.style.visibility = 'visible';
+          if (prevText) prevText.textContent = '이전';
+          if (nextText) nextText.textContent = '다음';
+        } else if (currentWizardStep === 3) {
+          prevBtn.style.display = 'flex';
+          prevBtn.style.visibility = 'visible';
+          if (prevText) prevText.textContent = '이전';
+          if (nextText) nextText.textContent = '다음';
+        }
+      } else {
+        // [앱 소개 및 가이드 탭]
+        if (footerTip) footerTip.style.visibility = 'visible';
+        prevBtn.style.display = 'flex';
+        prevBtn.style.visibility = 'visible';
+        if (prevText) prevText.textContent = '이전';
+
+        if (currentTabIdx === totalTabs - 1) {
+          // 마지막 탭
+          nextBtn.style.display = 'none';
+          submitBtn.style.display = 'flex';
+          if (submitText) submitText.textContent = '시작하기';
+          if (submitIcon) submitIcon.setAttribute('data-lucide', 'rocket');
+        } else {
+          nextBtn.style.display = 'flex';
+          submitBtn.style.display = 'none';
+          if (nextText) nextText.textContent = '다음';
+        }
       }
+      lucide.createIcons();
     }
     
-    function prevPage() {
-      if (currentTabIdx > 0) {
+    function handlePrevClick() {
+      if (currentTabIdx === 0) {
+        if (currentWizardStep > 1) {
+          goToWizardStep(currentWizardStep - 1);
+        }
+      } else if (currentTabIdx === 1) {
+        switchTab(0);
+        goToWizardStep(3);
+      } else {
         switchTab(currentTabIdx - 1);
       }
     }
     
-    function nextPage() {
-      if (currentTabIdx < totalTabs - 1) {
-        switchTab(currentTabIdx + 1);
+    function handleNextClick() {
+      if (currentTabIdx === 0) {
+        if (currentWizardStep === 1) {
+          const keepDaysInput = document.getElementById('wizard-chatlog-keep-days-input');
+          const chatLogAutoDeleteDays = keepDaysInput ? Math.max(0, parseInt(keepDaysInput.value, 10) || 0) : 0;
+          if (window.electronAPI && window.electronAPI.applySettings) {
+            window.electronAPI.applySettings({
+              chatLogPath: currentChatLogPath,
+              userServer: selectedUserServer,
+              chatLogAutoDeleteDays
+            });
+          }
+          goToWizardStep(2);
+        } else if (currentWizardStep === 2) {
+          const diaryKeepDaysInput = document.getElementById('wizard-diary-keep-days-input');
+          const diaryKeepDays = diaryKeepDaysInput ? Math.max(0, parseInt(diaryKeepDaysInput.value, 10) || 0) : 0;
+          if (window.electronAPI && window.electronAPI.applySettings) {
+            window.electronAPI.applySettings({
+              lootKeywords: wizardLootKeywords,
+              lootKeywordsMigratedV2: true,
+              diaryKeepDays
+            });
+          }
+          goToWizardStep(3);
+        } else if (currentWizardStep === 3) {
+          switchTab(1); // 앱 소개 탭으로 바로 이동
+        }
+      } else {
+        if (currentTabIdx < totalTabs - 1) {
+          switchTab(currentTabIdx + 1);
+        }
       }
+    }
+
+    function handleFinalSubmit() {
+      finishWizardAndStart();
     }
     
     // Close Window Action

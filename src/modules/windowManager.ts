@@ -410,9 +410,9 @@ export function closeSplashWindow(): void {
     splashWindow.close();
     splashWindow = null;
 
-    // 스플래시가 닫힌 후, 최초 실행이면 웰컴 가이드를 띄움
+    // 스플래시가 닫힌 후, 최초 실행(마법사 미완료)이면 웰컴 가이드를 띄움
     const cfg = config.load();
-    if (cfg.hasSeenWelcomeGuide === undefined || !cfg.hasSeenWelcomeGuide) {
+    if (cfg.setupCompleted !== true || cfg.hasSeenWelcomeGuide === undefined || !cfg.hasSeenWelcomeGuide) {
       createWelcomeGuideWindow();
     } else {
       // 기존 사용자인 경우 새 버전 업데이트 공지 확인

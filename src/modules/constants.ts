@@ -16,7 +16,7 @@ const huntingExpDefaults = require('../shared/huntingExpCalculator') as {
 
 // 테일즈위버 실제 프로세스 명 (확장자 제외)
 export const GAME_PROCESS_NAME = 'InphaseNXD';
-export const IS_DEV = process.argv.includes('--dev');
+export const IS_DEV = process.argv.includes('--dev') || (app ? !app.isPackaged : false);
 export const MIN_W = 400;
 export const MIN_H = 300;
 export const LOG_MAX_SIZE = 1 * 1024 * 1024; // 1MB

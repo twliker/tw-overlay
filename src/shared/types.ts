@@ -513,6 +513,44 @@ export interface AppConfig {
     forgeQuestHudPos?: HudPosition;
     questHudPos?: HudPosition;
     showSidebarToastOnOverlay?: boolean;
+    setupCompleted?: boolean;
+}
+
+export interface SyncProgressInfo {
+    currentFile: string;
+    currentFileIndex: number;
+    totalFiles: number;
+    percent: number;
+    date: string;
+    processedLines: number;
+    lootsAdded: number;
+    shoutsAdded: number;
+    homeworkUpdated: number;
+    seedsAdded: number;
+    elsoPointsAdded: number;
+}
+
+export interface SyncResultReport {
+    success: boolean;
+    startDate: string;
+    endDate: string;
+    totalFiles: number;
+    totalLines: number;
+    // 신규 반영 결과 (DB에 새로 추가/갱신된 수량)
+    lootsAdded: number;
+    homeworkUpdated: number;
+    shoutsAdded: number;
+    seedsAdded: number;
+    elsoPointsAdded: number;
+    essencesAdded: number;
+    // 로그 총 검출 결과 (로그 파일에서 감지된 총 수량)
+    lootsDetected: number;
+    homeworkDetected: number;
+    shoutsDetected: number;
+    seedsDetected: number;
+    elsoPointsDetected: number;
+    essencesDetected: number;
+    error?: string;
 }
 
 export interface GalleryPost {
@@ -756,5 +794,15 @@ export interface UpdateNoticeData {
     summary: string;
     sections: UpdateNoticeSection[];
     images?: string[];
+}
+
+export interface ChatLogValidationResult {
+    valid: boolean;
+    exists: boolean;
+    isDirectory: boolean;
+    fileCount: number;
+    latestFile?: string;
+    suggestedPath?: string;
+    message: string;
 }
 

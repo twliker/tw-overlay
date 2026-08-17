@@ -4,6 +4,7 @@
 import { ipcMain, shell, app, BrowserWindow, dialog, screen } from 'electron';
 import * as path from 'path';
 import * as config from './config';
+import { log } from './logger';
 import { AppConfig, QuickSlotItem, DEFAULT_CONFIG } from './constants';
 import { DEFAULT_HUD_POSITIONS } from '../shared/windowPositions';
 import * as fs from 'fs';
@@ -32,6 +33,11 @@ import {
   broadcastToAllWindows,
   broadcastToAllWindowsExcept,
 } from './windowMessaging';
+import {
+  syncWeeklyChatLogs,
+  getRecentMonday,
+  getSyncTargetLogFiles
+} from './chatLogSyncManager';
 
 let _registered = false;
 
@@ -45,7 +51,7 @@ function triggerGameOverlayEffect(
   let isNew = false;
 
   if (!overlayWin || overlayWin.isDestroyed()) {
-    if (logLifecycle) console.log('[IPC] gameOverlayWindow not active. Creating window...');
+    if (logLifecycle) log('[IPC] gameOverlayWindow not active. Creating window...');
     wm.createGameOverlayWindow();
     overlayWin = wm.getGameOverlayWindow();
     isNew = true;
@@ -54,7 +60,7 @@ function triggerGameOverlayEffect(
 
   const bounds = overlayWin.getBounds();
   if (bounds.width === 0 || bounds.height === 0 || !overlayWin.isVisible()) {
-    if (logLifecycle) console.log('[IPC] gameOverlayWindow size is 0 or hidden. Restoring safe display bounds...');
+    if (logLifecycle) log('[IPC] gameOverlayWindow size is 0 or hidden. Restoring safe display bounds...');
     const trackedGameRect = wm.getGameRect();
     const safeBounds = trackedGameRect || screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
     overlayWin.setBounds({
@@ -82,7 +88,7 @@ function triggerGameOverlayEffect(
       overlayWin.webContents.send(channel);
     }
   };
-  if (logLifecycle) console.log('[IPC] Forwarding trigger-firework to gameOverlayWindow webContents.');
+  if (logLifecycle) log('[IPC] Forwarding trigger-firework to gameOverlayWindow webContents.');
   if (isNew) overlayWin.webContents.once('did-finish-load', sendEffect);
   else sendEffect();
 
@@ -143,6 +149,83 @@ export function register(): void {
     wm.createWelcomeGuideWindow();
   });
 
+  // ── 주간 채팅 로그 동기화 & 온보딩 마법사 IPC ──
+  ipcMain.handle('start-chat-log-sync', async () => {
+    try {
+      return await syncWeeklyChatLogs();
+    } catch (e) {
+      log(`[IPC] start-chat-log-sync error: ${e}`);
+      return {
+        success: false,
+        startDate: '',
+        endDate: '',
+        totalFiles: 0,
+        totalLines: 0,
+        lootsAdded: 0,
+        shoutsAdded: 0,
+        homeworkUpdated: 0,
+        seedsAdded: 0,
+        elsoPointsAdded: 0,
+        error: String(e)
+      };
+    }
+  });
+
+  ipcMain.handle('get-recent-monday-date', () => {
+    const monday = getRecentMonday();
+    const yyyy = monday.getFullYear();
+    const mm = String(monday.getMonth() + 1).padStart(2, '0');
+    const dd = String(monday.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  });
+
+  ipcMain.handle('get-sync-target-files', async () => {
+    const cfg = config.load();
+    if (!cfg.chatLogPath) return [];
+    return await getSyncTargetLogFiles(cfg.chatLogPath);
+  });
+
+  ipcMain.on('complete-setup-wizard', (_e, wizardConfig?: { chatLogPath?: string; userServer?: number; chatLogAutoDeleteDays?: number; diaryKeepDays?: number; lootKeywords?: string[] }) => {
+    const updates: Record<string, unknown> = {
+      setupCompleted: true,
+      hasSeenWelcomeGuide: true
+    };
+    if (wizardConfig?.chatLogPath) {
+      updates.chatLogPath = wizardConfig.chatLogPath;
+    }
+    if (wizardConfig?.userServer !== undefined) {
+      updates.userServer = wizardConfig.userServer;
+    }
+    if (wizardConfig?.chatLogAutoDeleteDays !== undefined) {
+      updates.chatLogAutoDeleteDays = wizardConfig.chatLogAutoDeleteDays;
+    }
+    if (wizardConfig?.diaryKeepDays !== undefined) {
+      updates.diaryKeepDays = wizardConfig.diaryKeepDays;
+    }
+    if (wizardConfig?.lootKeywords !== undefined) {
+      updates.lootKeywords = wizardConfig.lootKeywords;
+      updates.lootKeywordsMigratedV2 = true;
+    }
+    config.saveImmediate(updates);
+    log('[SETUP_WIZARD] 초기 설정 마법사 완료 처리');
+
+    // 가이드 창 닫기
+    const guideWin = wm.getWelcomeGuideWindow();
+    if (guideWin && !guideWin.isDestroyed()) {
+      guideWin.close();
+    }
+
+    // 메인 창 및 오버레이 활성화
+    const mainWin = wm.getMainWindow();
+    if (mainWin && !mainWin.isDestroyed()) {
+      mainWin.show();
+      mainWin.focus();
+    }
+    if (config.load().overlayVisible !== false) {
+      wm.setOverlayVisible(true);
+    }
+  });
+
   ipcMain.handle('get-update-notice-data', () => {
     return noticeManager.getNoticeData();
   });
@@ -198,7 +281,7 @@ export function register(): void {
   });
 
   ipcMain.on('trigger-firework-global', () => {
-    console.log('[IPC] trigger-firework-global event received from renderer in Main Process.');
+    log('[IPC] trigger-firework-global event received from renderer in Main Process.');
     analytics.trackEvent('trigger_firework_global');
     if (!triggerGameOverlayEffect('trigger-firework', 5500, true)) {
       console.warn('[IPC] Failed to forward event: gameOverlayWindow is null or destroyed.');
@@ -726,7 +809,7 @@ export function register(): void {
     broadcastChatLogStatus();
   });
 
-  // 챗로그 경로 유효성 검사
+  // 챗로그 경로 유효성 검사 (단순 호환)
   ipcMain.handle('check-chat-log-status', () => {
     const cfg = config.load();
     const chatLogPath = cfg.chatLogPath;
@@ -742,6 +825,91 @@ export function register(): void {
       return hasChatLog;
     } catch (e) {
       return false;
+    }
+  });
+
+  // 챗로그 경로 정밀 유효성 및 파일 검사
+  ipcMain.handle('validate-chat-log-path', (_e, customPath?: string) => {
+    const cfg = config.load();
+    const targetPath = (customPath && typeof customPath === 'string') ? customPath.trim() : (cfg.chatLogPath || '');
+    if (!targetPath) {
+      return {
+        valid: false,
+        exists: false,
+        isDirectory: false,
+        fileCount: 0,
+        message: '로그 폴더 경로가 지정되지 않았습니다.'
+      };
+    }
+
+    try {
+      if (!fs.existsSync(targetPath)) {
+        return {
+          valid: false,
+          exists: false,
+          isDirectory: false,
+          fileCount: 0,
+          message: '지정된 폴더를 찾을 수 없습니다.'
+        };
+      }
+
+      const stat = fs.statSync(targetPath);
+      if (!stat.isDirectory()) {
+        return {
+          valid: false,
+          exists: true,
+          isDirectory: false,
+          fileCount: 0,
+          message: '선택한 경로가 폴더(디렉토리)가 아닙니다.'
+        };
+      }
+
+      const allFiles = fs.readdirSync(targetPath);
+      const logFiles = allFiles.filter(f => f.startsWith('TWChatLog_') && f.endsWith('.html')).sort();
+
+      if (logFiles.length > 0) {
+        const latest = logFiles[logFiles.length - 1];
+        return {
+          valid: true,
+          exists: true,
+          isDirectory: true,
+          fileCount: logFiles.length,
+          latestFile: latest,
+          message: `테일즈위버 로그 파일이 정상 연동되었습니다. (로그 ${logFiles.length}개 발견)`
+        };
+      }
+
+      // 사용자가 TalesWeaver 게임 루트 폴더를 선택했을 경우 ChatLog 하위 폴더 자동 감지 및 추천
+      const subChatLog = path.join(targetPath, 'ChatLog');
+      if (fs.existsSync(subChatLog) && fs.statSync(subChatLog).isDirectory()) {
+        const subFiles = fs.readdirSync(subChatLog).filter(f => f.startsWith('TWChatLog_') && f.endsWith('.html'));
+        if (subFiles.length > 0) {
+          return {
+            valid: false,
+            exists: true,
+            isDirectory: true,
+            fileCount: 0,
+            suggestedPath: subChatLog,
+            message: `하위의 ChatLog 폴더(${subChatLog})를 선택해주세요.`
+          };
+        }
+      }
+
+      return {
+        valid: false,
+        exists: true,
+        isDirectory: true,
+        fileCount: 0,
+        message: '선택한 폴더에 TWChatLog_*.html 파일이 없습니다.'
+      };
+    } catch (err) {
+      return {
+        valid: false,
+        exists: false,
+        isDirectory: false,
+        fileCount: 0,
+        message: `폴더 확인 중 오류 발생: ${err}`
+      };
     }
   });
 

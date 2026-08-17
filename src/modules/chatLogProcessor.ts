@@ -331,18 +331,22 @@ class ChatLogProcessor {
       // 경험의 정수는 기존 전용 기록 동작을 보존하되 공통 아이템 경로에서 한 번만 기록합니다.
       const isAlwaysTrackedItem = data.itemName === '경험의 정수';
       if (data.isOwn && (matchedKeyword || isAlwaysTrackedItem)) {
-        const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
-        const diaryContent = isAlwaysTrackedItem
-          ? formatLootDiaryContent(data.itemName)
-          : `[득템] ${data.message}`;
-        diaryDb.addActivityLog(
-          data.date,
-          timeOnly,
-          'loot',
-          diaryContent,
-          data.count,
-        );
-        showSupportedDesktopNotification('아이템 획득 알림', data.message);
+        if (!data.itemName.includes('마정석') && !data.message.includes('마정석')) {
+          const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
+          const diaryContent = isAlwaysTrackedItem
+            ? formatLootDiaryContent(data.itemName)
+            : `[득템] ${data.message}`;
+          diaryDb.addActivityLog(
+            data.date,
+            timeOnly,
+            'loot',
+            diaryContent,
+            data.count,
+          );
+          if (!isAlwaysTrackedItem) {
+            showSupportedDesktopNotification('아이템 획득 알림', data.message);
+          }
+        }
       }
 
       const chatItem = this.createChatItem({
@@ -353,6 +357,12 @@ class ChatLogProcessor {
         color: '#ffd700'
       });
       this.publishChatItem(chatItem, ['Basic', 'System']);
+    });
+
+    // 2-1. 마정석 획득 처리 (모험일지 일일 누적 기록)
+    chatParser.on('MAGIC_STONE_GAIN', (data) => {
+      const timeOnly = data.timestamp.replace(/ /g, '').replace(/[시분]/g, ':').replace('초', '');
+      diaryDb.addMagicStoneDaily(data.date, timeOnly, data.grade, data.count);
     });
 
     // 2-2. 경험치 변동 처리
@@ -369,7 +379,6 @@ class ChatLogProcessor {
             formatLootDiaryContent('경험의 정수'),
             essenceCount,
           );
-          showSupportedDesktopNotification('아이템 획득 알림', `경험의 정수 ${essenceCount}개를 교환했습니다.`);
         }
       }
 
@@ -391,7 +400,17 @@ class ChatLogProcessor {
     // 3. 외치기 처리
     chatParser.on('TRADE_SHOUT', (data) => {
       this.rememberNickname(data.sender);
-      diaryDb.addShoutLog(data.sender, data.message);
+      let fullTimestamp: number | undefined;
+      if (data.date && data.timestamp) {
+        const [y, m, d] = data.date.split('-').map(Number);
+        const midnightSec = Math.floor(new Date(y, m - 1, d, 0, 0, 0).getTime() / 1000);
+        const timeMatch = data.timestamp.match(/(\d+)시\s*(\d+)분\s*(\d+)초/);
+        if (timeMatch) {
+          const sec = parseInt(timeMatch[1], 10) * 3600 + parseInt(timeMatch[2], 10) * 60 + parseInt(timeMatch[3], 10);
+          fullTimestamp = midnightSec + sec;
+        }
+      }
+      diaryDb.addShoutLog(data.sender, data.message, fullTimestamp);
       sendToFirstWindowByPage('shout-history.html', 'shout-history-updated');
       const cfg = config.load();
       const keywords = cfg.shoutKeywords || [];

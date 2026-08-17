@@ -109,7 +109,7 @@ function setupEventHook(): void {
     if (hEventHook) return;
     hEventHook = win32.SetWinEventHook(
         win32.EVENT_SYSTEM_FOREGROUND,
-        win32.EVENT_OBJECT_LOCATIONCHANGE,
+        win32.EVENT_SYSTEM_FOREGROUND,
         0n,
         winEventProcInstance,
         0,
@@ -301,9 +301,23 @@ export function placeGameBelowWindow(insertAfterHwndStr: string): void {
         } catch {
             return;
         }
+
+        // 대상 창의 EXSTYLE을 확인하여 Topmost인지 검사
+        let isTargetTopmost = false;
+        if (win32.GetWindowLongW) {
+            const exStyle = win32.GetWindowLongW(insertAfterHwnd, win32.GWL_EXSTYLE);
+            isTargetTopmost = (exStyle & win32.WS_EX_TOPMOST) !== 0;
+        }
+
         const flags = win32.SWP_NOMOVE | win32.SWP_NOSIZE | win32.SWP_NOACTIVATE |
             win32.SWP_NOOWNERZORDER | win32.SWP_NOSENDCHANGING;
-        win32.SetWindowPos(cachedHwnd, insertAfterHwnd, 0, 0, 0, 0, flags);
+
+        // 대상 창이 Topmost인 경우 게임 창이 Topmost로 강제 승격(전염)되지 않도록 HWND_NOTOPMOST 적용
+        if (isTargetTopmost) {
+            win32.SetWindowPos(cachedHwnd, win32.HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+        } else {
+            win32.SetWindowPos(cachedHwnd, insertAfterHwnd, 0, 0, 0, 0, flags);
+        }
     } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         log(`[TRACKER] placeGameBelowWindow failed: ${msg}`);
@@ -322,7 +336,6 @@ export function focusGameWindow(): void {
         win32.keybd_event(win32.VK_MENU, 0, win32.KEYEVENTF_KEYUP, 0);
 
         win32.ShowWindow(cachedHwnd, win32.SW_RESTORE);
-        win32.BringWindowToTop(cachedHwnd);
         win32.SetForegroundWindow(cachedHwnd);
     } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);

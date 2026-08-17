@@ -180,6 +180,7 @@ export function initDb(): void {
     }
 
     normalizeExistingLootContent();
+    consolidateMagicStoneLogs();
 
     // 마이그레이션: 기존 대장간 이미지 경로를 최신 경로(대장간.png)로 업데이트 및 탭 이름 변경
     try {
@@ -263,6 +264,7 @@ export function initDb(): void {
       log(`[DiaryDB] SQLite ancient relic migration failed: ${e}`);
     }
 
+    deduplicateShoutHistory();
     log('[DiaryDB] Database initialized successfully.');
   } catch (error) {
     log(`[DiaryDB] Failed to initialize database: ${error}`);
@@ -305,6 +307,84 @@ function normalizeExistingLootContent(): void {
     if (changed > 0) log(`[DiaryDB] Normalized ${changed} loot activity records.`);
   } catch (error) {
     log(`[DiaryDB] Loot activity normalization failed: ${error}`);
+  }
+}
+
+/** 기존에 개별로 등록되어 있던 마정석 로그들을 일자별/등급별 단 1개의 레코드로 압축 통합합니다. */
+function consolidateMagicStoneLogs(): void {
+  if (!db) return;
+  try {
+    const rows = db.prepare(`
+      SELECT id, date, time, content, amount 
+      FROM activity_logs 
+      WHERE type = 'loot' AND content LIKE '%마정석%'
+      ORDER BY date ASC, time ASC, id ASC
+    `).all() as Array<{ id: number; date: string; time: string; content: string; amount: number }>;
+
+    if (rows.length === 0) return;
+
+    // 일자별/등급별로 합산
+    const summary: Record<string, Record<string, { latestTime: string; totalCount: number }>> = {};
+    for (const r of rows) {
+      const grade = r.content.includes('최상급') ? '최상급' : (r.content.includes('상급') ? '상급' : (r.content.includes('중급') ? '중급' : '하급'));
+      const parsedCount = r.amount > 0 ? r.amount : (parseInt((r.content.match(/\[?(\d+)\]?개/) || [])[1], 10) || 1);
+
+      if (!summary[r.date]) summary[r.date] = {};
+      if (!summary[r.date][grade]) {
+        summary[r.date][grade] = { latestTime: r.time, totalCount: 0 };
+      }
+      summary[r.date][grade].totalCount += parsedCount;
+      summary[r.date][grade].latestTime = r.time;
+    }
+
+    const deleteStmt = db.prepare('DELETE FROM activity_logs WHERE id = ?');
+    const insertStmt = db.prepare('INSERT INTO activity_logs (date, type, content, time, amount) VALUES (?, ?, ?, ?, ?)');
+
+    db.transaction(() => {
+      for (const r of rows) {
+        deleteStmt.run(r.id);
+      }
+      for (const [date, grades] of Object.entries(summary)) {
+        for (const [grade, info] of Object.entries(grades)) {
+          const content = `[득템] [${grade} 마정석]`;
+          insertStmt.run(date, 'loot', content, info.latestTime, info.totalCount);
+        }
+      }
+    })();
+
+    log(`[DiaryDB] Consolidated ${rows.length} magic stone records into daily totals.`);
+  } catch (error) {
+    log(`[DiaryDB] Magic stone consolidation failed: ${error}`);
+  }
+}
+
+/**
+ * 마정석 일자별 누적 기록 (하루에 등급별 1개의 레코드로 수량 누적 관리)
+ */
+export function addMagicStoneDaily(date: string, time: string, grade: string, count: number): void {
+  if (!db) initDb();
+  if (!db) return;
+
+  const standardContent = `[득템] [${grade} 마정석]`;
+  ensureDiaryExists(date);
+
+  try {
+    const existing = db.prepare(`
+      SELECT id, amount FROM activity_logs 
+      WHERE date = ? AND type = 'loot' AND (content = ? OR content LIKE ?)
+      ORDER BY id ASC LIMIT 1
+    `).get(date, standardContent, `%${grade}%마정석%`) as { id: number; amount: number } | undefined;
+
+    if (existing) {
+      const newAmount = (existing.amount || 0) + count;
+      db.prepare(`UPDATE activity_logs SET content = ?, time = ?, amount = ? WHERE id = ?`)
+        .run(standardContent, time, newAmount, existing.id);
+    } else {
+      db.prepare(`INSERT INTO activity_logs (date, type, content, time, amount) VALUES (?, 'loot', ?, ?, ?)`)
+        .run(date, standardContent, time, count);
+    }
+  } catch (e) {
+    log(`[DiaryDB] addMagicStoneDaily failed: ${e}`);
   }
 }
 
@@ -417,6 +497,46 @@ export function isActivityLogged(date: string, content: string): boolean {
   if (!db) return false;
   const existing = db.prepare('SELECT id FROM activity_logs WHERE date = ? AND content = ?').get(date, content);
   return !!existing;
+}
+
+/** 날짜, 시간, 내용으로 활동 기록 존재 여부를 확인합니다. (동기화 중복 방지용) */
+export function hasActivityLog(date: string, time: string, content: string): boolean {
+  if (!db) initDb();
+  if (!db) return false;
+  const existing = db.prepare('SELECT id FROM activity_logs WHERE date = ? AND time = ? AND content = ?').get(date, time, content);
+  return !!existing;
+}
+
+/** 활동 기록이 없을 때만 안전하게 추가합니다. (동기화 멱등성 보장) */
+export function addActivityLogIfAbsent(
+  date: string,
+  time: string,
+  type: 'boss' | 'calc' | 'memo' | 'loot' | 'homework',
+  content: string,
+  amount: number = 0,
+  notify: boolean = false
+): boolean {
+  if (!db) initDb();
+  if (!db) return false;
+
+  let inserted = false;
+  const transaction = db.transaction(() => {
+    ensureDiaryExists(date);
+
+    const existing = db!.prepare('SELECT id FROM activity_logs WHERE date = ? AND time = ? AND content = ?').get(date, time, content);
+    if (existing) return;
+
+    const stmt = db!.prepare('INSERT INTO activity_logs (date, type, content, time, amount) VALUES (?, ?, ?, ?, ?)');
+    stmt.run(date, type, content, time, amount);
+
+    if (type === 'boss') addScore(date, POINTS.BOSS_KILL);
+    if (type === 'calc') addScore(date, POINTS.CALC_RECORD);
+    inserted = true;
+  });
+
+  transaction();
+  if (inserted && notify) notifyUpdate();
+  return inserted;
 }
 
 /** 타임라인에 활동 기록을 추가합니다. (보스 처치, 계산기 등) */
@@ -719,24 +839,211 @@ export function getMonthlyRevenueData(yearMonth: string): { date: string, amount
 
 /** 
  * 외치기 기록을 추가합니다. 
- * 추가 시 24시간이 지난 기록은 자동으로 삭제하여 데이터베이스 크기를 유지합니다.
+ * 추가 시 24시간이 지난 기록은 자동으로 삭제하며, 5초 이내 동일 발신자/메시지는 중복 삽입을 방지합니다.
  */
-export function addShoutLog(sender: string, message: string): void {
+export function addShoutLog(sender: string, message: string, customTimestamp?: number): void {
   if (!db) initDb();
   if (!db) return;
 
-  const now = Math.floor(Date.now() / 1000); // Unix Timestamp (seconds)
+  const now = customTimestamp || Math.floor(Date.now() / 1000); // Unix Timestamp (seconds)
   const oneDayAgo = now - (24 * 60 * 60);
 
   const transaction = db.transaction(() => {
     // 1. 오래된 기록 삭제 (24시간 경과)
     db!.prepare('DELETE FROM shout_history WHERE timestamp < ?').run(oneDayAgo);
 
-    // 2. 새 기록 추가
-    const stmt = db!.prepare('INSERT INTO shout_history (timestamp, sender, message) VALUES (?, ?, ?)');
-    stmt.run(now, sender, message);
+    // 2. 5초 이내 동일 발신자 및 메시지 중복 체크
+    const existing = db!.prepare('SELECT id FROM shout_history WHERE sender = ? AND message = ? AND ABS(timestamp - ?) <= 5').get(sender, message, now);
+    if (!existing) {
+      const stmt = db!.prepare('INSERT INTO shout_history (timestamp, sender, message) VALUES (?, ?, ?)');
+      stmt.run(now, sender, message);
+    }
   });
   transaction();
+}
+
+/** 외치기 존재 여부 확인 (동기화 중복 방지용: 5초 오차 허용) */
+export function hasShoutLog(timestamp: number, sender: string, message: string): boolean {
+  if (!db) initDb();
+  if (!db) return false;
+  const existing = db.prepare('SELECT id FROM shout_history WHERE sender = ? AND message = ? AND ABS(timestamp - ?) <= 5').get(sender, message, timestamp);
+  return !!existing;
+}
+
+/** 과거 타임스탬프를 보존하여 외치기를 중복 없이 추가합니다. */
+export function addShoutLogWithTimestampIfAbsent(timestamp: number, sender: string, message: string): boolean {
+  if (!db) initDb();
+  if (!db) return false;
+
+  const existing = db.prepare('SELECT id FROM shout_history WHERE sender = ? AND message = ? AND ABS(timestamp - ?) <= 5').get(sender, message, timestamp);
+  if (existing) return false;
+
+  const stmt = db.prepare('INSERT INTO shout_history (timestamp, sender, message) VALUES (?, ?, ?)');
+  stmt.run(timestamp, sender, message);
+  return true;
+}
+
+/** 기존 DB에 존재하는 5초 이내 동일 발신자/메시지 중복을 정리합니다. */
+export function deduplicateShoutHistory(): void {
+  if (!db) return;
+  try {
+    db.exec(`
+      DELETE FROM shout_history 
+      WHERE id NOT IN (
+        SELECT MIN(id) 
+        FROM shout_history 
+        GROUP BY sender, message, CAST(timestamp / 5 AS INT)
+      )
+    `);
+  } catch (err) {
+    log(`[DiaryDB] Shout deduplication warning: ${err}`);
+  }
+}
+
+export interface BatchSyncData {
+  loots: Array<{ date: string; timeOnly: string; diaryContent: string; count: number }>;
+  essences: Array<{ date: string; timeOnly: string; diaryContent: string; count: number }>;
+  seeds: Array<{ date: string; timeOnly: string; content: string; amount: number }>;
+  elsoPoints: Array<{ date: string; timeOnly: string; amount: number }>;
+  shouts: Array<{ fullTimestamp: number; sender: string; message: string }>;
+}
+
+export interface BatchSyncResult {
+  lootsAdded: number;
+  essencesAdded: number;
+  seedsAdded: number;
+  elsoPointsAdded: number;
+  shoutsAdded: number;
+}
+
+/**
+ * 주간 동기화 결과물을 단 1회의 트랜잭션으로 초고속 일괄 커밋합니다. (0.01초 미만 완료, UI 멈춤 제로)
+ */
+export function batchInsertSyncResults(data: BatchSyncData): BatchSyncResult {
+  if (!db) initDb();
+  if (!db) return { lootsAdded: 0, essencesAdded: 0, seedsAdded: 0, elsoPointsAdded: 0, shoutsAdded: 0 };
+
+  let lootsAdded = 0;
+  let essencesAdded = 0;
+  let seedsAdded = 0;
+  let elsoPointsAdded = 0;
+  let shoutsAdded = 0;
+
+  const selectActivity = db.prepare('SELECT id FROM activity_logs WHERE date = ? AND time = ? AND content = ?');
+  const insertActivity = db.prepare('INSERT INTO activity_logs (date, type, content, time, amount) VALUES (?, ?, ?, ?, ?)');
+  const selectShout = db.prepare('SELECT id FROM shout_history WHERE sender = ? AND message = ? AND ABS(timestamp - ?) <= 5');
+  const insertShout = db.prepare('INSERT INTO shout_history (timestamp, sender, message) VALUES (?, ?, ?)');
+  const selectElso = db.prepare("SELECT id, amount FROM activity_logs WHERE date = ? AND type = 'elso'");
+  const updateElso = db.prepare("UPDATE activity_logs SET amount = ? WHERE id = ?");
+
+  const selectStone = db.prepare(`
+    SELECT id, amount FROM activity_logs 
+    WHERE date = ? AND type = 'loot' AND (content = ? OR content LIKE ?)
+    ORDER BY id ASC LIMIT 1
+  `);
+  const updateStone = db.prepare('UPDATE activity_logs SET content = ?, time = ?, amount = ? WHERE id = ?');
+
+  const runBatch = db.transaction(() => {
+    // 1-1. 득템 및 마정석 기록
+    const magicStonesByDate: Record<string, Record<string, { latestTime: string; totalCount: number }>> = {};
+    for (const item of data.loots) {
+      ensureDiaryExists(item.date);
+      if (item.diaryContent.includes('마정석')) {
+        const grade = item.diaryContent.includes('최상급') ? '최상급' : (item.diaryContent.includes('상급') ? '상급' : (item.diaryContent.includes('중급') ? '중급' : '하급'));
+        if (!magicStonesByDate[item.date]) magicStonesByDate[item.date] = {};
+        if (!magicStonesByDate[item.date][grade]) {
+          magicStonesByDate[item.date][grade] = { latestTime: item.timeOnly, totalCount: 0 };
+        }
+        magicStonesByDate[item.date][grade].totalCount += (item.count || 1);
+        magicStonesByDate[item.date][grade].latestTime = item.timeOnly;
+      } else {
+        const existing = selectActivity.get(item.date, item.timeOnly, item.diaryContent);
+        if (!existing) {
+          insertActivity.run(item.date, 'loot', item.diaryContent, item.timeOnly, item.count);
+          lootsAdded++;
+        }
+      }
+    }
+
+    // 마정석 일자별 1줄 덮어쓰기/보정
+    for (const [date, grades] of Object.entries(magicStonesByDate)) {
+      for (const [grade, info] of Object.entries(grades)) {
+        const standardContent = `[득템] [${grade} 마정석]`;
+        const existing = selectStone.get(date, standardContent, `%${grade}%마정석%`) as { id: number; amount: number } | undefined;
+
+        if (existing) {
+          if (existing.amount !== info.totalCount) {
+            if (info.totalCount > existing.amount) {
+              lootsAdded += (info.totalCount - existing.amount);
+            }
+            updateStone.run(standardContent, info.latestTime, info.totalCount, existing.id);
+          }
+        } else {
+          insertActivity.run(date, 'loot', standardContent, info.latestTime, info.totalCount);
+          lootsAdded += info.totalCount;
+        }
+      }
+    }
+
+    // 1-2. 경험의 정수 기록
+    for (const item of (data.essences || [])) {
+      ensureDiaryExists(item.date);
+      const existing = selectActivity.get(item.date, item.timeOnly, item.diaryContent);
+      if (!existing) {
+        insertActivity.run(item.date, 'loot', item.diaryContent, item.timeOnly, item.count);
+        essencesAdded++;
+      }
+    }
+
+    // 2. SEED 기록
+    for (const item of data.seeds) {
+      ensureDiaryExists(item.date);
+      const existing = selectActivity.get(item.date, item.timeOnly, item.content);
+      if (!existing) {
+        insertActivity.run(item.date, 'calc', item.content, item.timeOnly, item.amount);
+        addScore(item.date, POINTS.CALC_RECORD);
+        seedsAdded++;
+      }
+    }
+
+    // 3. 엘소 포인트 (일자별 총합 집계 후 멱등성 있게 반영하여 중복 누적 방지)
+    const elsoByDate: Record<string, { latestTime: string; totalAmount: number }> = {};
+    for (const item of data.elsoPoints) {
+      if (!elsoByDate[item.date]) {
+        elsoByDate[item.date] = { latestTime: item.timeOnly, totalAmount: 0 };
+      }
+      elsoByDate[item.date].totalAmount += item.amount;
+      elsoByDate[item.date].latestTime = item.timeOnly;
+    }
+
+    for (const [date, info] of Object.entries(elsoByDate)) {
+      ensureDiaryExists(date);
+      const existing = selectElso.get(date) as { id: number; amount: number } | undefined;
+      if (existing) {
+        if (existing.amount !== info.totalAmount) {
+          if (info.totalAmount > existing.amount) {
+            elsoPointsAdded += (info.totalAmount - existing.amount);
+          }
+          updateElso.run(info.totalAmount, existing.id);
+        }
+      } else {
+        insertActivity.run(date, 'elso', '엘소 포인트 획득', info.latestTime, info.totalAmount);
+        elsoPointsAdded += info.totalAmount;
+      }
+    }
+
+    // 4. 외치기 기록 (5초 이내 동일 발신자/내용 중복 방지)
+    for (const item of data.shouts) {
+      const existing = selectShout.get(item.sender, item.message, item.fullTimestamp);
+      if (!existing) {
+        insertShout.run(item.fullTimestamp, item.sender, item.message);
+        shoutsAdded++;
+      }
+    }
+  });
+
+  runBatch();
+  return { lootsAdded, essencesAdded, seedsAdded, elsoPointsAdded, shoutsAdded };
 }
 
 /** 

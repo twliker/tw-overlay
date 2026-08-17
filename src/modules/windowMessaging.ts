@@ -35,7 +35,8 @@ function isPageWindow(window: BrowserWindow, pageName: string): boolean {
 }
 
 export function findFirstWindowByPage(pageName: string): BrowserWindow | undefined {
-  return BrowserWindow.getAllWindows().find(window => isPageWindow(window, pageName));
+  const windows = BrowserWindow?.getAllWindows?.() ?? [];
+  return windows.find(window => isPageWindow(window, pageName));
 }
 
 export function sendToFirstWindowByPage(
@@ -54,7 +55,8 @@ export function sendToAllWindowsByPage(
   ...args: unknown[]
 ): number {
   let sentCount = 0;
-  BrowserWindow.getAllWindows().forEach(window => {
+  const windows = BrowserWindow?.getAllWindows?.() ?? [];
+  windows.forEach(window => {
     if (!isPageWindow(window, pageName)) return;
     if (safeSend(window, channel, ...args)) sentCount++;
   });
@@ -63,7 +65,8 @@ export function sendToAllWindowsByPage(
 
 export function broadcastToAllWindows(channel: string, ...args: unknown[]): number {
   let sentCount = 0;
-  BrowserWindow.getAllWindows().forEach(window => {
+  const windows = BrowserWindow?.getAllWindows?.() ?? [];
+  windows.forEach(window => {
     if (safeSend(window, channel, ...args)) sentCount++;
   });
   return sentCount;
@@ -75,7 +78,8 @@ export function broadcastToAllWindowsExcept(
   ...args: unknown[]
 ): number {
   let sentCount = 0;
-  BrowserWindow.getAllWindows().forEach(window => {
+  const windows = BrowserWindow?.getAllWindows?.() ?? [];
+  windows.forEach(window => {
     if (window.isDestroyed() || window.webContents === excludedWebContents) return;
     if (safeSend(window, channel, ...args)) sentCount++;
   });

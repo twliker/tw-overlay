@@ -485,7 +485,10 @@
     }
 
     // 마우스 투과 제어 통합 함수
+    let lastIgnoreState = null;
     function updateIgnoreMouseEvents(ignore) {
+      if (lastIgnoreState === ignore) return;
+      lastIgnoreState = ignore;
       if (window.electronAPI && window.electronAPI.setIgnoreMouseEvents) {
         window.electronAPI.setIgnoreMouseEvents(ignore, ignore ? { forward: true } : undefined);
       }

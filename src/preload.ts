@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState, TodaySummary, UpdateNoticeData } from './shared/types';
+import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, ChatItem, TimerRecord, EquipmentDictionaryItem, IncompleteContentItem, BuffTimerState, TodaySummary, UpdateNoticeData, SyncProgressInfo, SyncResultReport, ChatLogValidationResult } from './shared/types';
+import type { SyncTargetFile } from './modules/chatLogSyncManager';
 
 // sandbox preload은 로컬 모듈 require가 제한되므로 메인 프로세스의 단일 기본값 원본을 동기 조회합니다.
 const MAIN_DEFAULT_CONFIG = ipcRenderer.sendSync('get-default-config-sync') as AppConfig;
@@ -61,6 +62,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   abandonedReset: () => ipcRenderer.send('abandoned-reset'),
   startChatLogWatch: () => ipcRenderer.send('start-chat-log-watch'),
   checkChatLogStatus: () => ipcRenderer.invoke('check-chat-log-status'),
+  validateChatLogPath: (customPath?: string): Promise<ChatLogValidationResult> => ipcRenderer.invoke('validate-chat-log-path', customPath),
   sendRendererReady: (windowKey: string) => ipcRenderer.send('renderer-ready', windowKey),
   openAndHighlight: (key: string) => ipcRenderer.send('open-and-highlight', key),
   contentsToggleItem: (id: string, characterId?: string) => ipcRenderer.send('contents-toggle-item', id, characterId),
@@ -89,6 +91,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setWindowPosition: (x: number, y: number) => ipcRenderer.send('set-window-position', x, y),
   welcomeGuideClose: () => ipcRenderer.send('welcome-guide-close'),
   welcomeGuideOpen: () => ipcRenderer.send('welcome-guide-open'),
+  startChatLogSync: (): Promise<SyncResultReport> => ipcRenderer.invoke('start-chat-log-sync'),
+  getRecentMondayDate: (): Promise<string> => ipcRenderer.invoke('get-recent-monday-date'),
+  getSyncTargetFiles: (): Promise<SyncTargetFile[]> => ipcRenderer.invoke('get-sync-target-files'),
+  completeSetupWizard: (wizardConfig?: { chatLogPath?: string; userServer?: number; chatLogAutoDeleteDays?: number; diaryKeepDays?: number; lootKeywords?: string[] }) =>
+    ipcRenderer.send('complete-setup-wizard', wizardConfig),
   updateNoticeClose: () => ipcRenderer.send('update-notice-close'),
   updateNoticeOpen: () => ipcRenderer.send('update-notice-open'),
   getUpdateNoticeData: (): Promise<UpdateNoticeData | null> => ipcRenderer.invoke('get-update-notice-data'),
@@ -231,6 +238,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     bindIpcListener('active-windows', callback),
   onConfigData: (callback: (config: AppConfig) => void) =>
     bindIpcListener('config-data', callback),
+  onChatLogSyncProgress: (callback: (info: SyncProgressInfo) => void) =>
+    bindIpcListener('chat-log-sync-progress', callback),
   onTodaySummaryConfig: (callback: (config: AppConfig) => void) =>
     bindIpcListener('today-summary-config', callback),
   onUrlChange: (callback: (url: string) => void) =>

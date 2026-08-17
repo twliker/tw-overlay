@@ -36,17 +36,18 @@ export function resolveManagedWindowSizing(
   const fields = RESIZABLE_WINDOW_FIELDS[key];
   const storedWidth = fields ? config[fields.width] : undefined;
   const storedHeight = fields ? config[fields.height] : undefined;
-  const isResizable = fields !== undefined;
-  const minSize = key === 'focusedChat' ? 360 : (isResizable ? 200 : undefined);
+  const isResizable = fields !== undefined || key === 'diary';
+  const minWidth = key === 'focusedChat' ? 360 : (key === 'diary' ? 900 : (isResizable ? 200 : undefined));
+  const minHeight = key === 'focusedChat' ? 360 : (key === 'diary' ? 650 : (isResizable ? 200 : undefined));
 
   return {
     // 기존 설정 호환성: 0처럼 falsy인 저장값은 이전 구현과 동일하게 기본값으로 복구합니다.
     width: storedWidth ? storedWidth : defaultWidth,
     height: Math.min(storedHeight ? storedHeight : defaultHeight, workAreaHeight - 40),
     isResizable,
-    isTransparent: key !== 'contentsChecker',
-    minWidth: minSize,
-    minHeight: minSize,
+    isTransparent: key !== 'contentsChecker' && key !== 'diary',
+    minWidth,
+    minHeight,
   };
 }
 
