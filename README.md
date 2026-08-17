@@ -5,20 +5,20 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-2.6.1-violet.svg)
+![Version](https://img.shields.io/badge/version-2.6.2-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 🚀 최신 버전: v2.6.1 (2026.08.17)
-이번 업데이트는 마우스 버벅임 및 간헐적 프리징 완화, 테일즈위버 게임창 항상 위 고정 방지, 경험의 정수 알림 개선 및 프로덕션 로깅 최적화가 적용된 **v2.6.1** 안정화 업데이트입니다.
+## 🚀 최신 버전: v2.6.2 (2026.08.17)
+이번 업데이트는 신규 숙제 3종(혼란한 대지, 색을 잃은 땅, 설계자의 채굴장) 추가, ELSO 및 경험의 정수 자동 획득 파싱 지원, 게임 오버레이 위치 설정 창 Z-Order 개선이 적용된 **v2.6.2** 기능 및 안정화 업데이트입니다.
 
-- **⚡ Windows OS 전역 마우스 훅 최적화로 마우스 버벅임 및 프리징(Stuttering) 대폭 완화**
-- **🛡️ 게임 창 조작 시 테일즈위버가 간헐적으로 항상 위(Topmost)로 고정되던 현상 수정**
-- **✨ 경험의 정수 알림 및 쿨타임 관련 편의 기능 개선**
-- **📊 주간 채팅 로그 데이터 동기화 및 어벤던로드 정산 로직 고도화**
-- **🚀 프로덕션 환경 로깅 최적화 (불필요한 파일 I/O 제거 및 에러 전용 기록)**
+- **🗺️ 신규 일일 숙제 3종 추가 (혼란한 대지, 색을 잃은 땅, 설계자의 채굴장)**
+- **💎 혼란한 대지 / 색을 잃은 땅 완료 및 ELSO 포인트 자동 적립 감지**
+- **✨ 색을 잃은 땅 긴 줄바꿈 보상 로그 안전 병합 및 경험의 정수 자동 획득 인식**
+- **⛏️ 설계자의 채굴장(하급 조합 조각) 획득 감지 및 숙제 자동 완료 연동**
+- **🪟 게임 오버레이 위치 설정 시 게임창 자동 복원 및 가이드창 Z-Order 개선**
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 
@@ -73,7 +73,7 @@
 ## 🚀 시작하기 (테일즈위버 오버레이 프로그램 설치 및 다운로드)
 
 ### 설치 방법
-[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.1.exe` 파일을 다운로드하여 실행하세요.
+[Releases](https://github.com/drt0927/tw-overlay/releases) 페이지에서 최신 버전의 `twOverlay-Setup-2.6.2.exe` 파일을 다운로드하여 실행하세요.
 
 ### 단축키 및 팁
 - **단축키:** 
