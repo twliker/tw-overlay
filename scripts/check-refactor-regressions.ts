@@ -2547,22 +2547,36 @@ function checkChatLogSyncManagerContracts() {
   assert.equal(monFromWed.getDate(), 17);
 
   // 2. diaryDb 중복 방지 멱등성 검증
-  diaryDb.initDb();
-  const testDate = '2099-12-31';
-  const testTime = '23:59:59';
-  const testContent = '[득템] 테스트 동기화 아이템 획득';
+  try {
+    diaryDb.initDb();
+    const testDate = '2099-12-31';
+    const testTime = '23:59:59';
+    const testContent = '[득템] 테스트 동기화 아이템 획득';
 
-  const firstAdd = diaryDb.addActivityLogIfAbsent(testDate, testTime, 'loot', testContent, 1, false);
-  assert.equal(firstAdd, true, '최초 활동 기록 추가는 true여야 합니다.');
+    const firstAdd = diaryDb.addActivityLogIfAbsent(testDate, testTime, 'loot', testContent, 1, false);
+    assert.equal(firstAdd, true, '최초 활동 기록 추가는 true여야 합니다.');
 
-  const secondAdd = diaryDb.addActivityLogIfAbsent(testDate, testTime, 'loot', testContent, 1, false);
-  assert.equal(secondAdd, false, '중복 활동 기록 추가는 false(스킵)여야 합니다.');
+    const secondAdd = diaryDb.addActivityLogIfAbsent(testDate, testTime, 'loot', testContent, 1, false);
+    assert.equal(secondAdd, false, '중복 활동 기록 추가는 false(스킵)여야 합니다.');
 
-  const exists = diaryDb.hasActivityLog(testDate, testTime, testContent);
-  assert.equal(exists, true, 'hasActivityLog가 true를 반환해야 합니다.');
+    const exists = diaryDb.hasActivityLog(testDate, testTime, testContent);
+    assert.equal(exists, true, 'hasActivityLog가 true를 반환해야 합니다.');
 
-  // 테스트 후 데이터 정리
-  diaryDb.removeActivityLog(testDate, 'loot', testContent);
+    // 테스트 후 데이터 정리 및 DB 파일 닫기
+    diaryDb.removeActivityLog(testDate, 'loot', testContent);
+    if (typeof diaryDb.closeDb === 'function') {
+      diaryDb.closeDb();
+    }
+  } finally {
+    const rootDbPath = path.join(projectRoot, 'diary.db');
+    if (fs.existsSync(rootDbPath)) {
+      try {
+        fs.unlinkSync(rootDbPath);
+      } catch {
+        // 파일 잠금 등으로 즉시 삭제되지 않을 경우 무시
+      }
+    }
+  }
 }
 
 checkRendererResources();

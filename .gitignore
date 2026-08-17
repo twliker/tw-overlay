@@ -65,3 +65,4 @@ src/env.json
 
 test-pitta.js
 .agents/plan
+*.db
