@@ -239,7 +239,14 @@ export function register(): void {
     wm.createUpdateNoticeWindow();
   });
 
-  ipcMain.on('set-game-overlay-edit-mode', (_e, enabled: boolean, saveOnExit: boolean = true) => {
+  ipcMain.handle('set-game-overlay-edit-mode', (_e, enabled: boolean, saveOnExit: boolean = true) => {
+    if (enabled) {
+      const restored = tracker.restoreAndFocusGameWindow();
+      if (!restored) {
+        return false;
+      }
+    }
+
     let overlayWin = wm.getGameOverlayWindow();
     if (!overlayWin || overlayWin.isDestroyed()) {
       wm.createGameOverlayWindow();
@@ -258,6 +265,7 @@ export function register(): void {
       }
       overlayWin.webContents.send('game-overlay-edit-mode', enabled, saveOnExit);
     }
+    return true;
   });
 
   ipcMain.on('reset-game-overlay-positions', () => {

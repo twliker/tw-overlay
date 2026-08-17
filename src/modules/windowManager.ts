@@ -325,7 +325,6 @@ export function createWelcomeGuideWindow(): void {
   welcomeGuideWindow = new BrowserWindow(getStandardOptions(870, 720, {
     center: true,
     resizable: false,
-    alwaysOnTop: true,
     focusable: true
   }));
   welcomeGuideWindow.loadFile(path.join(__dirname, '..', 'welcome-guide.html'));

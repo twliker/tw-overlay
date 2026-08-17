@@ -99,8 +99,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   updateNoticeClose: () => ipcRenderer.send('update-notice-close'),
   updateNoticeOpen: () => ipcRenderer.send('update-notice-open'),
   getUpdateNoticeData: (): Promise<UpdateNoticeData | null> => ipcRenderer.invoke('get-update-notice-data'),
-  setGameOverlayEditMode: (enabled: boolean, saveOnExit: boolean = true) =>
-    ipcRenderer.send('set-game-overlay-edit-mode', enabled, saveOnExit),
+  setGameOverlayEditMode: (enabled: boolean, saveOnExit: boolean = true): Promise<boolean> =>
+    ipcRenderer.invoke('set-game-overlay-edit-mode', enabled, saveOnExit),
   resetGameOverlayPositions: () => ipcRenderer.send('reset-game-overlay-positions'),
   closeApp: () => ipcRenderer.send('close-app'),
   toolbarMouseEnter: () => ipcRenderer.send('toolbar-mouse-enter'),

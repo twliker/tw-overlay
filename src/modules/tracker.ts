@@ -149,6 +149,44 @@ export function getGameHwnd(): string | undefined {
     return cachedHwnd ? cachedHwnd.toString() : undefined;
 }
 
+export function isGameRunning(): boolean {
+    if (!cachedHwnd || !isHwndValid(cachedHwnd)) {
+        cachedHwnd = findGameWindow();
+    }
+    return cachedHwnd !== null;
+}
+
+export function restoreAndFocusGameWindow(): boolean {
+    try {
+        if (!cachedHwnd || !isHwndValid(cachedHwnd)) {
+            cachedHwnd = findGameWindow();
+        }
+        if (!cachedHwnd) return false;
+
+        // Alt 키 트릭 (SetForegroundWindow 제약 우회)
+        if (win32.keybd_event) {
+            win32.keybd_event(win32.VK_MENU, 0, 0, 0);
+            win32.keybd_event(win32.VK_MENU, 0, win32.KEYEVENTF_KEYUP, 0);
+        }
+
+        if (win32.IsIconic && win32.IsIconic(cachedHwnd)) {
+            if (win32.ShowWindow) {
+                win32.ShowWindow(cachedHwnd, win32.SW_RESTORE);
+            }
+        }
+        if (win32.SetForegroundWindow) {
+            win32.SetForegroundWindow(cachedHwnd);
+        }
+        if (win32.BringWindowToTop) {
+            win32.BringWindowToTop(cachedHwnd);
+        }
+        return true;
+    } catch (e) {
+        log(`[TRACKER] restoreAndFocusGameWindow Error: ${e}`);
+        return false;
+    }
+}
+
 export function start(): void {
     log('[TRACKER] Native tracker initialized.');
 }
