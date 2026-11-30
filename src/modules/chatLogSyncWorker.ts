@@ -225,7 +225,13 @@ async function runWorker() {
       '샐리온': 'weekly-mur-core-master-salion',
       '실라이론': 'weekly-mur-core-master-silyron',
       '샐레아나': 'weekly-mur-core-master-saleana',
-      '루미너스': 'weekly-mur-core-master-luminous'
+      '루미너스': 'weekly-mur-core-master-luminous',
+      '로카고스': 'weekly-eclipse-core-master-lokagos',
+      '에토스': 'weekly-eclipse-core-master-ethos',
+      '체리아': 'weekly-eclipse-core-master-cheria',
+      '마티아': 'weekly-eclipse-core-master-matias',
+      '라이코스': 'weekly-eclipse-core-master-lycos',
+      '티로로스': 'weekly-eclipse-core-master-tyrorost'
     };
     const id = coreMapping[evt.contentName];
     if (id) recordHomework(id, evt.count, evt.isIncrement !== false);

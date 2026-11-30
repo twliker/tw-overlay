@@ -3426,6 +3426,42 @@ function checkRequestedFeatureContracts() {
     assert.equal(homeworkEvents.resolveHomeworkEvent(event, {})?.id, id, `숙제 카운팅 매핑 누락: ${event}`);
     assert.ok(homeworkEvents.HOMEWORK_EVENTS.includes(event), `숙제 구독 누락: ${event}`);
   });
+  // 이클립스 코어 마스터: 로그 줄 → 파서 이벤트 → 숙제 표 → 기본 목록까지 이어져야 한다. 보스전·토벌전 줄과 섞이면 안 된다.
+  {
+    const { ChatParser } = require(path.join(projectRoot, 'dist/modules/chatParser.js')) as any;
+    const coreParser = new ChatParser();
+    coreParser.setCurrentDate('2026-11-30');
+    const coreEvents: any[] = [];
+    const bossEvents: any[] = [];
+    coreParser.on('CORE_MASTER_CLEAR', (data: any) => coreEvents.push(data));
+    coreParser.on('ECLIPSE_BOSS_CLEAR', (data: any) => bossEvents.push(data));
+    const feed = (message: string) => coreParser.parseLine(`<font size="2" color="white"> [22시 39분 34초] </font> <font size="2" color="#ff64ff">${message}</font></br>`);
+    const bosses = [['로카고스', 'lokagos'], ['에토스', 'ethos'], ['체리아', 'cheria'], ['마티아', 'matias'], ['라이코스', 'lycos'], ['티로로스', 'tyrorost']];
+    bosses.forEach(([name, key], index) => {
+      for (const suffix of ['', ' 던전']) {
+        coreEvents.length = 0;
+        feed(`${name} 코어 마스터${suffix} 클리어 횟수: [${index + 1}회/7회]`);
+        assert.equal(coreEvents.length, 1, `이클립스 코어 마스터 감지 누락: ${name}${suffix}`);
+        assert.deepEqual(homeworkEvents.resolveHomeworkEvent('CORE_MASTER_CLEAR', coreEvents[0]),
+          {id: `weekly-eclipse-core-master-${key}`, count: index + 1, isIncrement: false});
+      }
+      const item = contents.find(candidate => candidate.id === `weekly-eclipse-core-master-${key}`);
+      assert.equal(item?.name, `이클립스 코어 마스터 (${name})`);
+      assert.equal(item.maxCount, 7);
+      assert.equal(item.resetRule.type, 'weekly');
+      assert.equal(item.auto, true);
+    });
+    assert.equal(bossEvents.length, 0, '코어 마스터 줄이 이클립스 보스전으로 집계되었습니다.');
+    coreEvents.length = 0;
+    feed('이클립스 보스전(에토스) 클리어 횟수: [1회/7회]');
+    feed('홍길동 : 로카고스 코어 마스터 클리어 횟수: [1회/7회]');
+    assert.equal(coreEvents.length, 0, '보스전 줄이나 채팅이 이클립스 코어 마스터로 집계되었습니다.');
+    assert.equal(bossEvents.length, 1);
+    feed('코어 마스터 - 심층Ⅱ 클리어 횟수: [2회/7회]');
+    feed('루미너스 코어 마스터 던전 클리어 횟수: [3회/7회]');
+    assert.deepEqual(coreEvents.map(data => homeworkEvents.resolveHomeworkEvent('CORE_MASTER_CLEAR', data)?.id),
+      ['weekly-abyss-core-master-2', 'weekly-mur-core-master-luminous'], '기존 코어 마스터 감지가 바뀌었습니다.');
+  }
   assert.deepEqual(homeworkEvents.resolveHomeworkEvent('PITTA_ENTRY', {energy: 18}), {id: 'daily-pitta', count: 3, isIncrement: false});
   assert.equal(homeworkEvents.resolveHomeworkEvent('PITTA_ENTRY', {energy: 10}), undefined, '팔색조 언덕 1~5회 밖은 기록하지 않습니다.');
   assert.match(processor, /sendGameOverlayEvent\('special-monster-alert', data\)/);
@@ -9874,6 +9910,9 @@ async function checkChatLogWorkerBatchProtocol(): Promise<void> {
     const goldPouches='<font size="2" color="white"> [22시 43분 15초] </font><font>[금화 주머니] 아이템을 2개 획득하였습니다.</font></br>';
     const elsoScroll='<font size="2" color="white"> [22시 44분 15초] </font><font>[엘소 스크롤 (20 포인트)] 아이템을 2개 획득하였습니다.</font></br>';
     const eternalFloor = '<font size="2" color="white"> [17시 11분  8초] </font><font>[이터널 플로어 보상 상자] 아이템을 획득하였습니다.</font></br>';
+    const eclipseCoreMasters = ['lokagos', 'ethos', 'cheria', 'matias', 'lycos', 'tyrorost'];
+    const eclipseCoreLines = ['로카고스', '에토스', '체리아', '마티아', '라이코스', '티로로스'].flatMap(name => [1, 2].map(count =>
+      `<font size="2" color="white"> [17시 12분  8초] </font> <font size="2" color="#ff64ff">${name} 코어 마스터 클리어 횟수: [${count}회/7회]</font></br>`));
     const etaDaily = '<font size="2" color="white"> [18시 11분  8초] </font><font>[루이나 및 제네로 일반 상자] 아이템을 습득했습니다.</font></br>';
     const fixtureDay=encoding === 'utf8' ? 24 : 25;
     const architectFixture = (JSON.parse(read('scripts/fixtures/architect-mine-logs.json')) as Array<{ lines: string[]; portalTimestamp:string }>)[encoding === 'utf8' ? 0 : 1];
@@ -9893,6 +9932,7 @@ async function checkChatLogWorkerBatchProtocol(): Promise<void> {
       goldPouches,
       elsoScroll,
       eternalFloor,
+      ...eclipseCoreLines,
       etaDaily,
       ...architectFixture.lines,
       longSeed,
@@ -9913,6 +9953,10 @@ async function checkChatLogWorkerBatchProtocol(): Promise<void> {
             rule: { type: 'weekly', dayOfWeek: 1, hour: 0 },
             cycleKey: getHomeworkResetCycleKey({ type: 'weekly', dayOfWeek: 1, hour: 0 }, new Date(2026, 7, 25, 12).getTime()),
           },
+          ...Object.fromEntries(eclipseCoreMasters.map(key => [`weekly-eclipse-core-master-${key}`, {
+            rule: { type: 'weekly', dayOfWeek: 1, hour: 0 },
+            cycleKey: getHomeworkResetCycleKey({ type: 'weekly', dayOfWeek: 1, hour: 0 }, new Date(2026, 7, 25, 12).getTime()),
+          }])),
           'daily-eta-quest': {
             rule: { type: 'daily', hour: 0 },
             cycleKey: getHomeworkResetCycleKey({ type: 'daily', hour: 0 }, currentEtaAt),
@@ -10003,6 +10047,8 @@ async function checkChatLogWorkerBatchProtocol(): Promise<void> {
     assert.equal(finalBatch.aggregate.essencesDetected, 6,
       '경험의 정수 과거 로그 집계가 실제 복원 건수와 다릅니다.');
     assert.deepEqual(finalBatch.aggregate.homework['weekly-eternal-floor'], { count: 1, isIncrement: true });
+    for (const key of eclipseCoreMasters) assert.deepEqual(finalBatch.aggregate.homework[`weekly-eclipse-core-master-${key}`],
+      { count: 2, isIncrement: false }, `과거 로그 worker의 이클립스 코어 마스터 매핑 누락: ${key}`);
     assert.deepEqual(finalBatch.aggregate.homework['daily-architect-mine'], { count: 1, isIncrement: true },
       '과거 로그 worker가 포탈 생성 1회를 누락하거나 반복 조각·발굴지 보상을 채굴장으로 집계했습니다.');
     if (encoding === 'utf8') {

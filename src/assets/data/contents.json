@@ -200,6 +200,66 @@
     "auto": true
   },
   {
+    "id": "weekly-eclipse-core-master-lokagos",
+    "name": "이클립스 코어 마스터 (로카고스)",
+    "category": "보스",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "weekly", "dayOfWeek": 1, "hour": 0 },
+    "maxCount": 7,
+    "auto": true
+  },
+  {
+    "id": "weekly-eclipse-core-master-ethos",
+    "name": "이클립스 코어 마스터 (에토스)",
+    "category": "보스",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "weekly", "dayOfWeek": 1, "hour": 0 },
+    "maxCount": 7,
+    "auto": true
+  },
+  {
+    "id": "weekly-eclipse-core-master-cheria",
+    "name": "이클립스 코어 마스터 (체리아)",
+    "category": "보스",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "weekly", "dayOfWeek": 1, "hour": 0 },
+    "maxCount": 7,
+    "auto": true
+  },
+  {
+    "id": "weekly-eclipse-core-master-matias",
+    "name": "이클립스 코어 마스터 (마티아)",
+    "category": "보스",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "weekly", "dayOfWeek": 1, "hour": 0 },
+    "maxCount": 7,
+    "auto": true
+  },
+  {
+    "id": "weekly-eclipse-core-master-lycos",
+    "name": "이클립스 코어 마스터 (라이코스)",
+    "category": "보스",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "weekly", "dayOfWeek": 1, "hour": 0 },
+    "maxCount": 7,
+    "auto": true
+  },
+  {
+    "id": "weekly-eclipse-core-master-tyrorost",
+    "name": "이클립스 코어 마스터 (티로로스)",
+    "category": "보스",
+    "isVisible": true,
+    "isCustom": false,
+    "resetRule": { "type": "weekly", "dayOfWeek": 1, "hour": 0 },
+    "maxCount": 7,
+    "auto": true
+  },
+  {
     "id": "weekly-abyss-treasure",
     "name": "심연의 보물창고",
     "category": "재화",

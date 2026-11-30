@@ -31,6 +31,8 @@ const CORE_MASTER:Readonly<Record<string,string>>={
   '심층ⅠⅠ':'weekly-abyss-core-master-2', // 복수 표기 대응 가능성 등
   '심층Ⅲ':'weekly-abyss-core-master-3','실반':'weekly-mur-core-master-sylvan','샐리온':'weekly-mur-core-master-salion',
   '실라이론':'weekly-mur-core-master-silyron','샐레아나':'weekly-mur-core-master-saleana','루미너스':'weekly-mur-core-master-luminous',
+  '로카고스':'weekly-eclipse-core-master-lokagos','에토스':'weekly-eclipse-core-master-ethos','체리아':'weekly-eclipse-core-master-cheria',
+  '마티아':'weekly-eclipse-core-master-matias','라이코스':'weekly-eclipse-core-master-lycos','티로로스':'weekly-eclipse-core-master-tyrorost',
 };
 const ABYSS_DUNGEON:Readonly<Record<string,string>>={'심층Ⅰ':'weekly-abyss-dungeon-1','심층Ⅱ':'weekly-abyss-dungeon-2','심층Ⅲ':'weekly-abyss-dungeon-3'};
 const ABANDONED_REGION:Readonly<Record<string,string>>={'필멸의 땅':'weekly-abandon-road-mortal','카디프':'weekly-abandon-road-cardiff','오를란느':'weekly-abandon-road-orlanne'};

@@ -338,7 +338,22 @@ export class ChatParser extends EventEmitter {
       return;
     }
 
-    // 3-1-B. 어비스 심층 코어 마스터 (예: 코어 마스터 - 심층Ⅰ 클리어 횟수: [1회/7회])
+    // 3-1-B. 이클립스 코어 마스터 (예: 로카고스 코어 마스터 클리어 횟수: [1회/7회])
+    // 머큐리얼과 달리 '던전'이 붙지 않지만, 붙는 표기도 함께 받는다.
+    const eclipseCoreMasterMatch = cleanMsg.match(/^(로카고스|에토스|체리아|마티아|라이코스|티로로스)\s*코어\s*마스터(?:\s*던전)?\s*클리어\s*횟수\s*:\s*\[(\d+)회\/7회\]/);
+    if (eclipseCoreMasterMatch) {
+      this.emit('CORE_MASTER_CLEAR', {
+        date: this._currentDate,
+        timestamp,
+        contentName: eclipseCoreMasterMatch[1],
+        count: parseInt(eclipseCoreMasterMatch[2], 10),
+        isIncrement: false,
+        message: cleanMsg
+      });
+      return;
+    }
+
+    // 3-1-C. 어비스 심층 코어 마스터 (예: 코어 마스터 - 심층Ⅰ 클리어 횟수: [1회/7회])
     const abyssCoreMasterMatch = cleanMsg.match(/^코어\s*마스터\s*-\s*(심층Ⅰ|심층Ⅱ|심층Ⅲ|심층\s*I|심층\s*II|심층\s*III)\s*클리어\s*횟수\s*:\s*\[(\d+)회\/7회\]/);
     if (abyssCoreMasterMatch) {
       let contentName = abyssCoreMasterMatch[1].trim().replace(/\s+/g, '');
