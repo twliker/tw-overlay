@@ -1633,7 +1633,7 @@ export function queuePendingHomework(
   // 1. 해당 숙제가 존재하지 않거나 숨김 처리(isVisible: false)된 경우 감지 및 보류 대기열 추가 무시
   const profileId=getProfileRuntime()?.service.store.getRecordContext().profileId;
   if (profileId && diaryDb.isHomeworkReplayExcluded(profileId,id,eventTimestamp)) {
-    return '이미 취소한 숙제 완료 이전의 기록입니다.';
+    return '이 프로필에서 완료를 취소한 숙제 주기의 기록이라 반영하지 않았습니다. 필요 없는 기록이면 무시하기로 정리해 주세요.';
   }
   if (!targetItem || targetItem.isVisible === false) {
     log(`[Contents Checker] 감지된 숙제(${id})가 숨김 상태이거나 존재하지 않아 적립을 무시합니다.`);

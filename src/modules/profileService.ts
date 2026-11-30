@@ -5,6 +5,7 @@ import { assertProfileName, isProfileServer } from '../shared/playProfiles';
 import {log} from './logger';
 import {diagEvent,diagTransition,shortId} from './profileDiagnostics';
 import type { ApplicationData, UnassignedReplayScope } from './applicationData';
+import {recordsProfileEventNow} from './profileLogSource';
 
 export interface ProfileConfiguration {
   load(): AppConfig;
@@ -240,6 +241,7 @@ export class ProfileService {
 
   /** 파서 배급 전 gate. 순수 채팅은 호출자가 이 gate에 전달하지 않는다. */
   dispatch(payload:unknown,apply:ProfileReplay,occurredAt=Date.now(),eventId?:string,unassigned=false): void {
+    if (skipsUnassigned(payload,unassigned || !this.sessionId)) {this.noteRoute('dispatch-route','skipped:unassigned-no-record',null,null);return;}
     const session=(!unassigned && this.sessionId) || this.unassignedSession(payload,occurredAt);
     const owner=!unassigned && this.sessionId ? this.selectedProfileId : null;
     if (!owner || this.storageMaintenance || this.historicalRestore || this.selectingReplaySession===session) {
@@ -353,6 +355,7 @@ export class ProfileService {
           for (const {payload,occurredAt,eventId,unassigned,hudOnly} of line) {
             // 소유자를 확정할 수 없게 된 경험치 줄(경계에서 미배정으로 돌린 재시도 줄)은 남기지 않는다(onProfileEvent와 같은 규칙).
             if (hudOnly && unassigned) continue;
+            if (skipsUnassigned(payload,!!unassigned || !session)) continue;
             const assigned=!unassigned && session ? owner : null;
             hasOwnedRecords ||= !!assigned;
             if (this.store.eventRecordState(eventId)) continue;
@@ -448,15 +451,18 @@ export class ProfileService {
     this.liveRecordRetry.unref();
   }
 
+  /** 미배정 기록 한 장(대기 세션)의 단위: 같은 읽기 묶음(게임 세션 시작·종료 사이, unassignedBatchId)의 같은 로그 날짜.
+   * v3.3.5~v3.4.1은 줄마다 한 장으로 나눠, 앱을 켜기 전에 쌓인 로그를 읽으면 수백 장이 됐다(v3.4.1 사용자 제보).
+   * 한 장을 배정하다 일부가 반영되지 않으면 그 기록만 미배정으로 남는다(assignSession). 묶음 안에서 캐릭터를 바꿨다면
+   * 줄별로 나눠 배정할 수는 없다(알려진 한계). 이전 버전의 줄별 세션은 DB를 열 때 합친다(mergeUnassignedLineSessions).
+   * 회귀: check-profile-lifecycle.ts, check-profile-storage.ts. */
   private unassignedSession(payload:unknown,occurredAt:number):string {
-    const event=payload as {data?:{date?:unknown};source?:{lineKey?:string;start:number}} | null;
+    const event=payload as {data?:{date?:unknown}} | null;
     const logDate=event?.data?.date;
     const observed=new Date(occurredAt);
     const day=typeof logDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(logDate) ? logDate
       : Number.isFinite(observed.getTime()) ? observed.toISOString().slice(0,10) : 'unknown';
-    const source=event?.source;
-    const lineGroup=source?.lineKey || (source ? String(source.start) : '');
-    return `unassigned:${day}:${this.unassignedBatchId}${lineGroup ? `:${lineGroup}` : ''}`;
+    return `unassigned:${day}:${this.unassignedBatchId}`;
   }
 
   retryLiveRecords(record:{sessionId:string;profileId:string | null;resolved:boolean},apply:ProfileReplay):void {
@@ -669,6 +675,14 @@ export class ProfileService {
     } catch (error) {return this.fail(error);}
   }
 
+  /** 이전 버전이 미배정 대기에 넣은, 지금 반영해도 일지·숙제에 남지 않는 기록을 정리한다(skipsUnassigned와 같은 기준).
+   * 무시하기와 달리 원본 줄을 복원 제외로 남기지 않는다: 나중에 등록 아이템을 추가하면 로그 복원이 그 줄을 기록할 수 있다.
+   * 현재 세션·전환/재생 중에는 건드리지 않는다. 미배정 목록을 열 때 부른다. 회귀: check-profile-recording.ts. */
+  pruneUnrecordedUnassigned():number {
+    if (this.transitionBusy || this.replayProgress || this.storageMaintenance || !this.store.database.open) return 0;
+    return this.store.resolveUnassignedWithoutRecord(payload=>!recordsProfileEventNow(payload));
+  }
+
   ignoreSession(sessionId:string,snapshotToken:string):PlayProfileResult {
     if(this.transitionBusy)return this.fail(this.busyError());
     if(sessionId===this.sessionId)return this.fail(new Error('현재 플레이의 기록은 무시할 수 없습니다.'));
@@ -738,6 +752,14 @@ export class ProfileService {
     }
     return failure ? this.fail(failure) : {success:true,status:this.status()};
   }
+}
+
+/** 미배정 대기(unassigned: 세션)에 넣지 않을 기록인지. 미배정 기록은 배정해도 지난 HUD·알림을 재생하지 않으므로
+ * 일지·숙제에 지금 남지 않는 이벤트(다른 사람의 획득 공지, 등록하지 않은 아이템·마정석 획득, 버프·누 마정석 서버 공지
+ * 같은 진행 전용 이벤트, 경험치)는 배정해도 아무것도 바뀌지 않는 빈 기록만 쌓는다(recordsProfileEventNow 계약).
+ * 현재 게임 세션의 선택 대기 기록은 선택 뒤 HUD를 이어 가므로 거르지 않는다. 회귀: check-profile-recording.ts. */
+function skipsUnassigned(payload:unknown,toUnassigned:boolean):boolean {
+  return toUnassigned && payload!==undefined && !recordsProfileEventNow(payload);
 }
 
 /** 한 줄 기록의 원본 위치(대기 payload의 source). 읽기 구간과 같은 파일이 아니면 undefined. */

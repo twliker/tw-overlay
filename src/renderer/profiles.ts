@@ -212,6 +212,39 @@
   const pendingTime=(value:number,mode:'full' | 'time'='full')=>value>0
     ? (mode==='time' ? new Date(value).toLocaleTimeString('ko-KR') : new Date(value).toLocaleString('ko-KR')) : '시각 미상';
   const sessionTime=(session:Status['pendingSessions'][number])=>pendingTime(session.firstOccurredAt>0 ? session.firstOccurredAt : session.lastOccurredAt);
+  /** 원문 한 줄이 배정 뒤 무엇으로 남는지 보여 주는 배지(profilePendingPreview.badge). 색은 기능 색상 토큰을 따른다. */
+  const badgeLabels:Record<string,[string,string?]>={loot:['득템','xp'],elso:['엘소','eta'],income:['수익','income'],
+    expense:['지출','boss'],homework:['숙제','homework'],other:['기타']};
+  const pendingBadge=(kind:string | undefined)=>{
+    const [label,accent]=badgeLabels[kind || 'other'] || badgeLabels.other;
+    const badge=document.createElement('span');badge.className='pending-badge';badge.textContent=label;
+    if(accent)badge.dataset.uiAccent=accent;
+    return badge;
+  };
+  /** 배정하면 일지·숙제에 남는 내용(profilePendingPreview.recordSummary)을 배지별 한 줄로 보여 준다. 시각은 게임 로그 시각이다. */
+  const recordSummaryList=(summary:NonNullable<NonNullable<Status['pendingDetails']>[string]['recordSummary']>)=>{
+    const list=document.createElement('ul');
+    const line=(kind:string | null,text:string)=>{
+      const item=document.createElement('li');
+      if(kind)item.append(pendingBadge(kind));
+      item.append(Object.assign(document.createElement('span'),{className:'pending-sample-text',textContent:text}));list.append(item);
+    };
+    if(summary.firstLoggedAt!==undefined && summary.lastLoggedAt!==undefined) {
+      const sameDay=new Date(summary.firstLoggedAt).toDateString()===new Date(summary.lastLoggedAt).toDateString();
+      line(null,`게임 시각 ${pendingTime(summary.firstLoggedAt)}${summary.lastLoggedAt>summary.firstLoggedAt ? ` ~ ${pendingTime(summary.lastLoggedAt,sameDay ? 'time' : 'full')}` : ''}`);
+    }
+    if(summary.elso>0)line('elso',`+${summary.elso.toLocaleString()} 포인트`);
+    if(summary.income>0)line('income',`+${summary.income.toLocaleString()} SEED`);
+    if(summary.expense>0)line('expense',`-${summary.expense.toLocaleString()} SEED`);
+    if(summary.homework.length)line('homework',summary.homework.map(item=>`${item.name} ${item.isIncrement ? '+' : ''}${item.count.toLocaleString()}회`).join(' · '));
+    if(summary.loot.length)line('loot',summary.loot.map(item=>`${item.name} ${item.count.toLocaleString()}개`).join(' · '));
+    if(!summary.elso && !summary.income && !summary.expense && !summary.homework.length && !summary.loot.length)line(null,'배정해도 일지·숙제에 기록되는 내용이 없습니다.');
+    return list;
+  };
+  /** 미배정 기록을 배정할 수 있는 프로필(이름·서버를 저장해 '사용'할 수 있는 프로필). */
+  const assignTargets=()=>(state?.profiles || []).filter(profile=>!!profile.userServer && !!profile.name.trim());
+  /** 카드마다 고른 배정 프로필. 목록을 다시 그려도 고른 값을 유지한다. */
+  const pendingTargets=new Map<string,string>();
   const categorySummary=(details:NonNullable<Status['pendingDetails']>[string])=>details.categories.map(item=>`${item.label} ${item.count.toLocaleString()}${item.unit || '건'}`).join(' · ');
   function renderPending():void {
     const sessions=state?.pendingSessions.filter(session=>session.sessionId!==state?.sessionId) || [];
@@ -224,9 +257,10 @@
     element('pending-page-label').textContent=`${pendingPage+1} / ${pageCount}`;
     element<HTMLButtonElement>('pending-previous').disabled=disabled || pendingPage===0;
     element<HTMLButtonElement>('pending-next').disabled=disabled || pendingPage+1>=pageCount;
-    const signature=JSON.stringify([previousSessions,previousSessions.map(sessionDetails),pendingDetails===null,disabled,state?.selectionRequired]);
+    const signature=JSON.stringify([previousSessions,previousSessions.map(sessionDetails),pendingDetails===null,disabled,state?.selectionRequired,state?.activeProfileId,assignTargets().map(profile=>[profile.id,profileLabel(profile)])]);
     if(pending.dataset.signature===signature)return;
-    const expanded=new Set(Array.from(pending.querySelectorAll<HTMLElement>('.pending-row')).filter(row=>row.querySelector('details')?.open).map(row=>row.dataset.sessionId));
+    const expanded=new Set(Array.from(pending.querySelectorAll<HTMLDetailsElement>('.pending-row details[open]'))
+      .map(item=>`${item.closest<HTMLElement>('.pending-row')?.dataset.sessionId}:${item.dataset.disclosure}`));
     const focus=document.activeElement as HTMLElement | null,focusId=pending.contains(focus) ? focus?.dataset.pendingFocus : undefined;
     pending.replaceChildren();pending.dataset.signature=signature;
     for (const session of previousSessions) {
@@ -243,13 +277,25 @@
           ? '필수 정보가 누락되어 배정할 수 없습니다. 무시하기로 대기 목록에서 정리할 수 있습니다.'
           : '필수 정보가 누락된 기록은 배정 후에도 대기 목록에 남습니다.';preview.append(warning);
       }
+      if(details?.recordSummary) {
+        const disclosure=document.createElement('details');disclosure.dataset.disclosure='record';disclosure.className='pending-record-summary';
+        disclosure.open=expanded.has(`${session.sessionId}:record`);
+        const toggle=document.createElement('summary');toggle.textContent='배정하면 기록되는 내용 보기';toggle.dataset.pendingFocus=`record:${session.sessionId}`;
+        disclosure.append(toggle,recordSummaryList(details.recordSummary));preview.append(disclosure);
+      }
       if(details?.samples.length) {
-        const latest=document.createElement('p');latest.className='pending-sample';latest.textContent=details.samples.at(-1)!.text;preview.append(latest);
+        const last=details.samples.at(-1)!;
+        const latest=document.createElement('p');latest.className='pending-sample';
+        latest.append(pendingBadge(last.badge),Object.assign(document.createElement('span'),{className:'pending-sample-text',textContent:last.text}));preview.append(latest);
         if(details.samples.length>1) {
-          const disclosure=document.createElement('details');disclosure.open=expanded.has(session.sessionId);
+          const disclosure=document.createElement('details');disclosure.dataset.disclosure='samples';disclosure.open=expanded.has(`${session.sessionId}:samples`);
           const toggle=document.createElement('summary');toggle.textContent=`최근 감지 내용 ${details.samples.length}개 보기`;toggle.dataset.pendingFocus=`details:${session.sessionId}`;
           const samples=document.createElement('ul');
-          for(const item of details.samples) {const entry=document.createElement('li');entry.textContent=`${pendingTime(item.occurredAt,'time')} · ${item.text}`;samples.append(entry);}
+          for(const item of details.samples) {
+            const entry=document.createElement('li');
+            entry.append(`${pendingTime(item.occurredAt,'time')} · `,pendingBadge(item.badge),Object.assign(document.createElement('span'),{className:'pending-sample-text',textContent:item.text}));
+            samples.append(entry);
+          }
           disclosure.append(toggle,samples);preview.append(disclosure);
         }
       }
@@ -260,7 +306,17 @@
         release.dataset.pendingFocus=`release:${session.sessionId}`;
         actions.append(release);
       } else if(details?.unassignableCount!==session.count) {
-        const assign=button('현재 프로필로 배정',()=>{void assignSession(session);});assign.disabled=disabled || !!state?.selectionRequired || !details;assign.dataset.pendingFocus=`assign:${session.sessionId}`;actions.append(assign);
+        // 배정할 프로필을 카드에서 고른다. 사용 중이 아닌 프로필이면 확인 뒤 그 프로필로 바꾸고 바로 배정한다(창은 열어 둔다).
+        const targets=assignTargets();
+        const picker=document.createElement('select');picker.className='ui-input pending-target';picker.setAttribute('aria-label','배정할 프로필');
+        picker.dataset.pendingFocus=`target:${session.sessionId}`;
+        for(const profile of targets)picker.append(new Option(profileLabel(profile),profile.id));
+        const remembered=pendingTargets.get(session.sessionId),active=state?.selectionRequired ? undefined : state?.activeProfileId;
+        picker.value=[remembered,active,targets[0]?.id].find(id=>id && targets.some(profile=>profile.id===id)) || '';
+        picker.addEventListener('change',()=>pendingTargets.set(session.sessionId,picker.value));
+        picker.disabled=disabled || !details || !targets.length;
+        const assign=button('배정',()=>{void assignSession(session,picker.value);});assign.disabled=disabled || !details || !targets.length;assign.dataset.pendingFocus=`assign:${session.sessionId}`;
+        actions.append(picker,assign);
       }
       const ignore=button('무시하기',()=>{void ignoreSession(session);});ignore.dataset.pendingFocus=`ignore:${session.sessionId}`;
       ignore.disabled=disabled || !details;actions.append(ignore);
@@ -362,14 +418,27 @@
       return null;
     } finally {reviewingPending=false;}
   }
-  async function assignSession(session:Status['pendingSessions'][number]):Promise<void> {
-    const active=state?.profiles.find(p => p.id===state!.activeProfileId);
+  /** 기능 계약 — 카드에서 고른 프로필로 미배정 기록을 배정한다. 배정은 사용 중인 프로필의 숙제·일지에 쓰므로(메인의
+   * assignSession 계약), 다른 프로필이면 확인창에서 알린 뒤 '사용'과 같은 선택(selectPlayProfile)으로 바꾸고 창을 닫지 않고
+   * 최신 원문 집합을 다시 확인해 배정한다. 선택에 실패하면 배정하지 않는다. 회귀: check-profiles-ui.ts. */
+  async function assignSession(session:Status['pendingSessions'][number],profileId?:string):Promise<void> {
+    const target=state?.profiles.find(p => p.id===(profileId || state!.activeProfileId));
     const details=await reviewPending(session);
-    const token=details?.snapshotToken;
-    if (!details || !token) return;
+    if (!target || !details?.snapshotToken) return;
+    const switching=!!state?.selectionRequired || target.id!==state?.activeProfileId;
     const summary=`\n${categorySummary(details)}\n${details.samples.at(-1)?.text || ''}`;
-    if (!active || !await ask('미배정 기록 가져오기',`감지 기록 ${session.count.toLocaleString()}건을 ${profileLabel(active)} 프로필에 배정할까요?${summary}\n기록만으로는 실제 플레이한 캐릭터를 확인할 수 없습니다. 지난 HUD·알림은 다시 재생하지 않습니다.`,'배정')) return;
-    await perform(() => api.assignPlayProfileSession(session.sessionId,active.id,token),'미배정 기록을 반영했습니다.');
+    const switchNote=switching ? `\n사용 중인 프로필을 ${profileLabel(target)}(으)로 바꾼 뒤 배정합니다. 이후 게임 기록도 이 프로필에 남습니다.` : '';
+    if (!await ask('미배정 기록 가져오기',`감지 기록 ${session.count.toLocaleString()}건을 ${profileLabel(target)} 프로필에 배정할까요?${summary}${switchNote}\n기록만으로는 실제 플레이한 캐릭터를 확인할 수 없습니다. 지난 HUD·알림은 다시 재생하지 않습니다.`,'배정')) return;
+    let token=details.snapshotToken;
+    if (switching) {
+      if (!await discard()) return;
+      const switched=await perform(() => api.selectPlayProfile(target.id),'프로필을 선택했습니다.');
+      if (!switched?.success || switched.error || switched.status.activeProfileId!==target.id || switched.status.selectionRequired) return;
+      const fresh=await reviewPending(session);
+      if (!fresh?.snapshotToken) return;
+      token=fresh.snapshotToken;
+    }
+    await perform(() => api.assignPlayProfileSession(session.sessionId,target.id,token),'미배정 기록을 반영했습니다.');
     queueHomeworkRefresh();
   }
   async function releaseOrphanedSession(session:Status['pendingSessions'][number]):Promise<void> {

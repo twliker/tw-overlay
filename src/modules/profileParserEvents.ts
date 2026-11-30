@@ -14,6 +14,8 @@ import type {LiveProfileRecord,LiveReadSpan} from './profileService';
 import {getEssenceExchangeCount} from '../shared/experienceEssence';
 import {parseElsoMessage,recordsLootLine} from './itemAcquisition';
 import {normalizeNotificationKeywords} from '../shared/keywordSanitizer';
+import {matchesRegisteredLoot} from '../shared/lootPolicy';
+import {log} from './logger';
 
 type EventName=keyof ChatParserEventMap;
 type Subscription={callback:(data:any) => void | false | string;progress:boolean};
@@ -144,20 +146,42 @@ function isDurableProfileEventData(event:string,data:unknown):boolean | undefine
   const list=subscriptions.get(event as EventName);
   return list?.length && list.every(item=>item.progress) ? false : undefined;
 }
-setProfileEventDurability(isDurableProfileEventData);
+/** 획득 줄이 주어진 등록 아이템으로 일지에 남는지(recordsLootLine). 획득 줄 형태가 아니면 undefined. */
+function recordsLootNow(data:unknown,lootKeywords:readonly string[]=currentLootKeywords()):boolean | undefined {
+  if (!data || typeof data!=='object') return undefined;
+  const value=data as {itemName?:unknown;count?:unknown;isOwn?:unknown;message?:unknown};
+  if (typeof value.itemName!=='string' || typeof value.message!=='string' || typeof value.isOwn!=='boolean' || typeof value.count!=='number') return undefined;
+  return recordsLootLine({itemName:value.itemName,count:value.count,isOwn:value.isOwn,message:value.message},lootKeywords);
+}
+function currentLootKeywords():string[] {return normalizeNotificationKeywords(config.loadFields(['lootKeywords']).lootKeywords);}
+/** 등록 아이템은 프로필 설정이다. 미배정 기록은 어느 프로필에 배정될지 모르므로 저장된 모든 프로필과 지금 설정의 합집합으로 본다. */
+function anyProfileLootKeywords():string[] {
+  const values:unknown[]=[config.loadFields(['lootKeywords']).lootKeywords];
+  try {values.push(...(getProfileRuntime()?.service.store.profileSettingValues('lootKeywords') ?? []));}
+  catch (error) {log(`[PROFILE] 프로필 등록 아이템 조회 실패: ${String(error)}`);}
+  return normalizeNotificationKeywords(values.flatMap(value=>Array.isArray(value) ? value : []));
+}
+
+/** 미배정 대기에 넣을지(recordsProfileEventNow 계약). 미배정 기록은 배정해도 HUD·알림을 재생하지 않으므로 일지·숙제에
+ * 남을 수 있는 기록만 받는다. 획득은 recordsLootLine(엘소·금화 주머니·등록 아이템), 마정석 획득은 등록 마정석만
+ * (chatLogProcessor MAGIC_STONE_GAIN과 같은 조건) 남으며, 등록 아이템은 어느 프로필이든 등록한 것이면 남는다고 본다.
+ * 그 밖에는 보관 범위를 따른다. */
+function recordsWithCurrentSettings(event:string,data:unknown):boolean | undefined {
+  if (event==='ITEM_LOOTED') return recordsLootNow(data,anyProfileLootKeywords());
+  if (event==='MAGIC_STONE_GAIN') {
+    const grade=(data as {grade?:unknown} | undefined)?.grade;
+    return typeof grade==='string' ? matchesRegisteredLoot(anyProfileLootKeywords(),`${grade} 마정석`) : undefined;
+  }
+  return isDurableProfileEventData(event,data);
+}
+setProfileEventDurability(isDurableProfileEventData,recordsWithCurrentSettings);
 
 /** 실시간 줄 귀속(profile_log_line_owners live=1)을 지금 남길지. 기본은 보관 범위(isDurableProfileEventData)를 따르고,
  * 획득 줄은 지금 설정으로 일지에 실제 남는 줄만 남긴다(recordsLootLine 계약). 보관 범위 자체는 바꾸지 않는다:
  * 30일 대기 원문 압축은 그 판단으로 영수증을 버리고 귀속을 놓는데(compactResolvedEvents), 등록 아이템 설정은 나중에
  * 바뀔 수 있어 그때 기록된 줄의 증거를 지우면 안 되기 때문이다. 회귀: check-profile-durability.ts(획득 줄 귀속 수). */
 function persistsLineOwner(event:string,data:unknown):boolean {
-  if (event==='ITEM_LOOTED' && data && typeof data==='object') {
-    const value=data as {itemName?:unknown;count?:unknown;isOwn?:unknown;message?:unknown};
-    if (typeof value.itemName==='string' && typeof value.message==='string' && typeof value.isOwn==='boolean' && typeof value.count==='number') {
-      return recordsLootLine({itemName:value.itemName,count:value.count,isOwn:value.isOwn,message:value.message},
-        normalizeNotificationKeywords(config.loadFields(['lootKeywords']).lootKeywords));
-    }
-  }
+  if (event==='ITEM_LOOTED') {const loot=recordsLootNow(data);if (loot!==undefined) return loot;}
   return isDurableProfileEventData(event,data) ?? true;
 }
 

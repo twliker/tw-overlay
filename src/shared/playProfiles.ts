@@ -58,12 +58,28 @@ export interface ProfileHomeworkSnapshot {
   profiles:Record<string,ProfileHomeworkProgress>;
 }
 
+/** 미배정 원문 한 줄을 배정하면 무엇으로 남는지(프로필 창 배지): 득템·엘소·수익·지출·숙제, 남지 않거나 알 수 없으면 기타. */
+export type ProfilePendingBadge='loot' | 'elso' | 'income' | 'expense' | 'homework' | 'other';
+
+/** 숙제는 isIncrement면 더할 횟수, 아니면 로그에 나온 누적 횟수(그 주기의 최댓값)다. */
+export interface ProfilePendingRecordSummary {
+  firstLoggedAt?:number;
+  lastLoggedAt?:number;
+  elso:number;
+  income:number;
+  expense:number;
+  loot:Array<{name:string;count:number}>;
+  homework:Array<{name:string;count:number;isIncrement:boolean}>;
+}
+
 export interface ProfilePendingSessionDetails {
   count:number;
   firstOccurredAt:number;
   lastOccurredAt:number;
   categories:Array<{label:string;count:number;unit?:'건' | '묶음'}>;
-  samples:Array<{occurredAt:number;text:string}>;
+  samples:Array<{occurredAt:number;text:string;badge?:ProfilePendingBadge}>;
+  /** 배정하면 일지·숙제에 기록되는 내용의 합계(세션의 남은 원문 전체). 게임 로그 시각 범위를 함께 준다. */
+  recordSummary?:ProfilePendingRecordSummary;
   unassignableCount?:number;
   orphanedCount?:number;
   /** 확인창에서 본 원본 집합과 무시할 집합이 같은지 메인에서 검증한다. */

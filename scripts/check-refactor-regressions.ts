@@ -3411,18 +3411,23 @@ function checkRequestedFeatureContracts() {
     '남은\\s*공격\\s*횟수',
   ].forEach(contract => assert.ok(parser.includes(contract), `채팅 파서 계약 누락: ${contract}`));
 
+  // 숙제 감지 이벤트 → 숙제 항목 표는 shared/homeworkEvents 하나다(실제 기록과 미배정 카드 요약이 함께 쓴다).
   const processor = read('src/modules/chatLogProcessor.ts');
-  assert.match(processor, /queueFixedHomework\('ETERNAL_FLOOR_CLEAR', 'weekly-eternal-floor'\)/);
-  assert.match(
-    processor,
-    /queueCountHomework\('CONTENT_SHINJO_NEST_CLEAR', 'weekly-shinjo-nest'\)/,
-  );
-  [
-    "['ORLY_DEFENSE_CLEAR', 'weekly-orly-defense']",
-    "['VESTIGE_CLEAR', 'weekly-vestige']",
-  ].forEach(mapping => {
-    assert.ok(processor.includes(mapping), `숙제 카운팅 매핑 누락: ${mapping}`);
+  assert.match(processor, /for \(const event of HOMEWORK_EVENTS\)[\s\S]*?resolveHomeworkEvent\(event, data\)[\s\S]*?queuePendingHomework\(effect\.id, effect\.count, effect\.isIncrement,/,
+    '숙제 기록이 공유 숙제 표(resolveHomeworkEvent)를 쓰지 않습니다.');
+  const homeworkEvents = require(path.join(projectRoot, 'dist/shared/homeworkEvents.js')) as {
+    HOMEWORK_EVENTS: string[];
+    resolveHomeworkEvent(event: string, data: unknown): {id: string; count: number; isIncrement: boolean} | undefined;
+  };
+  assert.deepEqual(homeworkEvents.resolveHomeworkEvent('ETERNAL_FLOOR_CLEAR', {}), {id: 'weekly-eternal-floor', count: 1, isIncrement: true});
+  assert.deepEqual(homeworkEvents.resolveHomeworkEvent('CONTENT_SHINJO_NEST_CLEAR', {count: 2}), {id: 'weekly-shinjo-nest', count: 2, isIncrement: false});
+  assert.equal(homeworkEvents.resolveHomeworkEvent('CONTENT_SHINJO_NEST_CLEAR', {}), undefined, '횟수가 없는 누적 숙제 로그는 기록하지 않습니다.');
+  [['ORLY_DEFENSE_CLEAR', 'weekly-orly-defense'], ['VESTIGE_CLEAR', 'weekly-vestige']].forEach(([event, id]) => {
+    assert.equal(homeworkEvents.resolveHomeworkEvent(event, {})?.id, id, `숙제 카운팅 매핑 누락: ${event}`);
+    assert.ok(homeworkEvents.HOMEWORK_EVENTS.includes(event), `숙제 구독 누락: ${event}`);
   });
+  assert.deepEqual(homeworkEvents.resolveHomeworkEvent('PITTA_ENTRY', {energy: 18}), {id: 'daily-pitta', count: 3, isIncrement: false});
+  assert.equal(homeworkEvents.resolveHomeworkEvent('PITTA_ENTRY', {energy: 10}), undefined, '팔색조 언덕 1~5회 밖은 기록하지 않습니다.');
   assert.match(processor, /sendGameOverlayEvent\('special-monster-alert', data\)/);
   assert.match(processor, /sendGameOverlayEvent\('golgotha-special-monster-alert', data\)/);
   assert.match(processor, /ABYSS_TREASURE_COMPLETE[\s\S]*?sendGameOverlayEvent\('abyss-treasure-complete-alert', data\)/);

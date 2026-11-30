@@ -52,10 +52,14 @@ main .ui-card { padding:14px; flex-shrink:0; }
 #pending-sessions { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
 .pending-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px 12px; padding:10px 12px; border:1px solid var(--ui-border); border-radius:var(--ui-radius-control); background:var(--ui-input); }
 .pending-actions { display:flex; flex-direction:column; align-items:stretch; gap:6px; }
+.pending-target { min-width:0; max-width:200px; font-size:12px; }
 .pending-date { font-size:12px; color:var(--ui-muted); }
 .pending-summary { margin-top:4px; font-size:14px; color:var(--ui-text); overflow-wrap:anywhere; }
 .pending-sample { margin-top:4px; font-size:12px; line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap; }
+.pending-badge { display:inline-block; margin-right:6px; padding:0 6px; border:1px solid rgba(var(--ui-feature-rgb),0.4); border-radius:999px; background:rgba(var(--ui-feature-rgb),0.14); color:var(--ui-feature); font-size:12px; font-weight:600; line-height:18px; vertical-align:1px; white-space:nowrap; }
+.pending-badge:not([data-ui-accent]) { --ui-feature:var(--ui-muted); --ui-feature-rgb:148, 163, 184; }
 .pending-preview details { margin-top:4px; font-size:12px; }
+.pending-record-summary ul { list-style:none; padding-left:0; }
 .pending-preview summary { cursor:pointer; color:var(--ui-homework); }
 .pending-preview ul { margin:6px 0 0; padding-left:18px; }
 .pending-preview li { margin-top:4px; overflow-wrap:anywhere; }

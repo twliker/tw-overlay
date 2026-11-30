@@ -220,6 +220,7 @@ export class ApplicationData {
           COALESCE(json_extract(payload,'$.source.lineKey'),
             json_extract(payload,'$.source.fingerprint') || ':' || json_extract(payload,'$.source.start'),CAST(rowid AS TEXT))
           WHERE session_id='outside-game-unassigned' AND resolved_at IS NULL`);
+        this.mergeUnassignedLineSessions();
         const ignoredLogMarker='ignored_log_ranges_backfilled';
         if (!this.database.prepare('SELECT 1 FROM app_meta WHERE key=?').get(ignoredLogMarker)) {
           this.saveIgnoredLogExclusions('resolved_at IS NOT NULL AND assigned_profile_id IS NULL');
@@ -568,6 +569,13 @@ export class ApplicationData {
         requested.profileSelectionRequired = true;
       }
     });
+  }
+
+  /** 삭제하지 않은 모든 프로필의 한 설정값(저장된 프로필만). 미배정 기록은 어느 프로필에 배정될지 모르므로 이 합집합으로 판단한다. */
+  profileSettingValues(key: string): unknown[] {
+    const rows = this.database.prepare(`SELECT s.value FROM profile_settings s JOIN play_profiles p ON p.id=s.profile_id
+      WHERE s.key=? AND p.deleted_at IS NULL`).all(key) as { value: string }[];
+    return rows.map(row => {try {return JSON.parse(row.value);} catch {return null;}});
   }
 
   setting(id: string, key: string): unknown {
@@ -1556,6 +1564,36 @@ export class ApplicationData {
       if(current.token!==snapshotToken)throw new Error('대기 기록이 변경되었습니다. 내용을 다시 확인한 뒤 무시해 주세요.');
       this.saveIgnoredLogExclusions('session_id=? AND resolved_at IS NULL',[sessionId]);
       return this.database.prepare('UPDATE pending_profile_events SET assigned_profile_id=NULL,resolved_at=? WHERE session_id=? AND resolved_at IS NULL').run(Date.now(),sessionId).changes;
+    }).immediate();
+  }
+
+  /** v3.3.5~v3.4.1이 줄마다 나눈 미배정 세션(unassigned:<날짜>:<묶음>:<줄>, unassigned:legacy:<날짜>:<줄>)의 남은 행을
+   * 묶음·날짜 단위 세션(ProfileService.unassignedSession)으로 합친다. 완료된 행은 그대로 두며, 다시 실행해도 바뀌는 것이 없다. */
+  private mergeUnassignedLineSessions():void {
+    const rows=this.database.prepare("SELECT DISTINCT session_id FROM pending_profile_events WHERE session_id LIKE 'unassigned:%' AND resolved_at IS NULL")
+      .all() as {session_id:string}[];
+    const rename=this.database.prepare('UPDATE pending_profile_events SET session_id=? WHERE session_id=? AND resolved_at IS NULL');
+    for (const {session_id:id} of rows) {
+      const merged=id.match(/^(unassigned:(?:\d{4}-\d{2}-\d{2}|unknown):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):.+$/)?.[1]
+        ?? id.match(/^(unassigned:legacy:(?:\d{4}-\d{2}-\d{2}|unknown)):.+$/)?.[1];
+      if (merged) rename.run(merged,id);
+    }
+  }
+
+  /** 미배정 대기(unassigned: 세션, 배정 대상 없음) 중 skip이 참인 행을 처리 완료(배정 대상 null)로 닫는다.
+   * 원문은 지우지 않고 30일 압축 계약을 그대로 따르며, 무시하기와 달리 복원 제외를 남기지 않는다. 읽지 못하는 원문은 둔다. */
+  resolveUnassignedWithoutRecord(skip:(payload:unknown)=>boolean):number {
+    return this.database.transaction(()=>{
+      const rows=this.database.prepare("SELECT event_id,payload FROM pending_profile_events WHERE session_id LIKE 'unassigned:%' AND resolved_at IS NULL AND assigned_profile_id IS NULL")
+        .all() as {event_id:string;payload:string}[];
+      const mark=this.database.prepare('UPDATE pending_profile_events SET resolved_at=? WHERE event_id=? AND resolved_at IS NULL AND assigned_profile_id IS NULL');
+      const now=Date.now();let changes=0;
+      for (const row of rows) {
+        let payload:unknown;
+        try {payload=JSON.parse(row.payload);} catch {continue;}
+        if (skip(payload)) changes+=mark.run(now,row.event_id).changes;
+      }
+      return changes;
     }).immediate();
   }
 

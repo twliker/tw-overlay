@@ -40,6 +40,7 @@ import { showSupportedDesktopNotification } from './desktopNotification';
 import { formatLootDiaryContent, getGoldPouchSeedAmount, lootItemRecord, parseElsoMessage } from './itemAcquisition';
 import { normalizeNotificationKeyword, normalizeNotificationKeywords } from '../shared/keywordSanitizer';
 import { matchesRegisteredLoot } from '../shared/lootPolicy';
+import { HOMEWORK_EVENTS, resolveHomeworkEvent } from '../shared/homeworkEvents';
 export { parseElsoMessage };
 const { COLORS: CHAT_COLORS, getSystemColorGroup, isMessageBlacklisted, resolveOverlayCustomTab } = require('../shared/chatChannels') as ChatChannelConstants;
 
@@ -499,31 +500,18 @@ class ChatLogProcessor {
       if (shouldPublishProfileLogReward(data.date,data.timestamp)) this.publishChatItem(this.createChatItem({type:'system',sender:'시스템',...data}),['Basic','System']);
     });
 
-    const queueFixedHomework = (event: keyof ChatParserEventMap, homeworkId: string): void => {
+    // 숙제 감지 이벤트 → 숙제 항목·횟수 표는 shared/homeworkEvents(미배정 카드의 "배정하면 기록되는 내용"과 공유).
+    // 팔색조 언덕은 진입 알림이 함께 있어 아래에서 따로 구독한다.
+    for (const event of HOMEWORK_EVENTS) {
+      if (event === 'PITTA_ENTRY') continue;
       onProfileEvent(event, (data) => {
-        return contentsChecker.queuePendingHomework(
-          homeworkId,
-          1,
-          true,
-          createHomeworkSourceEventId(event, homeworkId, data),
-          parseHomeworkSourceTimestamp(data)
-        );
+        const effect = resolveHomeworkEvent(event, data);
+        if (!effect) return;
+        const source = data as HomeworkSourceEvent;
+        return contentsChecker.queuePendingHomework(effect.id, effect.count, effect.isIncrement,
+          createHomeworkSourceEventId(event, effect.id, source), parseHomeworkSourceTimestamp(source));
       });
-    };
-    const queueCountHomework = (event: keyof ChatParserEventMap, homeworkId: string): void => {
-      onProfileEvent(event, (data) => {
-        const count = (data as { count?: number }).count;
-        if (typeof count === 'number') {
-          return contentsChecker.queuePendingHomework(
-            homeworkId,
-            count,
-            false,
-            createHomeworkSourceEventId(event, homeworkId, data),
-            parseHomeworkSourceTimestamp(data)
-          );
-        }
-      });
-    };
+    }
 
     // 0. 공허 특별 몬스터 출현 알림
     onMechanicAlert('SPECIAL_MONSTER_SPAWN',(data)=>{
@@ -575,8 +563,6 @@ class ChatLogProcessor {
       });
     });
 
-    // 0-2. 이터널 플로어 보상 상자 획득 처리
-    queueFixedHomework('ETERNAL_FLOOR_CLEAR', 'weekly-eternal-floor');
 
     /** 기능 계약 — 어벤던로드 입장료 지출
      * 파서가 확정한 입장료 지불 로그만 음수 calc.amount로 기록한다. HUD 설정과 독립적이며
@@ -967,139 +953,9 @@ class ChatLogProcessor {
       });
     });
 
-    // 5. 이클립스 보스 클리어 처리
-    onProfileEvent('ECLIPSE_BOSS_CLEAR', (data) => {
-      const bossMapping: Record<string, string> = {
-        '에토스': 'weekly-eclipse-boss-ethos',
-        '마티아': 'weekly-eclipse-boss-matias',
-        '티로로스': 'weekly-eclipse-boss-tyrorost',
-        '라이코스': 'weekly-eclipse-boss-lycos',
-        '체리아': 'weekly-eclipse-boss-cheria',
-        '로카고스': 'weekly-eclipse-boss-lokagos'
-      };
-      const id = bossMapping[data.bossName];
-      if (id) {
-        return contentsChecker.queuePendingHomework(id, data.count, false, createHomeworkSourceEventId('ECLIPSE_BOSS_CLEAR', id, data), parseHomeworkSourceTimestamp(data));
-      }
-    });
- 
-    // 6. 머큐리얼 보스 클리어 처리
-    onProfileEvent('MERCURIAL_BOSS_CLEAR', (data) => {
-      const bossMapping: Record<string, string> = {
-        '실반': 'weekly-mur-sylvan',
-        '샐리온': 'weekly-mur-salion',
-        '실라이론': 'weekly-mur-silyron',
-        '샐레아나': 'weekly-mur-saleana',
-        '루미너스': 'weekly-mur-luminous',
-        '루미너스 (EX)': 'weekly-mur-luminous-ex',
-        '루미너스(EX)': 'weekly-mur-luminous-ex'
-      };
-      const id = bossMapping[data.bossName];
-      if (id) {
-        return contentsChecker.queuePendingHomework(id, data.count, false, createHomeworkSourceEventId('MERCURIAL_BOSS_CLEAR', id, data), parseHomeworkSourceTimestamp(data));
-      }
-    });
- 
-    // 7. 코어 마스터 클리어 처리
-    onProfileEvent('CORE_MASTER_CLEAR', (data) => {
-      const coreMapping: Record<string, string> = {
-        '심층Ⅰ': 'weekly-abyss-core-master-1',
-        '심층Ⅱ': 'weekly-abyss-core-master-2',
-        '심층ⅠⅠ': 'weekly-abyss-core-master-2', // 복수 표기 대응 가능성 등
-        '심층Ⅲ': 'weekly-abyss-core-master-3',
-        '실반': 'weekly-mur-core-master-sylvan',
-        '샐리온': 'weekly-mur-core-master-salion',
-        '실라이론': 'weekly-mur-core-master-silyron',
-        '샐레아나': 'weekly-mur-core-master-saleana',
-        '루미너스': 'weekly-mur-core-master-luminous'
-      };
-      const id = coreMapping[data.contentName];
-      if (id) {
-        return contentsChecker.queuePendingHomework(
-          id,
-          data.count,
-          data.isIncrement !== false,
-          createHomeworkSourceEventId('CORE_MASTER_CLEAR', id, data),
-          parseHomeworkSourceTimestamp(data)
-        );
-      }
-    });
- 
-    // 절대 횟수가 로그에 포함되는 숙제
-    [
-      ['RELIC_SANCTUARY_CLEAR', 'weekly-ancient-relic'],
-      ['POWER_ROOT_CLEAR', 'weekly-power-root'],
-      ['ABYSS_TREASURE_ENTRY', 'weekly-abyss-treasure'],
-      ['ECLIPSE_SUPPLIES_CLEAR', 'weekly-eclipse-recapture-supplies'],
-      ['ECLIPSE_SPECIAL_FORCE_CLEAR', 'weekly-eclipse-special-force-suppression'],
-      ['FORTRESS_GHOST_CLEAR', 'weekly-fortress-ghost']
-    ].forEach(([event, homeworkId]) => queueCountHomework(event as keyof ChatParserEventMap, homeworkId));
-    queueCountHomework('CONTENT_SHINJO_NEST_CLEAR', 'weekly-shinjo-nest');
 
-    // 완료 로그만 제공되는 숙제
-    [
-      ['TESIS_CORE_CLEAR', 'weekly-tesis-core']
-    ].forEach(([event, homeworkId]) => queueFixedHomework(event as keyof ChatParserEventMap, homeworkId));
  
-    // 15. 발굴지 입장 처리
-    onProfileEvent('DIGSITE_ENTRY', (data) => {
-      const sourceEventId = createHomeworkSourceEventId('DIGSITE_ENTRY', 'weekly-digsite', data);
-      const hasCount=typeof data.count === 'number';
-      return contentsChecker.queuePendingHomework('weekly-digsite',hasCount ? data.count! : 1,!hasCount,sourceEventId,parseHomeworkSourceTimestamp(data));
-    });
- 
-    // 17. 어비스 보스 (심층 1~3) 클리어 처리
-    onProfileEvent('ABYSS_DUNGEON_CLEAR', (data) => {
-      const depthMap: Record<string, string> = {
-        '심층Ⅰ': 'weekly-abyss-dungeon-1',
-        '심층Ⅱ': 'weekly-abyss-dungeon-2',
-        '심층Ⅲ': 'weekly-abyss-dungeon-3'
-      };
-      const id = depthMap[data.depth];
-      if (id) {
-        return contentsChecker.queuePendingHomework(id, data.count, false, createHomeworkSourceEventId('ABYSS_DUNGEON_CLEAR', id, data), parseHomeworkSourceTimestamp(data));
-      }
-    });
- 
-    [
-      ['ABYSS_BOSS_EX_CLEAR', 'weekly-abyss-boss-ex'],
-      ['SIOKAN_BOSS_CLEAR', 'weekly-siokan-boss'],
-      ['SIOKAN_ODIN_CLEAR', 'weekly-siokan-odin'],
-      ['ECLIPSE_BOSS_SUBJUGATION_CLEAR', 'weekly-eclipse-boss'],
-      ['MOON_QUEEN_TRAINING_CLEAR', 'weekly-moon-queen'],
-      ['APETHIRIA_RAID_CLEAR', 'weekly-apethiria-raid']
-    ].forEach(([event, homeworkId]) => queueCountHomework(event as keyof ChatParserEventMap, homeworkId));
 
-    [
-      ['PRAVA_DEFENSE_CLEAR', 'weekly-prava-defense'],
-      ['ORLY_DEFENSE_CLEAR', 'weekly-orly-defense'],
-      ['CATACOMB_CLEAR', 'weekly-catacomb-hell'],
-      ['VESTIGE_CLEAR', 'weekly-vestige'],
-      ['THURSDAY_CLEAN_CLEAR', 'weekly-thursday-clean'],
-      ['ETA_DAILY_BOX_GAIN', 'daily-eta-quest'],
-      ['ETA_WILL_UPGRADE_GAIN', 'daily-eta-will-upgrade'],
-      ['CLUB_POINT_500_GAIN', 'daily-club-boss'],
-      ['CONFUSED_LAND_CLEAR', 'daily-confused-land'],
-      ['COLORLESS_LAND_CLEAR', 'daily-colorless-land'],
-      ['ARCHITECT_MINE_CLEAR', 'daily-architect-mine'],
-      ['GOLGOTHA_DEFENSE_CLEAR', 'daily-golgotha-defense'],
-      ['FINAL_BATTLE_CLEAR', 'weekly-final-battle'],
-      ['JOY_CLEAR', 'daily-joy'],
-      ['SORROW_CLEAR', 'daily-sorrow']
-    ].forEach(([event, homeworkId]) => queueFixedHomework(event as keyof ChatParserEventMap, homeworkId));
-
-    // 어벤던로드 지역별 도전 횟수 감지 및 숙제 리스트 연동
-    onProfileEvent('ABANDONED_ENTRY', (data) => {
-      const regionMapping: Record<string, string> = {
-        '필멸의 땅': 'weekly-abandon-road-mortal',
-        '카디프': 'weekly-abandon-road-cardiff',
-        '오를란느': 'weekly-abandon-road-orlanne'
-      };
-      const id = regionMapping[data.region];
-      if (id) {
-        return contentsChecker.queuePendingHomework(id, data.count, false, createHomeworkSourceEventId('ABANDONED_ENTRY', id, data), parseHomeworkSourceTimestamp(data));
-      }
-    });
 
     // 팔색조 언덕 (갈망하는 즐거움) 진입 처리
     onProfileEvent('PITTA_ENTRY', (data) => {
@@ -1112,12 +968,13 @@ class ChatLogProcessor {
       
       let skipped:string | undefined;
       // 유효 범위(1~5회)인 경우에만 숙제 카운팅 동기화
-      if (computedCount >= 1 && computedCount <= 5) {
+      const pittaEffect = resolveHomeworkEvent('PITTA_ENTRY', data);
+      if (pittaEffect) {
         skipped=contentsChecker.queuePendingHomework(
-          'daily-pitta',
-          computedCount,
-          false,
-          createHomeworkSourceEventId('PITTA_ENTRY', 'daily-pitta', data),
+          pittaEffect.id,
+          pittaEffect.count,
+          pittaEffect.isIncrement,
+          createHomeworkSourceEventId('PITTA_ENTRY', pittaEffect.id, data),
           parseHomeworkSourceTimestamp(data)
         );
       } else {

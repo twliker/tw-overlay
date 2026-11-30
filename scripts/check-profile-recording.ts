@@ -614,7 +614,14 @@ async function run():Promise<void> {
     }
     // A row written after the saved read boundary is replayed as unassigned.
     live.stop();
-    fs.appendFileSync(liveFile,tailLine('콘텐츠 클리어 보상으로 71235 SEED를 획득했습니다.'));
+    // 기록이 남지 않는 줄(누 마정석 서버 공지, 다른 사람의 획득 공지)은 미배정으로 읽어도 대기에 넣지 않는다.
+    // 배정해도 바뀌는 것이 없는 빈 기록이 미배정 목록에 쌓인다(v3.4.1 사용자 제보).
+    fs.appendFileSync(liveFile,tailLine('누군가 [ 누 ] 에게서 하급 마정석을 대량으로 획득 하였습니다.')
+      +tailLine('누군가 [실시간고유아이템] 아이템을 획득하였습니다.')
+      // 자기 획득이라도 등록하지 않은 아이템은 일지에 남지 않아 미배정으로 받지 않고, 등록 아이템은 받는다.
+      +tailLine('[메이플M 코인]을(를) 3개 습득했습니다.')
+      +tailLine('[실시간고유아이템]을(를) 2개 습득했습니다.')
+      +tailLine('콘텐츠 클리어 보상으로 71235 SEED를 획득했습니다.'));
     store.database.exec(`CREATE TRIGGER reject_live_recovery BEFORE INSERT ON pending_profile_events
       WHEN NEW.payload LIKE '%71235%' BEGIN SELECT RAISE(ABORT,'temporary recovery fixture failure');END`);
     const recoveredRow=()=>store.pending().find((entry:any)=>entry.payload.data?.amount===71235);
@@ -625,6 +632,45 @@ async function run():Promise<void> {
     const recovered=recoveredRow();
     assert.ok(recovered,'이전 감시 경계 이후의 이벤트를 다시 읽는다.');
     assert.equal(store.eventRecordState(recovered.eventId).profileId,null);
+    assert.deepEqual(store.pending().filter((entry:any)=>entry.sessionId.startsWith('unassigned:') && entry.payload.data?.message?.startsWith('누군가'))
+      .map((entry:any)=>entry.payload.event),[],'기록이 남지 않는 공지 줄은 미배정 대기에 넣지 않는다');
+    const unassignedLoot=()=>store.pending().filter((entry:any)=>entry.sessionId.startsWith('unassigned:') && entry.payload.event==='ITEM_LOOTED')
+      .map((entry:any)=>entry.payload.data.itemName);
+    assert.deepEqual(unassignedLoot(),['실시간고유아이템'],'미배정 획득은 일지에 남는 등록 아이템만 받는다');
+    // 이전 버전이 넣은 미배정 기록 중 지금 남지 않는 것(미등록 아이템)은 목록을 열 때 처리 완료로 닫고, 남는 기록은 둔다.
+    const legacyId='legacy-unregistered-loot';
+    store.enqueue(`unassigned:${date}:legacy:91001`,{...recovered.payload,event:'ITEM_LOOTED',
+      data:{...recovered.payload.data,itemName:'참 잘했어요',count:5,isOwn:true,source:'direct',message:'[참 잘했어요]을(를) 5개 습득했습니다.'}},Date.now(),legacyId,null);
+    assert.equal(assignService.pruneUnrecordedUnassigned(),1,'미등록 아이템 미배정 기록만 정리한다');
+    assert.equal(store.eventRecordState(legacyId)?.resolved,true);
+    assert.deepEqual(unassignedLoot(),['실시간고유아이템']);
+    assert.ok(recoveredRow(),'일지에 남는 미배정 기록은 그대로 둔다');
+    assert.equal(assignService.pruneUnrecordedUnassigned(),0);
+    // 한 번에 읽은 미배정 기록은 줄마다 나누지 않고 한 장(같은 대기 세션)으로 묶는다(v3.4.1 제보: 576장).
+    const readBatch=store.pending().filter((entry:any)=>entry.sessionId.startsWith('unassigned:')
+      && (entry.payload.data?.amount===71235 || entry.payload.data?.itemName==='실시간고유아이템'));
+    assert.equal(readBatch.length,2);
+    assert.equal(new Set(readBatch.map((entry:any)=>entry.sessionId)).size,1,'같은 읽기의 미배정 기록은 한 장으로 묶는다');
+    assert.match(readBatch[0].sessionId,/^unassigned:\d{4}-\d{2}-\d{2}:[0-9a-f-]{36}$/);
+    // 이전 버전이 줄마다 나눈 미배정 세션은 DB를 열 때 묶음·날짜 단위로 합친다. 완료된 행은 건드리지 않는다.
+    const batch='0b5a2c1e-1111-4222-8333-444455556666';
+    const seedRow=(amount:number)=>({...recovered.payload,data:{...recovered.payload.data,amount,message:`콘텐츠 클리어 보상으로 ${amount} SEED를 획득했습니다.`}});
+    store.enqueue(`unassigned:${date}:${batch}:${'a'.repeat(64)}`,seedRow(91101),Date.now(),'merge-line-a',null);
+    store.enqueue(`unassigned:${date}:${batch}:${'b'.repeat(64)}`,seedRow(91102),Date.now(),'merge-line-b',null);
+    store.enqueue(`unassigned:legacy:${date}:fixture:10`,seedRow(91103),Date.now(),'merge-legacy-a',null);
+    store.enqueue(`unassigned:legacy:${date}:fixture:20`,seedRow(91104),Date.now(),'merge-legacy-b',null);
+    store.enqueue(`unassigned:${date}:${batch}:${'c'.repeat(64)}`,seedRow(91105),Date.now(),'merge-line-done',null);
+    store.database.prepare('UPDATE pending_profile_events SET resolved_at=? WHERE event_id=?').run(Date.now(),'merge-line-done');
+    (store as any).mergeUnassignedLineSessions();
+    const sessionOf=(id:string)=>store.database.prepare('SELECT session_id FROM pending_profile_events WHERE event_id=?').get(id).session_id;
+    assert.equal(sessionOf('merge-line-a'),`unassigned:${date}:${batch}`,'줄별 미배정 세션을 묶음 단위로 합친다');
+    assert.equal(sessionOf('merge-line-b'),`unassigned:${date}:${batch}`);
+    assert.equal(sessionOf('merge-legacy-a'),`unassigned:legacy:${date}`);assert.equal(sessionOf('merge-legacy-b'),`unassigned:legacy:${date}`);
+    assert.equal(sessionOf('merge-line-done'),`unassigned:${date}:${batch}:${'c'.repeat(64)}`,'완료된 행은 그대로 둔다');
+    assert.equal(store.pendingSessions().find((session:any)=>session.sessionId===`unassigned:${date}:${batch}`)?.count,2);
+    (store as any).mergeUnassignedLineSessions();
+    assert.equal(sessionOf('merge-line-a'),`unassigned:${date}:${batch}`,'다시 합쳐도 바뀌지 않는다');
+    store.database.prepare("UPDATE pending_profile_events SET resolved_at=? WHERE event_id LIKE 'merge-%' AND resolved_at IS NULL").run(Date.now());
     assert.equal(countSeed(),1,'이미 적용한 기록은 재시작 후에도 한 건이다.');
   } finally {
     store.database.exec('DROP TRIGGER IF EXISTS reject_live_loot');

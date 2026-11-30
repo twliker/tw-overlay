@@ -776,7 +776,8 @@ async function run(): Promise<void> {
   facade.enqueue('outside-game-unassigned',{data:{date:'2026-11-20'},source:{fingerprint:'old-file',start:21}},firstDay,'legacy-second');
   facade.close();facade.reopen();
   const legacySplit=facade.pending().filter((event:any)=>['legacy-first','legacy-second'].includes(event.eventId));
-  assert.equal(new Set(legacySplit.map((event:any)=>event.sessionId)).size,2);
+  // 같은 날짜의 이전 미배정 줄은 한 장으로 합친다(v3.4.1 제보: 줄마다 한 장이라 수백 장). 날짜가 다르면 나뉜다(위 3개 세션).
+  assert.deepEqual([...new Set(legacySplit.map((event:any)=>event.sessionId))],['unassigned:legacy:2026-11-20']);
   facade.close();
   const { ProfileClock } = require(path.join(root,'dist/modules/profileClock.js'));
   let elapsed = 0,queries = 0,wall=7_000_000;

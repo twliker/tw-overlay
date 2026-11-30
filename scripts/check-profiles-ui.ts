@@ -61,8 +61,37 @@ async function run():Promise<void> {
   const changes=()=>store.database.prepare('SELECT total_changes() AS total').get().total;
   const changesBefore=changes(),early=readDetails(store,store.pendingSessions(),itemNames)['preview-model'];
   assert.deepEqual(early.samples.map((item:any)=>item.text),['어벤던로드 입장료 · -75,000 SEED','경험치 변동 · +12,345',`${productionItems[0].name} · 누적 보류 수량 +2회`]);
+  assert.deepEqual(early.samples.map((item:any)=>item.badge),['expense','other','homework'],'원문마다 배정 뒤 남는 분류를 붙인다');
   assert.equal(early.categories.find((item:any)=>item.label==='이전 버전 숙제').unit,'묶음');
   assert.equal(changes(),changesBefore,'요약 읽기는 DB/배정/ACK/이력을 수정하지 않음');
+  // 획득 줄은 일지에서 따로 집계되는 엘소·금화 주머니(수익)를 득템과 구분하고, 다른 사람의 획득은 기타다.
+  store.enqueue('preview-badges',modelEvent('ITEM_LOOTED',{message:'[엘소 스크롤 (10 포인트)]을(를) 1개 습득했습니다.',itemName:'엘소 스크롤 (10 포인트)',count:1,isOwn:true}),20,'badge-elso');
+  store.enqueue('preview-badges',modelEvent('ITEM_LOOTED',{message:'[금화 주머니] 아이템을 획득하였습니다.',itemName:'금화 주머니',count:1,isOwn:true}),21,'badge-pouch');
+  store.enqueue('preview-badges',modelEvent('ITEM_LOOTED',{message:'[레어의 심장] 1개를 획득했습니다.',itemName:'레어의 심장',count:1,isOwn:true}),22,'badge-loot');
+  const badgeOf=()=>readDetails(store,store.pendingSessions(),itemNames)['preview-badges'].samples.map((item:any)=>item.badge);
+  assert.deepEqual(badgeOf(),['elso','income','loot']);
+  store.enqueue('preview-badges',modelEvent('ITEM_LOOTED',{message:'누군가 [레어의 심장] 아이템을 획득하였습니다.',itemName:'레어의 심장',count:1,isOwn:false}),23,'badge-other');
+  store.enqueue('preview-badges',modelEvent('CLUB_POINT_500_GAIN',{message:'클럽 포인트 500을(를) 받았습니다.'}),24,'badge-club');
+  store.enqueue('preview-badges',modelEvent('SEED_GAINED',{message:'콘텐츠 클리어 보상으로 100 SEED를 획득했습니다.',amount:100}),25,'badge-seed');
+  assert.deepEqual(badgeOf(),['other','homework','income']);
+  // 배정하면 기록되는 내용: 세션 원문 전체를 합산한다. 로그에 누적 횟수가 나오는 숙제는 최댓값, 더하기 숙제는 합이다.
+  store.enqueue('preview-badges',modelEvent('ABYSS_DUNGEON_CLEAR',{depth:'심층Ⅱ',count:3,message:'어비스 - 심층Ⅱ(보스전) 플레이를 이번 주에 7회 중 3회째 하고 계십니다.'}),26,'badge-abyss-3');
+  store.enqueue('preview-badges',modelEvent('ABYSS_DUNGEON_CLEAR',{depth:'심층Ⅱ',count:5,message:'어비스 - 심층Ⅱ(보스전) 플레이를 이번 주에 7회 중 5회째 하고 계십니다.'}),27,'badge-abyss-5');
+  store.enqueue('preview-badges',modelEvent('CLUB_POINT_500_GAIN',{message:'클럽 포인트 500을(를) 받았습니다.'}),28,'badge-club-2');
+  store.enqueue('preview-badges',modelEvent('ABANDONED_FEE',{amount:75000,date:'2026-11-30',timestamp:'12시 28분 55초'}),29,'badge-fee');
+  store.enqueue('preview-badges',modelEvent('SEED_GAINED',{message:'콘텐츠 클리어 보상으로 200 SEED를 획득했습니다.',amount:200,date:'2026-11-30',timestamp:'12시 47분 30초'}),30,'badge-seed-2');
+  store.enqueue('preview-badges',modelEvent('ITEM_LOOTED',{message:'[경험의 정수] 2개를 획득했습니다.',itemName:'경험의 정수',count:2,isOwn:true}),31,'badge-essence');
+  const recordSummary=readDetails(store,store.pendingSessions(),itemNames)['preview-badges'].recordSummary;
+  const name=(id:string)=>String(itemNames.get(id) || id);
+  assert.equal(recordSummary.elso,10,'엘소 스크롤 포인트');
+  assert.ok(recordSummary.income>300,'SEED와 금화 주머니를 수익으로 합산');
+  assert.equal(recordSummary.expense,75000);
+  assert.deepEqual(recordSummary.loot,[{name:'경험의 정수',count:2}],'등록하지 않은 아이템(레어의 심장)과 다른 사람의 획득은 빠진다');
+  assert.deepEqual(recordSummary.homework,[{name:name('daily-club-boss'),count:2,isIncrement:true},{name:name('weekly-abyss-dungeon-2'),count:5,isIncrement:false}]
+    .sort((a,b)=>a.name.localeCompare(b.name,'ko')));
+  assert.equal(recordSummary.firstLoggedAt,new Date('2026-11-30T12:28:55').getTime(),'게임 로그 시각 범위');
+  assert.equal(recordSummary.lastLoggedAt,new Date('2026-11-30T12:47:30').getTime());
+  store.database.prepare('DELETE FROM pending_profile_events WHERE session_id=?').run('preview-badges');
   store.enqueue('preview-model',modelEvent('ITEM_LOOTED',{message:'<img src=x onerror=alert(1)>'.repeat(20)}),13,'preview-long');
   store.enqueue('preview-model',modelEvent('__proto__',{}),14,'preview-unknown');
   store.enqueue('preview-model',{},15,'preview-invalid');
@@ -111,7 +140,10 @@ async function run():Promise<void> {
     assert.equal(await js("document.querySelectorAll('.pending-row').length"),1,'현재 세션은 별도 배정 없이 선택 시 반영');
     assert.equal(await js("document.getElementById('profile-editor').hidden"),true,'일반 선택에서는 편집 폼을 숨김');
     assert.match(await js("document.querySelector('.pending-summary').textContent"),/어벤던로드 입장료 1건/,'건수의 의미를 요약');
-    assert.equal(await js("document.querySelector('.pending-sample').textContent"),'입장료 50,000 Seed를 지불하였습니다.');
+    assert.equal(await js("document.querySelector('.pending-sample .pending-sample-text').textContent"),'입장료 50,000 Seed를 지불하였습니다.');
+    assert.equal(await js("document.querySelector('.pending-sample .pending-badge').textContent"),'지출','원문 앞에 기록 분류 배지');
+    assert.equal(await js("document.querySelector('.pending-sample .pending-badge').dataset.uiAccent"),'boss');
+    assert.equal(await js("getComputedStyle(document.querySelector('.pending-sample .pending-badge')).color"),'rgb(248, 113, 113)','기능 색상 토큰을 따른다');
     assert.equal(await js("document.querySelector('footer').getBoundingClientRect().height"),0,'빈 상태 안내가 높이를 차지하지 않음');
     assert.equal(await js("document.querySelector('.profile-row').getBoundingClientRect().height<125"),true,'숙제 진행률과 동작을 유지한 작은 카드');
     assert.deepEqual(await js(`(() => {
@@ -133,9 +165,14 @@ async function run():Promise<void> {
     store.enqueue('old-session',modelEvent('ITEM_LOOTED',{message:'<img src=x onerror="window.previewInjected=true">'}),oldAt+2000,'preview-ui-safe');
     page.webContents.send('play-profiles-changed',service.status());
     await wait("document.querySelector('.pending-summary').textContent.includes('경험치 변동 1건')",'대기 개수 변경 뒤 내용 갱신');
-    await js("document.querySelector('.pending-preview summary').click()");
-    assert.equal(await js("document.querySelector('.pending-preview details').open"),true);
-    assert.equal(await js("document.querySelectorAll('.pending-preview li').length"),3);
+    await js("document.querySelector('.pending-preview details[data-disclosure=samples] summary').click()");
+    assert.equal(await js("document.querySelector('.pending-preview details[data-disclosure=samples]').open"),true);
+    assert.equal(await js("document.querySelectorAll('.pending-preview details[data-disclosure=samples] li').length"),3);
+    // 배정하면 기록되는 내용: 입장료는 지출로 합산하고, 경험치 변동(정수 교환 아님)은 기록이 없어 빠진다.
+    await js("document.querySelector('.pending-preview details[data-disclosure=record] summary').click()");
+    assert.equal(await js("document.querySelector('.pending-preview details[data-disclosure=record]').open"),true);
+    assert.deepEqual(await js("Array.from(document.querySelectorAll('.pending-preview details[data-disclosure=record] li')).map(item=>item.textContent)"),
+      [`게임 시각 ${new Date(oldAt).toLocaleString('ko-KR')}`,'지출-50,000 SEED'],'배정하면 기록되는 내용을 게임 시각·배지·합계로 보여 준다');
     assert.equal(await js("document.querySelectorAll('.pending-preview img').length"),0,'원문은 안전한 텍스트로 표시');
     const pendingPrepare=store.database.prepare;
     try {
@@ -385,6 +422,25 @@ async function run():Promise<void> {
     await wait("document.getElementById('profile-status').textContent==='미배정 기록을 반영했습니다.'",'대량 배정 완료 안내');
     assert.match(await js("document.getElementById('profile-status').dataset.testReplay"),/기록 반영 중 · \d+ \/ 140건/);
     assert.equal(store.database.prepare('SELECT COUNT(*) AS n FROM ui_applied WHERE value=3').get().n,replayCount);
+    // 카드에서 다른 프로필을 고르면 확인 뒤 그 프로필로 바꾸고 바로 배정한다. 창은 닫지 않는다.
+    const activeBeforeSwitch=service.status().activeProfileId;
+    const switchTarget=store.list().find((p:any)=>p.id!==activeBeforeSwitch && p.userServer && p.name.trim());
+    assert.ok(switchTarget,'다른 배정 대상 프로필');
+    store.enqueue('switch-ui',{...modelEvent('SEED_GAINED',{amount:1}),value:4},oldAt,'switch-ui-1');
+    page.webContents.send('play-profiles-changed',service.status());
+    const switchPicker="document.querySelector('[data-pending-focus=\"target:switch-ui\"]')";
+    await wait(`${switchPicker} && !${switchPicker}.disabled`,'배정 프로필 선택 표시');
+    assert.equal(await js(`${switchPicker}.value`),activeBeforeSwitch,'기본은 사용 중인 프로필');
+    const closeBeforeSwitch=closeRequests;
+    await js(`{const picker=${switchPicker};picker.value=${JSON.stringify(switchTarget.id)};picker.dispatchEvent(new Event('change'));
+      document.querySelector('[data-pending-focus=\"assign:switch-ui\"]').click();}`);
+    await wait("document.getElementById('profile-confirm').open",'다른 프로필 배정 확인');
+    assert.match(await js("document.getElementById('confirm-body').textContent"),/사용 중인 프로필을 .+\(으\)로 바꾼 뒤 배정합니다/,'프로필이 바뀐다고 알린다');
+    await confirm();
+    await wait("document.getElementById('profile-status').textContent==='미배정 기록을 반영했습니다.'",'프로필을 바꾸고 바로 배정');
+    assert.equal(service.status().activeProfileId,switchTarget.id,'고른 프로필로 바뀐다');
+    assert.equal(store.database.prepare('SELECT COUNT(*) AS n FROM ui_applied WHERE value=4').get().n,1);
+    assert.equal(closeRequests,closeBeforeSwitch,'배정하려고 프로필을 바꿔도 창을 닫지 않는다');
     await page.setSize(800,600);
     assert.equal(await js('document.documentElement.scrollWidth>window.innerWidth'),false,'최소 창 가로 넘침 없음');
     const image=await page.webContents.capturePage();

@@ -24,8 +24,14 @@ export function registerProfileIpc(options:{getRuntime?:() => ProfileRuntime | n
   const itemNames=()=>new Map((config.load().contentsCheckerItems || []).map(item=>[item.id,item.name]));
   ipcMain.handle('play-profiles-get',(event,requestedPage:unknown) => {
     const runtime=getRuntime();if(!runtime)return null;
+    const profilePage=event.senderFrame===event.sender.mainFrame && isProfilePage(event.senderFrame?.url || '');
+    // 이전 버전이 쌓은, 배정해도 일지·숙제에 남지 않는 미배정 기록은 목록을 열 때 정리한다(pruneUnrecordedUnassigned).
+    if(profilePage) {
+      try {const pruned=runtime.service.pruneUnrecordedUnassigned();if(pruned)log(`[PROFILE] 기록이 남지 않는 미배정 기록 ${pruned}건 정리`);}
+      catch(error) {log(`[PROFILE] 미배정 기록 정리 실패: ${String(error)}`);}
+    }
     const status=runtime.service.status();
-    if(event.senderFrame!==event.sender.mainFrame || !isProfilePage(event.senderFrame?.url || ''))return status;
+    if(!profilePage)return status;
     if(status.pendingReplay || runtime.service.isStorageMaintenanceActive() || !runtime.service.store.database.open)return {...status,homeworkProgress:null,pendingDetails:null};
     let homeworkProgress:import('../shared/playProfiles').PlayProfileStatus['homeworkProgress']=null;
     let pendingDetails:import('../shared/playProfiles').PlayProfileStatus['pendingDetails']=null;

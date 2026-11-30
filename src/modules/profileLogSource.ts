@@ -88,11 +88,21 @@ export function claimProfileLogLine(db:Database.Database,key:string,date:string,
  */
 type ProfileEventDurability=(event:string,data:unknown)=>boolean | undefined;
 /** 순환 import 중(profileRuntime ↔ profileParserEvents) 등록돼도 TDZ가 없도록 호이스팅된 함수에 보관한다. */
-function durabilityState():{policy?:ProfileEventDurability} {
-  const holder=durabilityState as typeof durabilityState & {state?:{policy?:ProfileEventDurability}};
+function durabilityState():{policy?:ProfileEventDurability;recordsNow?:ProfileEventDurability} {
+  const holder=durabilityState as typeof durabilityState & {state?:{policy?:ProfileEventDurability;recordsNow?:ProfileEventDurability}};
   return holder.state ??= {};
 }
-export function setProfileEventDurability(policy:ProfileEventDurability | undefined):void {durabilityState().policy=policy;}
+export function setProfileEventDurability(policy:ProfileEventDurability | undefined,recordsNow?:ProfileEventDurability):void {
+  const state=durabilityState();state.policy=policy;state.recordsNow=recordsNow;
+}
+/** 지금 설정으로 이 기록을 반영하면 일지·숙제에 무엇이든 남는지(미배정 대기 계약). 보관 범위(isDurableProfileEvent)보다
+ * 좁다: 등록하지 않은 아이템 획득·등록하지 않은 마정석처럼 설정이 바뀌면 남을 수 있는 줄도 지금 남지 않으면 거짓이다.
+ * 판단할 수 없으면 보관 범위를 따른다. 회귀: check-profile-recording.ts. */
+export function recordsProfileEventNow(payload:unknown):boolean {
+  const value=payload as {kind?:unknown;event?:unknown;data?:unknown} | null;
+  if (!value || typeof value!=='object' || value.kind!=='parsed-profile-event' || typeof value.event!=='string') return true;
+  return durabilityState().recordsNow?.(value.event,value.data) ?? isDurableProfileEvent(payload);
+}
 /** 이벤트 이름만으로 판단한다(데이터가 필요한 이벤트는 undefined). 영수증 정리 backfill이 쓴다. */
 export function profileEventDurabilityByName(event:string):boolean | undefined {return durabilityState().policy?.(event,undefined);}
 export function hasProfileEventDurability():boolean {return !!durabilityState().policy;}
