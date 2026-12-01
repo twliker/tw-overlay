@@ -165,7 +165,7 @@ interface Window {
         ['checklist-guide-description',id ? '현재 프로필의 숙제와 완료·제외 상태를 표시합니다. 다른 프로필의 숙제는 프로필 관리에서 전환해 확인하세요.' : '숙제(좌측)와 캐릭터(상단) 이름이 고정됩니다. Shift + 휠 스크롤로 가로로 이동할 수 있습니다.'],
         ['checklist-guide-manage-title',id ? '프로필 관리' : '캐릭터 관리'],
         ['checklist-guide-manage-description',id ? '상단 보라색 버튼에서 프로필을 추가하거나 선택할 수 있습니다. 프로필 이름은 자유롭게 정합니다.' : '상단 보라색 버튼에서 캐릭터를 추가하거나 이름을 수정합니다.'],
-        ['checklist-guide-exclude',id ? '관리 모드에서 클릭하면 현재 프로필을 해당 숙제에서 제외합니다.' : '관리 모드에서 클릭하면 해당 캐릭터를 숙제에서 제외합니다.'],
+        ['checklist-guide-exclude',id ? '관리 모드에서 클릭하면 현재 프로필을 해당 숙제에서 제외합니다. 제외한 숙제는 목록 맨 아래에 표시됩니다.' : '관리 모드에서 클릭하면 해당 캐릭터를 숙제에서 제외합니다. 모든 캐릭터가 제외한 숙제는 목록 맨 아래에 표시됩니다.'],
         ['checklist-guide-complete',id ? '현재 프로필이 수행을 끝낸 숙제는 완료됨 섹션으로 이동합니다.' : '모든 참여 캐릭터가 숙제를 끝내면 완료됨 섹션으로 이동합니다.']];
       for (const [field,text] of descriptions) {
         const el=document.getElementById(field);if (!el) continue;

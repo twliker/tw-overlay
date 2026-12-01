@@ -116,6 +116,7 @@
         .section-row.daily { color: #60a5fa; border-left: 4px solid #3b82f6; }
         .section-row.weekly { color: #c084fc; border-left: 4px solid #a855f7; }
         .section-row.completed { color: #10b981; border-left: 4px solid #10b981; }
+        .section-row.excluded { color: #94a3b8; border-left: 4px solid #64748b; }
 
         /* 소분류 아코디언 (Dungeon, Currency 등) */
         .category-row {
@@ -646,7 +647,7 @@
                     </div>
                     <div>
                         <h4 class="text-xs font-black text-amber-100 mb-1">숙제 제외 (N/A 설정)</h4>
-                        <p id="checklist-guide-exclude" class="text-[11px] text-slate-400 leading-relaxed"><b>관리 모드(톱니바퀴)</b> 활성 후 체크박스를 클릭하면 해당 캐릭터를 해당 숙제에서 제외할 수 있습니다.</p>
+                        <p id="checklist-guide-exclude" class="text-[11px] text-slate-400 leading-relaxed"><b>관리 모드(톱니바퀴)</b> 활성 후 체크박스를 클릭하면 해당 캐릭터를 해당 숙제에서 제외할 수 있습니다. 모든 캐릭터가 제외한 숙제는 목록 맨 아래에 표시됩니다.</p>
                     </div>
                 </div>
 
@@ -920,7 +921,8 @@
             const grouped = {
                 '일일 숙제': {},
                 '주간 숙제': {},
-                '완료됨': { '전체': [] }
+                '완료됨': { '전체': [] },
+                '참여 안함 (N/A)': { '전체': [] }
             };
 
             items.forEach(item => {
@@ -940,6 +942,9 @@
                 // 관리 모드가 아닐 때, 참여 중인 모든 캐릭터가 체크했으면 '완료됨'으로 이동
                 if (!isEditMode && activeCharCount > 0 && completedCount === activeCharCount) {
                     grouped['완료됨']['전체'].push(item);
+                } else if (!isEditMode && presets.length > 0 && activeCharCount === 0) {
+                    // 모든 캐릭터가 제외(N/A)한 숙제는 맨 아래로 모은다. 관리 모드는 순서 변경·N/A 해제를 위해 원래 자리를 유지한다.
+                    grouped['참여 안함 (N/A)']['전체'].push(item);
                 } else {
                     const sectionName = item.resetRule.type === 'daily' ? '일일 숙제' : '주간 숙제';
                     const catName = item.category || '기타';
@@ -1383,6 +1388,7 @@
             renderSection('일일 숙제', grouped['일일 숙제'], 'sun', 'daily');
             renderSection('주간 숙제', grouped['주간 숙제'], 'calendar', 'weekly');
             renderSection('완료됨', grouped['완료됨'], 'check-circle-2', 'completed');
+            renderSection('참여 안함 (N/A)', grouped['참여 안함 (N/A)'], 'minus-circle', 'excluded');
 
             // --- 4. 통계 갱신 ---
             const activeItems = items.filter(i => i.isVisible !== false);

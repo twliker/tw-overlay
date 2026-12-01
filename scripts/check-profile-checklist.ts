@@ -224,6 +224,25 @@ async function main():Promise<void> {
     await until(win,`!isEditMode && getComputedStyle(document.getElementById('add-form')).display==='none' && document.querySelector('.matrix-wrapper').scrollTop===0`);
     await js(win,`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);await pause(100);
     fs.writeFileSync(path.join(output,'checklist-defaults-800.png'),(await win.webContents.capturePage()).toPNG());
+    // N/A 숙제는 일반 모드에서만 맨 아래 섹션으로 옮기고, 해제하면 원래 자리로 되돌린다.
+    const layout=():Promise<{order:string[];sections:string[];na:string[]}> => js(win,`(()=>{const order=[],na=[],sections=[];let section='';for(const node of document.getElementById('matrix-table').children){if(node.classList.contains('section-row')){section=node.textContent.trim();sections.push(section);}else if(node.dataset.itemId){order.push(node.dataset.itemId);if(section==='참여 안함 (N/A)')na.push(node.dataset.itemId);}}return {order,sections,na}})()`);
+    const original=await layout(),naId=original.order[0],doneId=original.order[1];
+    assert.equal(original.sections.includes('참여 안함 (N/A)'),false,'N/A가 없으면 섹션을 표시하지 않는다');
+    assert.equal((await direct('toggleExcludeItem',[naId,seeded.profileId],seeded.profileId)).success,true);
+    assert.equal((await direct('toggleItem',[doneId,seeded.profileId],seeded.profileId)).success,true);
+    win.webContents.send('config-data',config.load());await pause(100);
+    const moved=await layout();
+    assert.deepEqual(moved.na,[naId]);assert.equal(moved.order.at(-1),naId);assert.deepEqual(moved.sections.slice(-2),['완료됨','참여 안함 (N/A)']);
+    await js(win,`document.querySelector('.matrix-wrapper').scrollTop=99999`);await pause(150);
+    fs.writeFileSync(path.join(output,'checklist-na-800.png'),(await win.webContents.capturePage()).toPNG());
+    await js(win,'toggleEditMode()');
+    const editing=await layout();
+    assert.equal(editing.order[0],naId,'관리 모드는 원래 자리를 유지한다');assert.equal(editing.sections.includes('참여 안함 (N/A)'),false);
+    await js(win,'toggleEditMode()');
+    assert.equal((await direct('toggleExcludeItem',[naId,seeded.profileId],seeded.profileId)).success,true);
+    assert.equal((await direct('toggleItem',[doneId,seeded.profileId],seeded.profileId)).success,true);
+    win.webContents.send('config-data',config.load());await pause(100);
+    assert.deepEqual(await layout(),original);
     const task=rows(seeded.profileId).find((row:any)=>row.resetRule.type==='daily' && row.isVisible!==false);
     const {getHomeworkCycleEnd}=built('shared/homeworkResetCycle');
     const boundary=getHomeworkCycleEnd(task.resetRule,Date.now());
