@@ -5,7 +5,7 @@ import { assertProfileName, isProfileServer } from '../shared/playProfiles';
 import {log} from './logger';
 import {diagEvent,diagTransition,shortId} from './profileDiagnostics';
 import type { ApplicationData, UnassignedReplayScope } from './applicationData';
-import {recordsProfileEventNow} from './profileLogSource';
+import {recordsProfileEventNow,withProfileEventScan} from './profileLogSource';
 
 export interface ProfileConfiguration {
   load(): AppConfig;
@@ -680,7 +680,8 @@ export class ProfileService {
    * 현재 세션·전환/재생 중에는 건드리지 않는다. 미배정 목록을 열 때 부른다. 회귀: check-profile-recording.ts. */
   pruneUnrecordedUnassigned():number {
     if (this.transitionBusy || this.replayProgress || this.storageMaintenance || !this.store.database.open) return 0;
-    return this.store.resolveUnassignedWithoutRecord(payload=>!recordsProfileEventNow(payload));
+    // 목록 조회마다 부르므로 행마다 하던 등록 아이템 조회를 한 번으로 줄인다(withProfileEventScan).
+    return withProfileEventScan(()=>this.store.resolveUnassignedWithoutRecord(payload=>!recordsProfileEventNow(payload)));
   }
 
   ignoreSession(sessionId:string,snapshotToken:string):PlayProfileResult {

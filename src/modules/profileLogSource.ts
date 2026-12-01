@@ -88,9 +88,25 @@ export function claimProfileLogLine(db:Database.Database,key:string,date:string,
  */
 type ProfileEventDurability=(event:string,data:unknown)=>boolean | undefined;
 /** 순환 import 중(profileRuntime ↔ profileParserEvents) 등록돼도 TDZ가 없도록 호이스팅된 함수에 보관한다. */
-function durabilityState():{policy?:ProfileEventDurability;recordsNow?:ProfileEventDurability} {
-  const holder=durabilityState as typeof durabilityState & {state?:{policy?:ProfileEventDurability;recordsNow?:ProfileEventDurability}};
+type DurabilityState={policy?:ProfileEventDurability;recordsNow?:ProfileEventDurability;scan?:Map<string,unknown>};
+function durabilityState():DurabilityState {
+  const holder=durabilityState as typeof durabilityState & {state?:DurabilityState};
   return holder.state ??= {};
+}
+/** 여러 기록을 한 번에 판정하는 동안(미배정 정리·카드 요약) 판정에 쓰는 설정 조회(모든 프로필의 등록 아이템 등)를
+ * 한 번만 하고 재사용한다. 바깥 호출이 끝나면 버린다(중첩 호출은 바깥 범위를 쓴다). 동기 작업만 감싼다. */
+export function withProfileEventScan<T>(scan:() => T):T {
+  const state=durabilityState();
+  if (state.scan) return scan();
+  state.scan=new Map();
+  try {return scan();} finally {state.scan=undefined;}
+}
+/** withProfileEventScan 안이면 key의 값을 한 번만 계산한다. 범위 밖이면 매번 계산한다. */
+export function profileEventScanValue<T>(key:string,compute:() => T):T {
+  const scan=durabilityState().scan;
+  if (!scan) return compute();
+  if (!scan.has(key)) scan.set(key,compute());
+  return scan.get(key) as T;
 }
 export function setProfileEventDurability(policy:ProfileEventDurability | undefined,recordsNow?:ProfileEventDurability):void {
   const state=durabilityState();state.policy=policy;state.recordsNow=recordsNow;

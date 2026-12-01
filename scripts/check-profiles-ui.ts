@@ -92,6 +92,24 @@ async function run():Promise<void> {
   assert.equal(recordSummary.firstLoggedAt,new Date('2026-11-30T12:28:55').getTime(),'게임 로그 시각 범위');
   assert.equal(recordSummary.lastLoggedAt,new Date('2026-11-30T12:47:30').getTime());
   store.database.prepare('DELETE FROM pending_profile_events WHERE session_id=?').run('preview-badges');
+  // 숙제 합계는 실제 반영과 같은 순서 규칙을 따른다: 누적 횟수 뒤의 더하기는 그 값에 더한다(발굴지 누적 2회 → +1 = 3회).
+  // 한 장이 초기화 시각을 넘으면 주기별로 나눈다(일일 초기화를 6시로 바꾼 경우 5시·7시 클럽 보스는 다른 주기).
+  const at=(time:string)=>({date:'2026-11-30',timestamp:time});
+  store.enqueue('preview-cycles',modelEvent('DIGSITE_ENTRY',{...at('12시 00분 00초'),count:2,message:'발굴지 2회'}),40,'cycle-dig-2');
+  store.enqueue('preview-cycles',modelEvent('DIGSITE_ENTRY',{...at('12시 10분 00초'),message:'발굴지 입장'}),41,'cycle-dig-plus');
+  store.enqueue('preview-cycles',modelEvent('CLUB_POINT_500_GAIN',{...at('05시 00분 00초'),message:'클럽 포인트 500을(를) 받았습니다.'}),42,'cycle-club-5');
+  store.enqueue('preview-cycles',modelEvent('CLUB_POINT_500_GAIN',{...at('07시 00분 00초'),message:'클럽 포인트 500을(를) 받았습니다.'}),43,'cycle-club-7');
+  const rules=new Map(productionItems.map((item:any)=>[item.id,item.id==='daily-club-boss' ? {type:'daily',hour:6} : item.resetRule]));
+  const cycleHomework=readDetails(store,store.pendingSessions(),itemNames,rules)['preview-cycles'].recordSummary.homework;
+  const dig=cycleHomework.filter((item:any)=>item.name===name('weekly-digsite'));
+  assert.deepEqual(dig.map((item:any)=>[item.count,item.isIncrement]),[[3,false]],'누적 횟수 뒤의 더하기는 버리지 않고 더한다');
+  const club=cycleHomework.filter((item:any)=>item.name===name('daily-club-boss'));
+  assert.deepEqual(club.map((item:any)=>[item.count,item.isIncrement]),[[1,true],[1,true]],'초기화 시각을 넘은 기록은 주기별로 따로 보여 준다');
+  assert.ok(club[0].cycleStart<club[1].cycleStart,'주기 시작 시각 순서');
+  const sameCycle=readDetails(store,store.pendingSessions(),itemNames,new Map(productionItems.map((item:any)=>[item.id,item.resetRule])))['preview-cycles']
+    .recordSummary.homework.filter((item:any)=>item.name===name('daily-club-boss'));
+  assert.deepEqual(sameCycle.map((item:any)=>[item.count,item.isIncrement]),[[2,true]],'기본 0시 초기화면 같은 날 기록은 한 주기로 합친다');
+  store.database.prepare('DELETE FROM pending_profile_events WHERE session_id=?').run('preview-cycles');
   store.enqueue('preview-model',modelEvent('ITEM_LOOTED',{message:'<img src=x onerror=alert(1)>'.repeat(20)}),13,'preview-long');
   store.enqueue('preview-model',modelEvent('__proto__',{}),14,'preview-unknown');
   store.enqueue('preview-model',{},15,'preview-invalid');

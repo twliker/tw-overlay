@@ -645,6 +645,17 @@ async function run():Promise<void> {
     assert.equal(store.eventRecordState(legacyId)?.resolved,true);
     assert.deepEqual(unassignedLoot(),['실시간고유아이템']);
     assert.ok(recoveredRow(),'일지에 남는 미배정 기록은 그대로 둔다');
+    // 목록 조회마다 정리하므로 획득 줄마다 모든 프로필의 등록 아이템을 다시 읽지 않는다(한 번 정리에 한 번 조회).
+    const extraLoot=['prune-scan-loot-1','prune-scan-loot-2'];
+    for (const id of extraLoot) store.enqueue(`unassigned:${date}:legacy:${id}`,{...recovered.payload,event:'ITEM_LOOTED',
+      data:{...recovered.payload.data,itemName:'실시간고유아이템',count:1,isOwn:true,source:'direct',message:'[실시간고유아이템]을(를) 1개 습득했습니다.'}},Date.now(),id,null);
+    const storeProto=Object.getPrototypeOf(store),settingValues=storeProto.profileSettingValues;
+    let settingReads=0;
+    storeProto.profileSettingValues=function(this:unknown,...args:unknown[]) {settingReads++;return settingValues.apply(this,args);};
+    try {assert.equal(assignService.pruneUnrecordedUnassigned(),0);}
+    finally {storeProto.profileSettingValues=settingValues;}
+    assert.equal(settingReads,1,'정리 한 번에 등록 아이템은 한 번만 조회한다');
+    store.database.prepare(`DELETE FROM pending_profile_events WHERE event_id IN (${extraLoot.map(()=>'?').join(',')})`).run(...extraLoot);
     assert.equal(assignService.pruneUnrecordedUnassigned(),0);
     // 한 번에 읽은 미배정 기록은 줄마다 나누지 않고 한 장(같은 대기 세션)으로 묶는다(v3.4.1 제보: 576장).
     const readBatch=store.pending().filter((entry:any)=>entry.sessionId.startsWith('unassigned:')

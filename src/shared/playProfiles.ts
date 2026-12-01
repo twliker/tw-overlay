@@ -61,7 +61,8 @@ export interface ProfileHomeworkSnapshot {
 /** 미배정 원문 한 줄을 배정하면 무엇으로 남는지(프로필 창 배지): 득템·엘소·수익·지출·숙제, 남지 않거나 알 수 없으면 기타. */
 export type ProfilePendingBadge='loot' | 'elso' | 'income' | 'expense' | 'homework' | 'other';
 
-/** 숙제는 isIncrement면 더할 횟수, 아니면 로그에 나온 누적 횟수(그 주기의 최댓값)다. */
+/** 숙제는 항목·초기화 주기별 한 줄이다. isIncrement면 더할 횟수, 아니면 그 주기에 반영될 누적 횟수다.
+ * cycleStart는 그 주기의 시작 시각(원문 시각이나 초기화 규칙을 모르면 없음). */
 export interface ProfilePendingRecordSummary {
   firstLoggedAt?:number;
   lastLoggedAt?:number;
@@ -69,7 +70,7 @@ export interface ProfilePendingRecordSummary {
   income:number;
   expense:number;
   loot:Array<{name:string;count:number}>;
-  homework:Array<{name:string;count:number;isIncrement:boolean}>;
+  homework:Array<{name:string;cycleStart?:number;count:number;isIncrement:boolean}>;
 }
 
 export interface ProfilePendingSessionDetails {

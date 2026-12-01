@@ -236,7 +236,11 @@
     if(summary.elso>0)line('elso',`+${summary.elso.toLocaleString()} 포인트`);
     if(summary.income>0)line('income',`+${summary.income.toLocaleString()} SEED`);
     if(summary.expense>0)line('expense',`-${summary.expense.toLocaleString()} SEED`);
-    if(summary.homework.length)line('homework',summary.homework.map(item=>`${item.name} ${item.isIncrement ? '+' : ''}${item.count.toLocaleString()}회`).join(' · '));
+    // 한 장이 초기화 시각을 넘어 같은 숙제가 여러 주기에 걸치면 주기 시작일(게임 기준 한국 시각)을 붙인다.
+    const cycles=new Map<string,number>();for(const item of summary.homework)cycles.set(item.name,(cycles.get(item.name) || 0)+1);
+    const cycleLabel=(item:typeof summary.homework[number])=>(cycles.get(item.name) || 0)>1 && item.cycleStart!==undefined
+      ? ` (${new Date(item.cycleStart).toLocaleDateString('ko-KR',{month:'long',day:'numeric',timeZone:'Asia/Seoul'})} 주기)` : '';
+    if(summary.homework.length)line('homework',summary.homework.map(item=>`${item.name}${cycleLabel(item)} ${item.isIncrement ? '+' : ''}${item.count.toLocaleString()}회`).join(' · '));
     if(summary.loot.length)line('loot',summary.loot.map(item=>`${item.name} ${item.count.toLocaleString()}개`).join(' · '));
     if(!summary.elso && !summary.income && !summary.expense && !summary.homework.length && !summary.loot.length)line(null,'배정해도 일지·숙제에 기록되는 내용이 없습니다.');
     return list;

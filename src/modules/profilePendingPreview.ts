@@ -1,7 +1,9 @@
 import type {ApplicationData} from './applicationData';
 import type {PlayProfileStatus,ProfilePendingBadge,ProfilePendingRecordSummary,ProfilePendingSessionDetails} from '../shared/playProfiles';
+import type {ResetRule} from '../shared/types';
 import {resolveHomeworkEvent} from '../shared/homeworkEvents';
-import {recordsProfileEventNow} from './profileLogSource';
+import {getHomeworkCycleStart} from '../shared/homeworkResetCycle';
+import {recordsProfileEventNow,withProfileEventScan} from './profileLogSource';
 import {readLegacyPendingHomework} from '../shared/legacyHomework';
 import {getGoldPouchSeedAmount,parseElsoMessage} from './itemAcquisition';
 import {getEssenceExchangeCount} from '../shared/experienceEssence';
@@ -75,24 +77,29 @@ function loggedAt(data:Record<string,unknown>):number | undefined {
 
 /** 기능 계약 — 미배정 카드의 "배정하면 기록되는 내용". 세션의 남은 원문 전체를 지금 배정하면 일지·숙제에 남는 기준
  * (recordsProfileEventNow, chatLogProcessor의 기록 경로, shared/homeworkEvents 표)으로 합산한다. 엘소 포인트, 수익(SEED·금화
- * 주머니), 지출(어벤던로드 입장료), 득템(등록 아이템·마정석·경험의 정수), 숙제(항목별: 누적 횟수는 최댓값, 더하기는 합)를
- * 보여 준다. 숙제 이름은 숙제 목록(contentsCheckerItems)에서 찾고 없으면 ID를 쓴다. 실제 반영 결과(이미 지난 숙제 주기 등으로
+ * 주머니), 지출(어벤던로드 입장료), 득템(등록 아이템·마정석·경험의 정수), 숙제를 보여 준다.
+ * 숙제는 항목·초기화 주기(resetRules, 원문의 게임 로그 시각)별로 원문 순서대로 합친다: 더하기는 더하고, 누적 횟수는 그 값으로
+ * 바꾼다(contentsChecker.resolvePendingHomeworkCount와 같은 규칙, 누적끼리는 최댓값). 한 장이 일일 초기화 시각을 넘으면 주기별로
+ * 따로 보여 준다(cycleStart). 시각이나 규칙을 모르는 원문은 그 항목의 주기 미상 칸에 합친다.
+ * 숙제 이름은 숙제 목록(contentsCheckerItems)에서 찾고 없으면 ID를 쓴다. 실제 반영 결과(이미 지난 숙제 주기 등으로
  * 건너뛰는 기록)와 다를 수 있는 예상치이며 DB를 바꾸지 않는다. 회귀: check-profiles-ui.ts. */
-function recordSummary(rows:Iterable<{payload:string}>,itemNames:ReadonlyMap<string,string>):ProfilePendingRecordSummary {
+function recordSummary(rows:Iterable<{payload:string}>,itemNames:ReadonlyMap<string,string>,resetRules:ReadonlyMap<string,ResetRule>):ProfilePendingRecordSummary {
   const summary:ProfilePendingRecordSummary={elso:0,income:0,expense:0,loot:[],homework:[]};
-  const loot=new Map<string,number>(),homework=new Map<string,{count:number;isIncrement:boolean}>();
-  const addHomework=(id:string,count:number,isIncrement:boolean)=>{
-    const current=homework.get(id);
-    if(!current)homework.set(id,{count,isIncrement});
-    else if(isIncrement && current.isIncrement)current.count+=count;
-    else if(!isIncrement){current.count=current.isIncrement ? count : Math.max(current.count,count);current.isIncrement=false;}
+  const loot=new Map<string,number>(),homework=new Map<string,{id:string;cycleStart?:number;count:number;isIncrement:boolean}>();
+  const addHomework=(id:string,count:number,isIncrement:boolean,at:number | undefined)=>{
+    const rule=resetRules.get(id);
+    const cycleStart=rule && at!==undefined ? getHomeworkCycleStart(rule,at) : undefined;
+    const key=`${id}\n${cycleStart ?? ''}`,current=homework.get(key);
+    if(!current)homework.set(key,{id,...(cycleStart!==undefined && {cycleStart}),count,isIncrement});
+    else if(isIncrement)current.count+=count;
+    else {current.count=current.isIncrement ? count : Math.max(current.count,count);current.isIncrement=false;}
   };
   for(const row of rows) {
     let value:Record<string,unknown>;
     try {value=record(JSON.parse(row.payload));} catch {continue;}
     if(value.kind==='legacy-homework') {
       const item=readLegacyPendingHomework(value.value);
-      if(item)addHomework(item.id,item.count,item.isIncrement);
+      if(item)addHomework(item.id,item.count,item.isIncrement,item.timestamp);
       continue;
     }
     if(value.kind!=='parsed-profile-event' || typeof value.event!=='string' || !recordsProfileEventNow(value))continue;
@@ -117,11 +124,12 @@ function recordSummary(rows:Iterable<{payload:string}>,itemNames:ReadonlyMap<str
     else if(event==='ABANDONED_FEE' && Number.isFinite(amount)) summary.expense+=Math.abs(amount);
     else {
       const effect=resolveHomeworkEvent(event,data);
-      if(effect && Number.isFinite(effect.count))addHomework(effect.id,effect.count,effect.isIncrement);
+      if(effect && Number.isFinite(effect.count))addHomework(effect.id,effect.count,effect.isIncrement,at);
     }
   }
   summary.loot=[...loot].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,'ko'));
-  summary.homework=[...homework].map(([id,item])=>({name:itemNames.get(id) || id,...item})).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  summary.homework=[...homework.values()].map(({id,...item})=>({name:itemNames.get(id) || id,...item}))
+    .sort((a,b)=>a.name.localeCompare(b.name,'ko') || (a.cycleStart ?? 0)-(b.cycleStart ?? 0));
   return summary;
 }
 
@@ -131,7 +139,8 @@ function recordSummary(rows:Iterable<{payload:string}>,itemNames:ReadonlyMap<str
  * 확인 토큰은 배정·무시 확인을 열 때 해당 세션의 최신 요약과 함께 별도 IPC에서 계산한다.
  * 구형 숙제는 합쳐 저장한 묶음 수와 보류 수량을 구분한다. ID/적용 방식이 없는 원본은 완료 횟수로
  * 해석하지 않고 배정 불가로 안내한다. 알 수 없는/손상된 payload도 보존한다. 회귀: check-profiles-ui.ts. */
-export function readProfilePendingDetails(store:ApplicationData,sessions:PlayProfileStatus['pendingSessions'],itemNames:ReadonlyMap<string,string>):Record<string,ProfilePendingSessionDetails> {
+export function readProfilePendingDetails(store:ApplicationData,sessions:PlayProfileStatus['pendingSessions'],itemNames:ReadonlyMap<string,string>,
+  resetRules:ReadonlyMap<string,ResetRule>=new Map()):Record<string,ProfilePendingSessionDetails> {
   const result:Record<string,ProfilePendingSessionDetails>=Object.create(null);
   if(!sessions.length)return result;
   const ids=sessions.map(session=>session.sessionId);
@@ -157,7 +166,8 @@ export function readProfilePendingDetails(store:ApplicationData,sessions:PlayPro
   const recent=store.database.prepare('SELECT payload,occurred_at FROM pending_profile_events WHERE resolved_at IS NULL AND session_id=? ORDER BY occurred_at DESC,rowid DESC LIMIT 3');
   const all=store.database.prepare('SELECT payload FROM pending_profile_events WHERE resolved_at IS NULL AND session_id=? ORDER BY rowid');
   for(const [id,target] of Object.entries(result)) {
-    target.recordSummary=recordSummary(all.iterate(id) as Iterable<{payload:string}>,itemNames);
+    // 한 장에 수백 줄이 있을 수 있어 등록 아이템 조회는 요약 한 번에 한 번만 한다(withProfileEventScan).
+    target.recordSummary=withProfileEventScan(()=>recordSummary(all.iterate(id) as Iterable<{payload:string}>,itemNames,resetRules));
     target.categories.sort((a,b)=>b.count-a.count || a.label.localeCompare(b.label,'ko'));
     target.samples=(recent.all(id) as Array<{payload:string;occurred_at:number}>).reverse().map(row=>({occurredAt:row.occurred_at,...sample(row.payload,itemNames)}));
   }

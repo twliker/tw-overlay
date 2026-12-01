@@ -21,7 +21,11 @@ export function registerProfileIpc(options:{getRuntime?:() => ProfileRuntime | n
     try {return path.resolve(fileURLToPath(url)).toLowerCase()===expected.toLowerCase();} catch {return false;}
   };
   const pendingPageSize=25;
-  const itemNames=()=>new Map((config.load().contentsCheckerItems || []).map(item=>[item.id,item.name]));
+  /** 미배정 카드 요약에 쓰는 숙제 이름과 초기화 규칙(주기별 합계). */
+  const homeworkItems=()=>{
+    const items=config.load().contentsCheckerItems || [];
+    return [new Map(items.map(item=>[item.id,item.name])),new Map(items.map(item=>[item.id,item.resetRule]))] as const;
+  };
   ipcMain.handle('play-profiles-get',(event,requestedPage:unknown) => {
     const runtime=getRuntime();if(!runtime)return null;
     const profilePage=event.senderFrame===event.sender.mainFrame && isProfilePage(event.senderFrame?.url || '');
@@ -40,7 +44,7 @@ export function registerProfileIpc(options:{getRuntime?:() => ProfileRuntime | n
     const sessions=status.pendingSessions.filter(session=>session.sessionId!==status.sessionId);
     const index=typeof requestedPage==='number' && Number.isSafeInteger(requestedPage)
       ? Math.max(0,Math.min(requestedPage,Math.ceil(sessions.length/pendingPageSize)-1)) : 0;
-    try {pendingDetails=readProfilePendingDetails(runtime.service.store,sessions.slice(index*pendingPageSize,(index+1)*pendingPageSize),itemNames());}
+    try {pendingDetails=readProfilePendingDetails(runtime.service.store,sessions.slice(index*pendingPageSize,(index+1)*pendingPageSize),...homeworkItems());}
     catch(error) {log(`[PROFILE] 미배정 기록 요약 조회 실패: ${String(error)}`);}
     return {...status,homeworkProgress,pendingDetails,pendingPage:{index,size:pendingPageSize}};
   });
@@ -52,7 +56,7 @@ export function registerProfileIpc(options:{getRuntime?:() => ProfileRuntime | n
     if (service.isStorageMaintenanceActive() || !service.store.database.open || id===service.currentSessionId) return null;
     const snapshot=service.store.pendingSessionSnapshot(id);
     if (!snapshot) return null;
-    const detail=readProfilePendingDetails(service.store,[{sessionId:id,...snapshot}],itemNames())[id];
+    const detail=readProfilePendingDetails(service.store,[{sessionId:id,...snapshot}],...homeworkItems())[id];
     return {...detail,snapshotToken:snapshot.token};
   });
   const register=(channel:string,action:(runtime:ProfileRuntime,args:unknown[]) => PlayProfileResult | Promise<PlayProfileResult>) => {

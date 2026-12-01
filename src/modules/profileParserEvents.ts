@@ -9,7 +9,7 @@ import type {ChatParserEventMap} from '../shared/types';
 import {collectRecordEffects,deferRecordEffect} from './recordEffects';
 import * as config from './config';
 import {withDiaryActivitySource} from './diaryDb';
-import {nextProfileLogSource,claimProfileLogRange,claimProfileLogLine,setProfileEventDurability,type ProfileLogSource} from './profileLogSource';
+import {nextProfileLogSource,claimProfileLogRange,claimProfileLogLine,profileEventScanValue,setProfileEventDurability,type ProfileLogSource} from './profileLogSource';
 import type {LiveProfileRecord,LiveReadSpan} from './profileService';
 import {getEssenceExchangeCount} from '../shared/experienceEssence';
 import {parseElsoMessage,recordsLootLine} from './itemAcquisition';
@@ -154,12 +154,15 @@ function recordsLootNow(data:unknown,lootKeywords:readonly string[]=currentLootK
   return recordsLootLine({itemName:value.itemName,count:value.count,isOwn:value.isOwn,message:value.message},lootKeywords);
 }
 function currentLootKeywords():string[] {return normalizeNotificationKeywords(config.loadFields(['lootKeywords']).lootKeywords);}
-/** 등록 아이템은 프로필 설정이다. 미배정 기록은 어느 프로필에 배정될지 모르므로 저장된 모든 프로필과 지금 설정의 합집합으로 본다. */
-function anyProfileLootKeywords():string[] {
-  const values:unknown[]=[config.loadFields(['lootKeywords']).lootKeywords];
-  try {values.push(...(getProfileRuntime()?.service.store.profileSettingValues('lootKeywords') ?? []));}
-  catch (error) {log(`[PROFILE] 프로필 등록 아이템 조회 실패: ${String(error)}`);}
-  return normalizeNotificationKeywords(values.flatMap(value=>Array.isArray(value) ? value : []));
+/** 등록 아이템은 프로필 설정이다. 미배정 기록은 어느 프로필에 배정될지 모르므로 저장된 모든 프로필과 지금 설정의 합집합으로 본다.
+ * 여러 줄을 한 번에 판정하면(withProfileEventScan) 한 번만 조회한다. */
+function anyProfileLootKeywords():readonly string[] {
+  return profileEventScanValue('lootKeywords:any-profile',()=>{
+    const values:unknown[]=[config.loadFields(['lootKeywords']).lootKeywords];
+    try {values.push(...(getProfileRuntime()?.service.store.profileSettingValues('lootKeywords') ?? []));}
+    catch (error) {log(`[PROFILE] 프로필 등록 아이템 조회 실패: ${String(error)}`);}
+    return normalizeNotificationKeywords(values.flatMap(value=>Array.isArray(value) ? value : []));
+  });
 }
 
 /** 미배정 대기에 넣을지(recordsProfileEventNow 계약). 미배정 기록은 배정해도 HUD·알림을 재생하지 않으므로 일지·숙제에
