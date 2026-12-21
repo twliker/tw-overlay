@@ -1232,7 +1232,7 @@ export interface UpdateNoticeSection {
 export interface UpdateNoticeData {
     version: string;
     title: string;
-    date: string;
+    date?: string;
     summary: string;
     sections: UpdateNoticeSection[];
     images?: string[];

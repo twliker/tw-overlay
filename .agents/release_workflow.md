@@ -66,7 +66,6 @@ v3.4.3은 TWeak보다 **먼저** 배포한다(2026-12-22 사용자 결정). TWea
 
 v3.4.3 배포 전:
 
-- [ ] `notice.json`의 `date`와 README의 `출시 예정`을 실제 배포일로 변경
 - [ ] `tw-overlay-data`에 `tweak-release.json`이 **없는지** 확인
 - [ ] Store 제출에서 필수 업데이트로 지정(GitHub는 릴리즈 노트의 `[Mandatory Update]`로 판정)
 - [ ] 실제 설치본에서 3.4.2 → 3.4.3 자동 업데이트 확인. 개발 실행은 `TW_OVERLAY_TWEAK_EXE`로 지정한 파일만 TWeak으로 봅니다.

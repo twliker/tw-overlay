@@ -29,7 +29,7 @@ export function getNoticeData(): UpdateNoticeData | null {
 
     const rawData = fs.readFileSync(noticeJsonPath, 'utf-8');
     const parsed = JSON.parse(rawData) as UpdateNoticeData;
-    if (!parsed || ![parsed.version, parsed.title, parsed.date, parsed.summary].every(value => typeof value === 'string' && value.trim())
+    if (!parsed || ![parsed.version, parsed.title, parsed.summary].every(value => typeof value === 'string' && value.trim())
       || !Array.isArray(parsed.sections) || !parsed.sections.length
       || !parsed.sections.every(section => section && typeof section.title === 'string')
       || (parsed.images !== undefined && (!Array.isArray(parsed.images) || !parsed.images.every(image => typeof image === 'string')))) {

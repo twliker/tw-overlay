@@ -11,7 +11,7 @@
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 📦 v3.4.3 (출시 예정)
+## 📦 v3.4.3
 새 앱 **TWeak(트윅)** 으로 옮길 준비를 하는 필수 업데이트입니다. TWeak이 나올 때까지는 지금처럼 쓰면 됩니다.
 
 - **TWeak 전환:** TWeak이 나오면 이 앱에서 알려 줍니다. 버튼을 누르면 TWeak을 설치하고, 모험 일지·숙제·프로필·설정을 옮깁니다. Microsoft Store로 설치했다면 TWeak의 Store 페이지를 엽니다.
