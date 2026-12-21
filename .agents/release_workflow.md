@@ -58,15 +58,17 @@ TWeak 1.0 릴리즈를 먼저 게시한 뒤 v3.4.3을 게시합니다. 그 전�
 
 - [ ] `src/shared/tweakTransition.ts`의 `DOWNLOAD_END_DATE`(출시일 + 3개월. TW-Overlay 저장소를 유지하는 마지막 날이며, 비우면 표시하지 않음)
 - [ ] `src/shared/tweakTransition.ts`의 `TWEAK_STORE_PRODUCT_ID`(TWeak을 Store에 등록한 경우. 비우면 Store 설치본은 안내 사이트를 엶)
-- [ ] 안내 사이트(`docs/index.html`)에 전환 안내와 다운로드 링크 반영
+- [ ] TWeak 사이트 `twliker.github.io/tweak/`(전환 안내·다운로드)와 `/privacy/`(TW-Overlay에도 적용되는 개인정보처리방침) 게시. 3.4.3 앱이 이 주소를 연다.
+- [ ] 기존 안내 사이트(`docs/index.html`)에 전환 안내와 다운로드 링크 반영
 - [ ] `notice.json`의 `date`와 README의 `출시 예정`을 실제 출시일로 변경
 - [ ] Store 제출에서 필수 업데이트로 지정(GitHub는 릴리즈 노트의 `[Mandatory Update]`로 판정)
 - [ ] 실제 설치본에서 3.4.2 → 3.4.3 자동 업데이트, TWeak 설치 감지와 가져오기 확인. 개발 실행은 `TW_OVERLAY_TWEAK_EXE`로 지정한 파일만 TWeak으로 봅니다.
 
-v3.4.3이 마지막 버전이며 이후 수정판은 내지 않습니다. 유지 기간이 끝나 이 저장소를 닫기 전에 확인합니다.
+v3.4.3이 마지막 버전이며 이후 수정판은 내지 않습니다. 출시 3개월 뒤 이 저장소를 **비공개(Private)** 로 바꿉니다. 비공개가 되면 설치 파일·자동 업데이트·GitHub Pages 안내 사이트가 외부에서 열리지 않으므로 먼저 확인합니다.
 
 - [ ] TWeak 설정의 개인정보처리방침 링크와 Google OAuth·Store 등록 주소가 `twliker.github.io/tw-overlay/privacy/`를 쓰지 않음
-- [ ] `tw-overlay-data` 저장소는 TWeak도 에타 랭킹을 받는 곳이므로 닫지 않음
+- [ ] TW-Overlay의 Microsoft Store 등록을 내리거나 안내 주소를 TWeak 사이트로 변경
+- [ ] `tw-overlay-data` 저장소는 TWeak도 에타 랭킹을 받는 곳이므로 공개로 유지
 
 ## 3. 의존성 및 검증
 

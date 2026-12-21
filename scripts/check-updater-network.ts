@@ -31,6 +31,7 @@ async function check(): Promise<void> {
   const unhandled: unknown[] = [];
   const recordUnhandled = (reason: unknown) => unhandled.push(reason);
   let metadataAvailable = false;
+  let repositoryPrivate = false;
   const { httpExecutor } = autoUpdater as unknown as {
     httpExecutor: { request(options: { path?: string }): Promise<string> };
   };
@@ -38,6 +39,7 @@ async function check(): Promise<void> {
   httpExecutor.request = async options => {
     const pathname = options.path || '';
     requests.push(pathname);
+    if (repositoryPrivate) throw new HttpError(404);
     if (pathname === `${release}.atom`) {
       return '<feed><entry><title>Beta</title><link href="https://github.com/twliker/tw-overlay/releases/tag/v3.3.5-beta.1"/><content>Beta</content></entry></feed>';
     }
@@ -125,6 +127,13 @@ async function check(): Promise<void> {
     assert.equal(releases, 1, '승인 중 걸어 둔 편집 창 잠금을 풀어야 합니다.');
     await delay(700); // error 처리의 앱 진입 예약(이미 진입한 상태)을 소비한다.
     assert.equal(appLaunches, 1);
+
+    // 저장소를 비공개로 바꾼 뒤 확인하면 영어 404 원문 대신 TWeak 안내를 보여 준다.
+    repositoryPrivate = true;
+    await updater.manualCheckForUpdate(null);
+    assert.equal(updater.getCurrentStatus()?.state, 'error');
+    assert.match(updater.getCurrentStatus()?.message || '', /TWeak에서 이용해 주세요/);
+    await delay(700);
   } finally {
     process.off('unhandledRejection', recordUnhandled);
   }

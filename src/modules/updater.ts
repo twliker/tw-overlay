@@ -783,8 +783,11 @@ export function setupUpdater(onReadyToLaunch?: () => void) {
     log(`Error in auto-updater: ${err}`);
     // quitAndInstall의 설치 시작 실패도 이 이벤트로 온다. 승인한 재시작을 되돌려 앱을 계속 쓸 수 있게 한다.
     cancelApprovedUpdateRestart('installer did not start');
-    const message = 'code' in err && err.code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND'
+    // 저장소를 비공개로 바꾼 뒤에는 릴리즈 목록이 404가 된다. 3.4.3이 마지막 버전이므로 원문 대신 안내를 보여 준다.
+    const code = 'code' in err ? err.code : undefined;
+    const message = code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND'
       ? '업데이트 정보를 가져오지 못했습니다. 잠시 후 다시 확인해 주세요.'
+      : code === 'HTTP_ERROR_404' ? '받을 수 있는 업데이트가 없습니다. 새 버전은 TWeak에서 이용해 주세요.'
       : err.message;
     broadcastStatus({ state: 'error', message });
 
