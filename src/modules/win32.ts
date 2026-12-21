@@ -68,6 +68,22 @@ export function registerApplicationRestartForStoreUpdate(): boolean {
     }
 }
 
+const GetPackagesByPackageFamily = kernel32.func('__stdcall', 'GetPackagesByPackageFamily', 'int',
+    ['str16', koffi.inout(koffi.pointer('uint32')), 'void *', koffi.inout(koffi.pointer('uint32')), 'void *']);
+
+/** 현재 사용자에게 이 패키지 계열(Store 앱)이 설치되어 있는지. 개수만 묻고 앱 데이터는 읽지 않는다. */
+export function isPackageFamilyInstalled(packageFamilyName: string): boolean {
+    try {
+        const ERROR_SUCCESS = 0, ERROR_INSUFFICIENT_BUFFER = 122;
+        const count = [0], length = [0];
+        const code = GetPackagesByPackageFamily(packageFamilyName, count, null, length, null);
+        return (code === ERROR_SUCCESS || code === ERROR_INSUFFICIENT_BUFFER) && count[0] > 0;
+    } catch (error) {
+        console.error('[WIN32] GetPackagesByPackageFamily failed:', error);
+        return false;
+    }
+}
+
 // --- Advapi32 API ---
 const RegGetValueW = advapi32.func('__stdcall', 'RegGetValueW', 'int', ['intptr', 'str16', 'str16', 'uint32', 'void *', 'void *', koffi.inout(koffi.pointer('uint32'))]);
 

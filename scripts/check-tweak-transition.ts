@@ -1,5 +1,6 @@
 /** TWeak 전환(3.4.3): 화면 저장 값 내보내기, 설치 감지, Google 동기화 중지, 안내 창을 격리 폴더와 가짜 Drive로 검사한다. */
 import assert = require('node:assert/strict');
+import crypto = require('node:crypto');
 import fs = require('node:fs');
 import os = require('node:os');
 import path = require('node:path');
@@ -56,14 +57,23 @@ async function checkExport(): Promise<void> {
 }
 
 function checkDetection(): void {
-  const { tweakExecutableCandidates, isTweakInstalled } = built('modules/tweakDetector');
-  const { readCurrentUserRegistryString } = built('modules/win32');
+  const { tweakExecutableCandidates, isTweakInstalled, TWEAK_PACKAGE_FAMILY } = built('modules/tweakDetector');
+  const { isPackageFamilyInstalled, readCurrentUserRegistryString } = built('modules/win32');
   assert.deepEqual(tweakExecutableCandidates('C:\\Users\\a\\AppData\\Local', 'D:\\앱\\TWeak'),
     ['C:\\Users\\a\\AppData\\Local\\Programs\\TWeak\\TWeak.exe', 'D:\\앱\\TWeak\\TWeak.exe']);
   assert.deepEqual(tweakExecutableCandidates(undefined, null), []);
   assert.deepEqual(tweakExecutableCandidates(undefined, 'relative'), [], '상대 경로는 확인하지 않는다');
   assert.equal(readCurrentUserRegistryString('Volatile Environment', 'USERNAME'), process.env.USERNAME, '실제 HKCU 문자열을 읽는다');
   assert.equal(readCurrentUserRegistryString('Software\\tw-overlay-fixture-missing', 'x'), null);
+  assert.equal(isPackageFamilyInstalled('Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy'), true, 'Windows에 늘 있는 패키지를 찾는다');
+  assert.equal(isPackageFamilyInstalled('FilbertLab.Missing_f5qg8d8cz1kn2'), false);
+  assert.equal(isPackageFamilyInstalled('잘못된 이름'), false);
+  // Store 패키지 계열 이름의 뒷부분은 게시자 이름의 SHA-256 앞 8바이트를 Crockford base32로 적은 것이다.
+  const { publisher } = readJson(path.join(root, 'package.json')).build.appx;
+  const bits = [...crypto.createHash('sha256').update(publisher, 'utf16le').digest().subarray(0, 8)]
+    .map(byte => byte.toString(2).padStart(8, '0')).join('') + '0';
+  const publisherId = bits.match(/.{5}/g)!.map(part => '0123456789abcdefghjkmnpqrstvwxyz'[parseInt(part, 2)]).join('');
+  assert.equal(TWEAK_PACKAGE_FAMILY, `FilbertLab.TWeak_${publisherId}`);
   const exe = path.join(fixture, 'TWeak.exe');
   process.env.TW_OVERLAY_TWEAK_EXE = exe;
   const start = Date.now() + 60_000;
@@ -77,6 +87,7 @@ function checkDetection(): void {
 
   const { tweakDownloadUrl, TWEAK_RELEASE_URL, TWEAK_GUIDE_URL } = built('shared/tweakTransition');
   assert.equal(tweakDownloadUrl(false), TWEAK_RELEASE_URL);
+  assert.equal(tweakDownloadUrl(true), 'ms-windows-store://pdp/?productid=9NMJLL75HPLQ');
   assert.equal(tweakDownloadUrl(true, ''), TWEAK_GUIDE_URL, 'Store 등록 전에는 안내 사이트를 연다');
   assert.equal(tweakDownloadUrl(true, '9ABC'), 'ms-windows-store://pdp/?productid=9ABC');
 }
