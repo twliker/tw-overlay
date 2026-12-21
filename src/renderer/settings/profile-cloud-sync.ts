@@ -81,13 +81,13 @@ interface Window { settingsProfileCloudSync:{render(status:import('../../shared/
     const state=document.getElementById('profile-sync-state')!,account=document.getElementById('profile-sync-account')!;
     const settingUp=data.connection==='checking' || data.connection==='choice';
     const steps=document.getElementById('profile-sync-steps')!;
-    steps.hidden=data.connection==='ready';
+    steps.hidden=data.connection==='ready' || !!status.pausedReason;
     Array.from(steps.children).forEach((step,index)=>{
       if(!steps.hidden && index===(settingUp ? 1 : 0)) step.setAttribute('aria-current','step');
       else step.removeAttribute('aria-current');
     });
     state.className=settingUp ? 'text-sm text-white font-semibold' : 'ui-status';
-    const stateText=status.reauthRequired ? '다시 로그인 필요 · 이 PC의 변경은 보관 중입니다.'
+    const stateText=status.pausedReason ? status.pausedReason : status.reauthRequired ? '다시 로그인 필요 · 이 PC의 변경은 보관 중입니다.'
       : settingUp ? 'Google 로그인 완료 · 동기화 설정이 필요합니다'
         : data.connection==='disconnected' ? status.isLinked ? 'Google 로그인 유지 중 · 동기화 설정 일시 중지' : '이 PC에 저장 중 · Google 동기화 꺼짐'
           : status.isSyncing ? 'Google 변경을 확인하고 동기화하고 있습니다…'
@@ -108,13 +108,15 @@ interface Window { settingsProfileCloudSync:{render(status:import('../../shared/
     }
     account.textContent=accountDetails.join(' · ');
     const actions=document.getElementById('profile-sync-actions')!;
-    const actionSignature=JSON.stringify([status.isLinked,data.connection,status.reauthRequired,status.autoSync,data.backupAvailable,busy,
+    const actionSignature=JSON.stringify([!!status.pausedReason,status.isLinked,data.connection,status.reauthRequired,status.autoSync,data.backupAvailable,busy,
       data.connection==='checking' && status.isSyncing]);
     if(actions.dataset.signature!==actionSignature) {
     actions.dataset.signature=actionSignature;actions.replaceChildren();
     // "나중에 설정"으로 끈 경우 로그인은 유지되어 있다. 브라우저 로그인 없이 다시 켜고 첫 연결 선택을 다시 보여 준다.
     // 회귀: check-profile-sync-ui.ts(나중에 설정 뒤 동기화 다시 켜기).
-    if(status.isLinked && data.connection==='disconnected') actions.append(button('동기화 다시 켜기',()=>api.googleSyncResume(),true));
+    // TWeak 때문에 멈춘 동안에는 다시 켜거나 로그인하는 버튼을 내지 않는다(연결 해제는 가능).
+    if(status.pausedReason) { /* 안내만 표시한다. */ }
+    else if(status.isLinked && data.connection==='disconnected') actions.append(button('동기화 다시 켜기',()=>api.googleSyncResume(),true));
     else if(!status.isLinked || data.connection==='disconnected') actions.append(button(status.reauthRequired ? '다시 로그인' : 'Google 계정으로 연결',async()=>{
       const cancel=el('button','로그인 취소','ui-button');cancel.type='button';cancel.addEventListener('click',()=>{cancel.disabled=true;void api.googleSyncCancelLogin();});actions.append(cancel);
       try {

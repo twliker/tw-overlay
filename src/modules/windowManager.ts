@@ -94,6 +94,7 @@ let swordEnhanceTool: EmbeddedWebTool | null = null;
 let gameOverlayWindow: BrowserWindow | null = null;
 let welcomeGuideWindow: BrowserWindow | null = null;
 let updateNoticeWindow: BrowserWindow | null = null;
+let tweakTransitionWindow: BrowserWindow | null = null;
 let gameExitReminderWindow: BrowserWindow | null = null;
 const userWindowVisibility = new UserWindowVisibility();
 const contentsWindowCollapse = new ContentsWindowCollapse((x, y) => setProgrammaticMove('contentsChecker', x, y));
@@ -820,7 +821,42 @@ export function toggleUpdateNoticeWindow(): boolean {
   return true;
 }
 
-/** 스플래시를 닫고, 정상 진입이면 최초 실행 가이드나 새 버전 공지를 이어서 연다.
+export const getTweakTransitionWindow = () => tweakTransitionWindow;
+
+/** TWeak 전환 안내. 시작할 때마다 열고 게임 위로 고정하지 않는다. onClosed는 앱을 종료하며 닫힐 때는 부르지 않는다. */
+export function createTweakTransitionWindow(onClosed?: () => void): void {
+  if (tweakTransitionWindow && !tweakTransitionWindow.isDestroyed()) {
+    if (userWindowVisibility.canShow(tweakTransitionWindow)) tweakTransitionWindow.focus();
+    return;
+  }
+  const width = 560;
+  const height = 700;
+  const { x, y } = resolveFallbackWindowPosition(width, height);
+  const win = new BrowserWindow(getStandardOptions(width, height, {
+    x,
+    y,
+    center: false,
+    resizable: false,
+    focusable: true
+  }));
+  tweakTransitionWindow = win;
+  win.loadFile(path.join(__dirname, '..', 'tweak-transition.html'));
+  focusController.attach(win);
+  win.once('ready-to-show', () => {
+    showWindowUnlessHidden(win, true);
+  });
+  win.on('closed', () => {
+    tweakTransitionWindow = null;
+    if (!appState.isQuitting) onClosed?.();
+  });
+}
+
+export function closeTweakTransitionWindow(): void {
+  if (tweakTransitionWindow && !tweakTransitionWindow.isDestroyed()) tweakTransitionWindow.close();
+}
+
+/** 스플래시를 닫고, 정상 진입이면 최초 실행 가이드나 TWeak 전환 안내를 이어서 연다.
+ * 새 버전 공지는 전환 안내와 겹치지 않게 그 창을 닫은 뒤 한 번 연다.
  * 시작 실패로 곧 종료하는 경로는 showFollowUpWindows:false로 후속 창 없이 닫는다.
  * 회귀: check-window-visibility.ts(후속 창 생략), check-refactor-regressions.ts(main 시작 실패 경로). */
 export function closeSplashWindow(options: { showFollowUpWindows?: boolean } = {}): void {
@@ -837,11 +873,13 @@ export function closeSplashWindow(options: { showFollowUpWindows?: boolean } = {
     if (!hasSeen) {
       createWelcomeGuideWindow();
     } else {
-      // 기존 사용자인 경우 새 버전 업데이트 공지 확인
-      import('./noticeManager').then(nm => {
-        if (nm.shouldShowUpdateNotice()) {
-          createUpdateNoticeWindow();
-        }
+      // 기존 사용자는 전환 안내를 닫은 뒤 새 버전 업데이트 공지 확인
+      createTweakTransitionWindow(() => {
+        import('./noticeManager').then(nm => {
+          if (nm.shouldShowUpdateNotice()) {
+            createUpdateNoticeWindow();
+          }
+        });
       });
     }
   }

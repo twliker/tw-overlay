@@ -5,20 +5,23 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-3.4.2-violet.svg)
+![Version](https://img.shields.io/badge/version-3.4.3-violet.svg)
 
 ## 📸 스크린샷
 
 ![App Screenshot](./screenshot/screen1.png)
 
-## 📦 v3.4.2 (2026.12.01)
-이클립스 코어 마스터 6종을 숙제 체크리스트에 추가하고, 미배정 플레이 기록이 수백 장 쌓이던 문제를 수정했습니다.
+## 📦 v3.4.3 (출시 예정)
+TW-Overlay가 새 앱 **TWeak(트윅)** 으로 바뀝니다. 이번 버전은 기록을 TWeak으로 옮기도록 돕는 필수 업데이트입니다.
 
-- **이클립스 코어 마스터:** 로카고스·에토스·체리아·마티아·라이코스·티로로스 코어 마스터를 주 7회 숙제로 추가하고 클리어 횟수 채팅을 자동으로 체크합니다.
-- **미배정 기록 정리:** 다른 사람의 획득 공지·등록하지 않은 아이템처럼 기록되지 않는 줄은 쌓지 않고, 한 번에 읽은 기록은 날짜별 한 장으로 묶습니다. 이전 버전에서 쌓인 카드도 정리됩니다.
-- **카드에서 바로 배정:** 미배정 카드에서 배정할 프로필을 고르고, 배정하면 기록되는 내용을 미리 볼 수 있습니다.
+1. [TWeak](https://github.com/twliker/tweak/releases/latest)을 설치합니다. TW-Overlay는 아직 지우지 마세요.
+2. TW-Overlay를 종료하고 TWeak에서 데이터를 가져온 뒤 모험 일지·숙제·프로필을 확인합니다.
+3. 모두 확인한 다음 TW-Overlay를 삭제합니다. **데이터 폴더(`twOverlay`)는 지우지 마세요.**
 
-자세한 변경 사항은 [v3.4.2 릴리즈 노트](release-note/CHANGELOG-v3.4.2.md)를 확인해 주세요.
+- **Google 동기화:** TWeak이 설치되어 있으면 두 앱이 같은 데이터를 함께 바꾸지 않도록 이 앱의 동기화를 멈춥니다. 이 PC의 저장은 계속됩니다.
+- **N/A 숙제:** 제외한 숙제를 목록 맨 아래에 모아 보여 줍니다.
+
+자세한 변경 사항은 [v3.4.3 릴리즈 노트](release-note/CHANGELOG-v3.4.3.md)를 확인해 주세요.
 
 *(이전 버전의 변경 사항은 [release-note](release-note/) 폴더의 릴리즈 노트를 참조해 주세요.)*
 

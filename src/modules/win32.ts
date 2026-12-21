@@ -1,16 +1,18 @@
 import koffi from 'koffi';
 
-let user32: any, dwmapi: any, kernel32: any;
+let user32: any, dwmapi: any, kernel32: any, advapi32: any;
 try {
     user32 = koffi.load('user32.dll');
     dwmapi = koffi.load('dwmapi.dll');
     kernel32 = koffi.load('kernel32.dll');
+    advapi32 = koffi.load('advapi32.dll');
 } catch (e) {
     console.error('[WIN32] Failed to load native DLLs:', e);
     const mockDll = { func: () => () => 0 };
     user32 = mockDll;
     dwmapi = mockDll;
     kernel32 = mockDll;
+    advapi32 = { func: () => () => 2 };
 }
 
 // --- Structs ---
@@ -63,6 +65,24 @@ export function registerApplicationRestartForStoreUpdate(): boolean {
     } catch (error) {
         console.error('[WIN32] RegisterApplicationRestart failed:', error);
         return false;
+    }
+}
+
+// --- Advapi32 API ---
+const RegGetValueW = advapi32.func('__stdcall', 'RegGetValueW', 'int', ['intptr', 'str16', 'str16', 'uint32', 'void *', 'void *', koffi.inout(koffi.pointer('uint32'))]);
+
+/** HKCU의 문자열 값을 읽는다. 키·값이 없거나 문자열이 아니면 null. 레지스트리를 바꾸지 않는다. */
+export function readCurrentUserRegistryString(subKey: string, valueName: string): string | null {
+    try {
+        const HKEY_CURRENT_USER = -2147483647n; // 부호 확장된 0x80000001
+        const RRF_RT_REG_SZ = 0x2;
+        const buffer = Buffer.alloc(4096);
+        const size = [buffer.length];
+        if (RegGetValueW(HKEY_CURRENT_USER, subKey, valueName, RRF_RT_REG_SZ, null, buffer, size) !== 0) return null;
+        return buffer.toString('utf16le', 0, size[0]).replace(/\0+$/, '') || null;
+    } catch (error) {
+        console.error('[WIN32] RegGetValueW failed:', error);
+        return null;
     }
 }
 

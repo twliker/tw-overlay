@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { TweakTransitionState } from './shared/tweakTransition';
 import type { QuickSlotItem, AppConfig, GalleryPost, GalleryActivity, WatchedPost, UpdateStatusInfo, EtaRankingParams, TradePost, TradeActivity, ScamAnalysisResult, ModelStatus, GpuDetectionResult, ServerStatus, SessionState, XpStats, ResetRule, AbandonedRoadState, DigsiteBoardState, ChatItem, StopwatchState, EquipmentDictionaryItem, EvolutionCalculatorSelection, IncompleteContentsPayload, BuffTimerState, TodaySummary, UpdateNoticeData, SyncProgressInfo, SyncResultReport, ChatLogValidationResult, GoogleSyncStatus, GoogleSyncResult, GoogleSyncPayload, GoogleSyncDataKind, GoogleSyncFileRestoreResult, GoogleSyncChangeSummary, GoogleDriveFileMeta } from './shared/types';
 import type { SyncTargetFile } from './modules/chatLogSyncManager';
 import type { AlarmLog, AlarmLogType, ConfigDataContext } from './shared/types';
@@ -179,6 +180,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   updateNoticeClose: (): Promise<void> => ipcRenderer.invoke('update-notice-close'),
   updateNoticeOpen: () => ipcRenderer.send('update-notice-open'),
   getUpdateNoticeData: (): Promise<UpdateNoticeData | null> => ipcRenderer.invoke('get-update-notice-data'),
+  getTweakTransitionState: (): Promise<TweakTransitionState> => ipcRenderer.invoke('tweak-transition-get'),
+  openTweakDownload: (): Promise<void> => ipcRenderer.invoke('tweak-transition-download'),
+  openAppUninstall: (): Promise<void> => ipcRenderer.invoke('tweak-transition-uninstall'),
+  closeTweakTransition: (): Promise<void> => ipcRenderer.invoke('tweak-transition-close'),
+  onTweakTransitionChanged: (callback: (state: TweakTransitionState) => void) =>
+    bindIpcListener('tweak-transition-changed', callback),
   saveGameOverlayPositions: (requestId: number, positions: Partial<AppConfig>): Promise<{ success: boolean }> => ipcRenderer.invoke('save-game-overlay-positions', requestId, positions),
   finishGameOverlayEditMode: (requestId: number, success: boolean): Promise<boolean> => ipcRenderer.invoke('finish-game-overlay-edit-mode', requestId, success),
   setGameOverlayEditMode: (enabled: boolean, saveOnExit: boolean = true): Promise<boolean> =>
@@ -543,7 +550,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
       'quest-started', 'quest-update', 'quest-complete', 'quest-cancelled',
       'trigger-jellyppy-rain', 'trigger-firework', 'chat-log-status-changed',
       'alarm-logs-updated', 'highlight-alarm-settings', 'timer-toggle', 'timer-updated',
-      'game-overlay-edit-mode', 'game-overlay-edit-state', 'game-overlay-reset-positions', 'google-sync-status-changed',
+      'game-overlay-edit-mode', 'game-overlay-edit-state', 'game-overlay-reset-positions', 'google-sync-status-changed', 'tweak-transition-changed',
       'notification-edit-mode', 'notification-edit-state', 'notification-reset-positions',
       'chat-log-sync-progress', 'active-windows', 'managed-window-resize-enabled'
     ];

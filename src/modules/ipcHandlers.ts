@@ -49,6 +49,7 @@ import * as cloudSync from './cloudSyncManager';
 import { buffTimerManager } from './buffTimerManager';
 import * as scam from './scamMonitor';
 import * as noticeManager from './noticeManager';
+import * as tweakTransition from './tweakTransition';
 import { discordNotifier } from './discordNotifier';
 import { chatParser } from './chatParser';
 import { abandonedTracker } from './abandonedTracker';
@@ -406,6 +407,22 @@ export function register(): void {
     if (wm.getUpdateNoticeWindow()?.webContents !== event.sender) return;
     noticeManager.markNoticeAsRead();
     wm.closeUpdateNoticeWindow();
+  });
+
+  ipcMain.handle('tweak-transition-get', () => tweakTransition.getTweakTransitionState());
+  // 외부 화면을 여는 요청은 전환 안내 창에서만 받는다. 주소는 main이 정한다.
+  const fromTweakTransition = (event: Electron.IpcMainInvokeEvent) =>
+    wm.getTweakTransitionWindow()?.webContents === event.sender;
+  ipcMain.handle('tweak-transition-download', async event => {
+    if (!fromTweakTransition(event)) return;
+    analytics.trackEvent('tweak_transition_download');
+    await tweakTransition.openTweakDownload();
+  });
+  ipcMain.handle('tweak-transition-uninstall', async event => {
+    if (fromTweakTransition(event)) await tweakTransition.openAppUninstallSettings();
+  });
+  ipcMain.handle('tweak-transition-close', event => {
+    if (fromTweakTransition(event)) wm.closeTweakTransitionWindow();
   });
 
   ipcMain.on('update-notice-open', () => {

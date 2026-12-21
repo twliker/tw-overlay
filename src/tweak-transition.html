@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>TWeak 전환 안내</title>
+  <script src="assets/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    [hidden] { display: none !important; }
+    html, body {
+      width: 560px; height: 700px; background: transparent; overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+    }
+    .container {
+      width: 560px; height: 700px; display: flex; flex-direction: column; color: #f1f5f9;
+      background: rgba(15, 23, 42, 0.97); border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 20px;
+      box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.7), 0 0 35px rgba(168, 85, 247, 0.15);
+    }
+    header {
+      height: 64px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07); -webkit-app-region: drag; flex-shrink: 0;
+    }
+    .header-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: #f8fafc; }
+    .header-title svg { width: 20px; height: 20px; color: #a78bfa; }
+    .close-btn {
+      -webkit-app-region: no-drag; width: 32px; height: 32px; border: none; border-radius: 8px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; background: transparent; color: #94a3b8;
+    }
+    .close-btn:hover { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    main { flex: 1; overflow-y: auto; padding: 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+    .hero {
+      padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(168, 85, 247, 0.25);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.08) 100%);
+    }
+    h1 { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    p, li { font-size: 14px; word-break: keep-all; line-height: 1.55; color: #cbd5e1; }
+    ol { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    li {
+      display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .number {
+      flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: #c084fc; background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+    li.done { opacity: 0.6; }
+    li strong { color: #f1f5f9; }
+    .warning {
+      padding: 12px 14px; border-radius: 12px; color: #fcd34d;
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .note { font-size: 12px; color: #94a3b8; }
+    footer {
+      height: 64px; padding: 0 24px; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07); flex-shrink: 0;
+    }
+    #feedback { flex: 1; font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+    .button {
+      flex-shrink: 0; padding: 8px 18px; font-size: 13px; font-weight: 700; border-radius: 10px; cursor: pointer;
+      color: #cbd5e1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .button:hover { background: rgba(255, 255, 255, 0.12); }
+    .button.primary { color: #fff; background: #9333ea; border-color: #9333ea; }
+    .button.primary:hover { background: #a855f7; }
+    button:focus-visible { outline: 2px solid #c084fc; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-title"><i data-lucide="sparkles"></i><span>TWeak 전환 안내</span></div>
+      <button id="close-btn" class="close-btn" title="닫기 (Esc)" aria-label="닫기"><i data-lucide="x"></i></button>
+    </header>
+    <main>
+      <section class="hero">
+        <h1 id="title"></h1>
+        <p id="summary"></p>
+      </section>
+      <ol>
+        <li id="step-install"><span class="number">1</span><span><strong>TWeak 설치</strong><br>지금 쓰는 TW-Overlay는 아직 지우지 마세요.</span></li>
+        <li><span class="number">2</span><span><strong>TWeak에서 데이터 가져오기</strong><br>TW-Overlay를 종료하고 가져온 뒤 모험 일지·숙제·프로필이 맞는지 확인하세요.</span></li>
+        <li><span class="number">3</span><span><strong>TW-Overlay 삭제</strong><br>기록을 모두 확인한 다음 삭제하세요.</span></li>
+      </ol>
+      <p class="warning">데이터 폴더(twOverlay)는 지우지 마세요. 가져오기 전에 지우면 기록을 되살릴 수 없습니다.</p>
+      <p id="support-end" class="note" hidden></p>
+      <p class="note">TWeak은 채팅 로그만 읽는 테일즈위버 비공식 애드온이며 게임 파일과 메모리를 변경하지 않습니다.</p>
+    </main>
+    <footer>
+      <span id="feedback" role="status"></span>
+      <button id="later-btn" class="button">다음에 알림</button>
+      <button id="action-btn" class="button primary"></button>
+    </footer>
+  </div>
+  <script>
+    (() => {
+      const api = window.electronAPI;
+      const byId = id => document.getElementById(id);
+      let installed = false;
+
+      const render = state => {
+        if (installed !== state.tweakInstalled) byId('feedback').textContent = '';
+        installed = state.tweakInstalled;
+        byId('title').textContent = installed
+          ? 'TWeak이 설치되어 있습니다'
+          : 'TW-Overlay가 TWeak(트윅)으로 바뀝니다';
+        byId('summary').textContent = installed
+          ? '두 앱이 같은 Google 데이터를 함께 바꾸지 않도록 이 앱의 Google 동기화를 멈췄습니다. TWeak에서 기록을 확인했다면 이 앱을 삭제해 주세요.'
+          : '앞으로 새 기능은 TWeak에만 추가됩니다. 지금까지의 모험 일지·숙제·프로필·설정은 TWeak에서 그대로 가져올 수 있습니다.';
+        byId('step-install').classList.toggle('done', installed);
+        byId('action-btn').textContent = installed ? '기존 앱 삭제하기' : 'TWeak 받기';
+        const supportEnd = byId('support-end');
+        supportEnd.hidden = !state.supportEndDate;
+        supportEnd.textContent = state.supportEndDate
+          ? `TW-Overlay는 ${state.supportEndDate}까지 급한 문제만 고칩니다.` : '';
+      };
+
+      const close = () => { void api.closeTweakTransition(); };
+      byId('close-btn').addEventListener('click', close);
+      byId('later-btn').addEventListener('click', close);
+      window.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+      byId('action-btn').addEventListener('click', async () => {
+        const feedback = byId('feedback');
+        try {
+          await (installed ? api.openAppUninstall() : api.openTweakDownload());
+          feedback.textContent = installed
+            ? 'Windows 설정의 앱 목록에서 twOverlay 또는 TW-Overlay를 찾아 제거하세요.'
+            : '다운로드 페이지를 열었습니다.';
+        } catch {
+          feedback.textContent = '화면을 열지 못했습니다. 다시 시도해 주세요.';
+        }
+      });
+
+      api.onTweakTransitionChanged(render);
+      render({ tweakInstalled: false, supportEndDate: '' });
+      api.getTweakTransitionState().then(render).catch(error => console.warn('전환 상태를 읽지 못했습니다:', error));
+      try { window.lucide?.createIcons(); } catch (error) { console.warn(error); }
+    })();
+  </script>
+</body>
+</html>

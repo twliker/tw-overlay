@@ -52,6 +52,17 @@ Semantic Versioning 형식 `X.Y.Z`를 사용합니다.
 - [ ] 기술 스택, 디렉터리 역할 또는 핵심 실행 흐름이 달라졌다면 `.agents/PROJECT_GUIDE.md` 갱신
 - [ ] UI 토큰이 달라졌다면 `.agents/DESIGN_TOKENS.md` 갱신
 
+### 2.1 v3.4.3 전환 릴리즈에서 추가로 채울 값
+
+TWeak 1.0 릴리즈를 먼저 게시한 뒤 v3.4.3을 게시합니다. 그 전에 게시하면 안내 창의 다운로드 버튼이 빈 페이지를 엽니다.
+
+- [ ] `src/shared/tweakTransition.ts`의 `SUPPORT_END_DATE`(3.4.x 지원 종료일. 비우면 표시하지 않음)
+- [ ] `src/shared/tweakTransition.ts`의 `TWEAK_STORE_PRODUCT_ID`(TWeak을 Store에 등록한 경우. 비우면 Store 설치본은 안내 사이트를 엶)
+- [ ] 안내 사이트(`docs/index.html`)에 전환 안내와 다운로드 링크 반영
+- [ ] `notice.json`의 `date`와 README의 `출시 예정`을 실제 출시일로 변경
+- [ ] Store 제출에서 필수 업데이트로 지정(GitHub는 릴리즈 노트의 `[Mandatory Update]`로 판정)
+- [ ] 실제 설치본에서 3.4.2 → 3.4.3 자동 업데이트, TWeak 설치 감지와 가져오기 확인. 개발 실행은 `TW_OVERLAY_TWEAK_EXE`로 지정한 파일만 TWeak으로 봅니다.
+
 ## 3. 의존성 및 검증
 
 일상 개발에서는 `AGENTS.md`의 규칙에 따라 작업 관련 회귀 테스트만 선택합니다. 아래 전체 게이트는 최종 릴리즈 후보 검증에 적용하며, 개발 중 선택 검사 결과만으로 릴리즈 게이트를 통과한 것으로 간주하지 않습니다.

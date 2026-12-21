@@ -43,6 +43,8 @@ import { createShutdownGate, drainShutdownTask } from './modules/shutdownCoordin
 import {startProfileApplication,checkpointProfileApplication,stopProfileApplication,refreshProfileClock} from './modules/profileApplication';
 import {stopHistoricalChatLogSync} from './modules/chatLogSyncManager';
 import {confirmProfileEditorsShutdown,releaseProfileEditorsAfterCancelledExit} from './modules/profileEditorWindows';
+import {startTweakTransition,stopTweakTransition} from './modules/tweakTransition';
+import {exportRendererStorageForTweak} from './modules/tweakMigrationExport';
 import type {ExitPurpose} from './modules/exitConfirmationText';
 
 // ── 에러 트래킹 세팅 ──
@@ -359,10 +361,12 @@ app.whenReady().then(async () => {
     });
 
     // 구형 전송은 중지한 채 새 프로필 전용 스케줄러만 시작한다.
+    startTweakTransition(()=>wm.createTweakTransitionWindow());
     cloudSync.startBackgroundSync();
 
     // 스플래시 창 닫기 (웰컴 가이드 / 공지 창 연동)
     wm.closeSplashWindow();
+    void exportRendererStorageForTweak();
   }
 
   // 스플래시 화면에서 업데이트 확인 및 자동 업데이트 진행
@@ -485,6 +489,7 @@ async function finishQuitRequest():Promise<void> {
   }
   appState.isQuitting = true;
   runShutdownStep('백그라운드 동기화 종료',()=>cloudSync.stopBackgroundSync());
+  runShutdownStep('TWeak 감지 종료',stopTweakTransition);
   runShutdownStep('일지 재시도 중지',()=>contentsChecker.cancelPendingDiaryWriteRetries());
   const historicalShutdown=stopHistoricalChatLogSync();
   stopChatLogForShutdown();
@@ -509,7 +514,8 @@ async function finishQuitRequest():Promise<void> {
   // 창은 이미 숨긴 상태에서 클라우드 큐를 제한 시간만 drain하고, 시간초과 시 요청을 취소한다.
   void (async () => {
     try {
-      await drainShutdownTask(historicalShutdown,flushTimeoutMs);
+      // 이번 실행에서 바꾼 도구 화면 값도 TWeak이 가져올 수 있게 같은 제한 시간 안에서 한 번 더 내보낸다.
+      await drainShutdownTask(Promise.allSettled([historicalShutdown,exportRendererStorageForTweak()]),flushTimeoutMs);
       // 과거 로그 작업의 마지막 반영까지 저장한 뒤 활성 버프를 비운다.
       checkpointProfileApplication();
       config.flushPending();

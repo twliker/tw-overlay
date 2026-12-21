@@ -413,8 +413,10 @@ function checkMainQuitRecoveryScenarios(): void {
     assert.equal(summary.shutdownTimeoutLogged, false,
       `${scenario} main quit timeout 로그 상태가 다릅니다.`);
     // confirm-failure는 실패로 취소된 첫 요청이 하나 더 있다.
-    assert.equal(summary.beforeQuitCount, scenario === 'confirm-failure' ? 3 : 2,
-      `${scenario} main quit의 외부 요청/finalizer 경계 횟수가 다릅니다.`);
+    // timeout은 0.1초 뒤 종료를 다시 요청한다. 화면 저장 값을 내보내는 동안 도착하면 대기로 처리된 요청이 하나 더 있다.
+    const expectedQuitCounts = scenario === 'confirm-failure' ? [3] : scenario === 'timeout' ? [2, 3] : [2];
+    assert.ok(expectedQuitCounts.includes(summary.beforeQuitCount),
+      `${scenario} main quit의 외부 요청/finalizer 경계 횟수가 다릅니다: ${summary.beforeQuitCount}`);
     if (scenario === 'confirm-failure') {
       assert.ok(summary.confirmFailureObservation);
       assert.equal(summary.confirmFailureObservation.failures, 1);
@@ -3357,7 +3359,7 @@ function checkPreloadDefaultConfigCompatibility() {
     'notification-edit-mode',
     'notification-edit-state',
     'notification-reset-positions',
-    'supply-run-update', 'boss-entry-update', 'xp-efficiency-alert',
+    'supply-run-update', 'boss-entry-update', 'xp-efficiency-alert', 'tweak-transition-changed',
     'contents-collapse-state',
     'trigger-jellyppy-rain', 'trigger-firework', 'sidebar-status', 'overlay-status',
     'chat-overlay-status', 'click-through-status', 'active-windows', 'managed-window-resize-enabled', 'config-data',

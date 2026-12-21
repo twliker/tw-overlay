@@ -14,6 +14,8 @@ import {getProfileRuntime} from './profileRuntime';
 import {applyRuntimeSettings} from './runtimeSettings';
 import {log} from './logger';
 import {appState} from './constants';
+import {isTweakInstalled} from './tweakDetector';
+import {TWEAK_SYNC_PAUSED_REASON} from '../shared/tweakTransition';
 import {broadcastToAllWindows} from './windowMessaging';
 import {createProfileSyncBackup,pruneProfileSyncBackups,removeStaleProfileSyncBackupStages} from './profileSyncBackup';
 import {ProfileToolBusyError,createProfileToolTransition} from './profileToolTransition';
@@ -65,6 +67,8 @@ async function lockProfileEditors() {
 /** 기존 인증만 재사용하며 이전 파일/병합/operation/스케줄러는 실행하지 않는다.
  * 새 원격 데이터 반영은 기존 프로필 기록 잠금과 설정 runtime 경계를 공유한다.
  * 처음 연결에는 로컬 안전 ZIP을 보관하고 빈 기본 프로필만 재사용한다.
+ * TWeak이 설치되어 있으면 두 앱이 같은 Drive 데이터에 함께 쓰지 않도록 자동·수동·종료 전송과 연결을 모두 막는다.
+ * 연결 정보와 전송 대기는 지우지 않아 TWeak을 지우면 이어서 동기화한다(check-tweak-transition.ts).
  * 회귀: check-profile-sync.ts / check-profile-sync-ui.ts / check-profile-lifecycle.ts。 */
 export function initializeProfileCloudSync(store:ApplicationData,clock?:ProfileClock):ProfileCloudSync {
   if (current) return current;
@@ -82,7 +86,7 @@ export class ProfileCloudSync {
       id=>!!this.importOwner?.editors && store.isPristineProfilePlaceholder(id));
     this.coordinator=new ProfileSyncCoordinator(model,this.drive,{
       account:()=>auth.isLoggedIn() ? auth.loadStoredProfile()?.email.toLowerCase() || null : null,
-      enabled:()=>config.load().googleSyncEnabled===true,
+      enabled:()=>config.load().googleSyncEnabled===true && !this.pausedReason(),
       auto:()=>config.load().googleSyncAutoSync!==false,
       activeProfile:()=>getProfileRuntime()?.service.selectedProfileId ?? undefined,
       ready:()=>{const service=getProfileRuntime()?.service;return !!service && !service.status().busy && !service.isStorageMaintenanceActive() && config.flushPending();},
@@ -219,14 +223,20 @@ export class ProfileCloudSync {
     assertStopwatchProfileDeletable(id);
     if (this.store.hasPendingForProfile(id)) throw new Error('이 프로필에 저장할 자동 기록이 남아 있습니다. 프로필 관리에서 기록을 먼저 처리해 주세요.');
   }
+  private pausedReason():string | undefined {return isTweakInstalled() ? TWEAK_SYNC_PAUSED_REASON : undefined;}
+  /** 설치가 확인되면 진행 중이던 전송을 취소하고, 지워지면 바로 다시 확인한다. */
+  tweakInstallationChanged(installed:boolean):void {
+    if (installed) this.cancel();else this.request();
+    this.broadcast();
+  }
   status():GoogleSyncStatus {
-    const linked=auth.isLoggedIn(),profile=auth.loadStoredProfile(),cfg=config.load(),sync=this.coordinator;
+    const linked=auth.isLoggedIn(),profile=auth.loadStoredProfile(),cfg=config.load(),sync=this.coordinator,pausedReason=this.pausedReason();
     let details,lastSyncedAt;try {
       details=sync.details();lastSyncedAt=sync.lastSyncedAt;
       if (details.connection==='choice') details.localProfileCount=this.store.list().filter(profile=>profile.name.trim()).length;
     } catch {details=undefined;}
-    return {profileSync:details,isLinked:linked,email:profile?.email || cfg.googleSyncUserEmail,
-      reauthRequired:!linked && cfg.googleSyncEnabled===true && !!(profile?.email || cfg.googleSyncUserEmail),
+    return {profileSync:details,pausedReason,isLinked:linked,email:profile?.email || cfg.googleSyncUserEmail,
+      reauthRequired:!pausedReason && !linked && cfg.googleSyncEnabled===true && !!(profile?.email || cfg.googleSyncUserEmail),
       autoSync:cfg.googleSyncAutoSync!==false,lastSyncedAt,isSyncing:sync.syncing,syncActivity:sync.activity,
       fileName:'프로필 · 숙제 · 환경설정 (PC별 저장)',error:sync.error,pullRetryCount:sync.retryCount};
   }
@@ -241,6 +251,7 @@ export class ProfileCloudSync {
   activityChanged(state:'running' | 'minimized' | 'not-running'):void {this.coordinator.activityChanged(state==='running');}
   async login():Promise<{success:boolean;status:GoogleSyncStatus;error?:string}> {
     try {
+      const paused=this.pausedReason();if (paused) throw new Error(paused);
       const result=await auth.startLogin();if (!result.success || !result.profile) throw new Error(result.error || '로그인을 완료하지 못했습니다.');
       if (!config.saveConfirmed({googleSyncEnabled:true,googleSyncUserEmail:result.profile.email})) throw new Error('Google 연결 설정을 저장하지 못했습니다.');
       this.start();await this.coordinator.sync(true);return {success:true,status:this.status()};
@@ -253,6 +264,7 @@ export class ProfileCloudSync {
    * 회귀: check-profile-sync-ui.ts(나중에 설정 뒤 동기화 다시 켜기). */
   async resume():Promise<{success:boolean;status:GoogleSyncStatus;error?:string;message?:string}> {
     try {
+      const paused=this.pausedReason();if (paused) throw new Error(paused);
       const email=auth.isLoggedIn() ? auth.loadStoredProfile()?.email : undefined;
       if (!email) throw new Error('Google 로그인이 만료되었습니다. 다시 로그인해 주세요.');
       this.coordinator.resumeConnection();
@@ -268,6 +280,7 @@ export class ProfileCloudSync {
     config.saveConfirmed({googleSyncEnabled:false,googleSyncUserEmail:''});this.broadcast();return this.status();
   }
   async sync():Promise<GoogleSyncResult> {
+    const paused=this.pausedReason();if (paused) return {success:false,error:paused};
     if (!auth.isLoggedIn() || !config.load().googleSyncEnabled) return {success:false,error:'Google 계정으로 동기화를 먼저 연결해 주세요.'};
     try {
       const warning=await this.coordinator.sync(true);
@@ -283,6 +296,7 @@ export class ProfileCloudSync {
   }
   async choose(choice:ProfileSyncConnectionChoice):Promise<{success:boolean;error?:string;message?:string}> {
     try {
+      const paused=this.pausedReason();if (paused) throw new Error(paused);
       const warning=await this.coordinator.choose(choice);
       if (choice==='local' && !config.saveConfirmed({googleSyncEnabled:false})) throw new Error('Google 동기화를 끄는 설정을 저장하지 못했습니다.');
       this.broadcast();
@@ -300,6 +314,7 @@ export class ProfileCloudSync {
   }
   async resolve(key:string,candidate:string):Promise<{success:boolean;error?:string;message?:string}> {
     try {
+      const paused=this.pausedReason();if (paused) throw new Error(paused);
       const warning=await this.coordinator.resolve(key,candidate);
       return {success:true,message:warning ? `변경을 적용했습니다. ${warning}` : undefined};
     }
