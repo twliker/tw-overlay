@@ -29,6 +29,7 @@ function verify(patterns:string[],cases:[string,boolean][]):void {
 }
 verify(config.build.files,[['dist/main.js',true],['dist/renderer/diary/index.js',true],['dist/assets/data.json',true],
   ['dist/.hidden/config.json',true],['package.json',true],['node_modules/koffi/index.js',true],
+  ['node_modules/better-sqlite3/prebuilds/win32-x64.node',true],['node_modules/better-sqlite3/build/better_sqlite3.vcxproj',false],
   ['scripts/check-profiles-ui.ts',false],['dist-tools/check-profiles-ui.js',false],['src/env.json',false],
   ['output/fixture/config.json',false],['.agents/AGENTS.md',false],['package-lock.json',false]]);
 verify(config.build.asarUnpack,[['node_modules/better-sqlite3/prebuilds/win32-x64/better_sqlite3.node',true],

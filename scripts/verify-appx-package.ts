@@ -168,6 +168,20 @@ function verifyPackagedApplication(entries: Map<string, AdmZip.IZipEntry>): void
   }
 }
 
+/** 기능 계약: 이 PC에서 만든 패키지에 Windows 사용자 폴더 경로가 남지 않는다. 네이티브 모듈의 빌드 파일이 섞이면 사용자 이름이 공개된다. */
+function verifyNoUserPath(entries: Map<string, AdmZip.IZipEntry>): void {
+  const home = os.homedir();
+  const forms = [home, home.replace(/\\/g, '/'), home.replace(/\\/g, '\\\\')].map(value => value.toLowerCase());
+  const leaked = [...entries].filter(([, entry]) => {
+    const data = entry.getData();
+    return ['latin1', 'utf16le'].some(encoding => {
+      const text = data.toString(encoding as BufferEncoding).toLowerCase();
+      return forms.some(form => text.includes(form));
+    });
+  }).map(([name]) => name);
+  assert.deepEqual(leaked, [], 'AppX에 Windows 사용자 폴더 경로가 남아 있습니다.');
+}
+
 function main(): void {
   const artifactPath = resolveArtifactPath();
   assert.ok(fs.existsSync(artifactPath), `검증할 AppX 파일이 없습니다: ${artifactPath}`);
@@ -186,6 +200,7 @@ function main(): void {
   }
 
   verifyPackagedApplication(entries);
+  verifyNoUserPath(entries);
   process.stdout.write(`${JSON.stringify({
     passed: true,
     artifact: artifactPath,
