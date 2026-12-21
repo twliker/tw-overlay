@@ -82,7 +82,7 @@
         <li><span class="number">3</span><span><strong>TW-Overlay 삭제</strong><br>기록을 모두 확인한 다음 삭제하세요.</span></li>
       </ol>
       <p class="warning">데이터 폴더(twOverlay)는 지우지 마세요. 가져오기 전에 지우면 기록을 되살릴 수 없습니다.</p>
-      <p id="support-end" class="note" hidden></p>
+      <p id="download-end" class="note" hidden></p>
       <p class="note">TWeak은 채팅 로그만 읽는 테일즈위버 비공식 애드온이며 게임 파일과 메모리를 변경하지 않습니다.</p>
     </main>
     <footer>
@@ -105,13 +105,13 @@
           : 'TW-Overlay가 TWeak(트윅)으로 바뀝니다';
         byId('summary').textContent = installed
           ? '두 앱이 같은 Google 데이터를 함께 바꾸지 않도록 이 앱의 Google 동기화를 멈췄습니다. TWeak에서 기록을 확인했다면 이 앱을 삭제해 주세요.'
-          : '앞으로 새 기능은 TWeak에만 추가됩니다. 지금까지의 모험 일지·숙제·프로필·설정은 TWeak에서 그대로 가져올 수 있습니다.';
+          : '이번 버전이 TW-Overlay의 마지막 업데이트이며, 앞으로는 TWeak만 업데이트합니다. 지금까지의 모험 일지·숙제·프로필·설정은 TWeak에서 그대로 가져올 수 있습니다.';
         byId('step-install').classList.toggle('done', installed);
         byId('action-btn').textContent = installed ? '기존 앱 삭제하기' : 'TWeak 받기';
-        const supportEnd = byId('support-end');
-        supportEnd.hidden = !state.supportEndDate;
-        supportEnd.textContent = state.supportEndDate
-          ? `TW-Overlay는 ${state.supportEndDate}까지 급한 문제만 고칩니다.` : '';
+        const downloadEnd = byId('download-end');
+        downloadEnd.hidden = !state.downloadEndDate;
+        downloadEnd.textContent = state.downloadEndDate
+          ? `TW-Overlay 설치 파일과 안내 페이지는 ${state.downloadEndDate}까지 받을 수 있습니다. 그 전에 옮겨 주세요.` : '';
       };
 
       const close = () => { void api.closeTweakTransition(); };
@@ -131,7 +131,7 @@
       });
 
       api.onTweakTransitionChanged(render);
-      render({ tweakInstalled: false, supportEndDate: '' });
+      render({ tweakInstalled: false, downloadEndDate: '' });
       api.getTweakTransitionState().then(render).catch(error => console.warn('전환 상태를 읽지 못했습니다:', error));
       try { window.lucide?.createIcons(); } catch (error) { console.warn(error); }
     })();

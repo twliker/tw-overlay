@@ -12,7 +12,7 @@
 ![App Screenshot](./screenshot/screen1.png)
 
 ## 📦 v3.4.3 (출시 예정)
-TW-Overlay가 새 앱 **TWeak(트윅)** 으로 바뀝니다. 이번 버전은 기록을 TWeak으로 옮기도록 돕는 필수 업데이트입니다.
+TW-Overlay가 새 앱 **TWeak(트윅)** 으로 바뀝니다. 이번 버전은 기록을 TWeak으로 옮기도록 돕는 필수 업데이트이자 TW-Overlay의 마지막 업데이트입니다. 앞으로는 TWeak만 업데이트합니다.
 
 1. [TWeak](https://github.com/twliker/tweak/releases/latest)을 설치합니다. TW-Overlay는 아직 지우지 마세요.
 2. TW-Overlay를 종료하고 TWeak에서 데이터를 가져온 뒤 모험 일지·숙제·프로필을 확인합니다.

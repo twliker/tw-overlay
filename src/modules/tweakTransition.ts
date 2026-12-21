@@ -7,7 +7,7 @@
  * 회귀: check-tweak-transition.ts
  */
 import { shell } from 'electron';
-import { SUPPORT_END_DATE, tweakDownloadUrl, type TweakTransitionState } from '../shared/tweakTransition';
+import { DOWNLOAD_END_DATE, tweakDownloadUrl, type TweakTransitionState } from '../shared/tweakTransition';
 import { isTweakInstalled } from './tweakDetector';
 import { getProfileCloudSync } from './profileCloudSync';
 import { broadcastToAllWindows } from './windowMessaging';
@@ -18,7 +18,7 @@ let timer: NodeJS.Timeout | null = null;
 let installed = false;
 
 export function getTweakTransitionState(): TweakTransitionState {
-  return { tweakInstalled: isTweakInstalled(), supportEndDate: SUPPORT_END_DATE };
+  return { tweakInstalled: isTweakInstalled(), downloadEndDate: DOWNLOAD_END_DATE };
 }
 
 export function checkTweakInstallation(onInstalled: () => void): void {
