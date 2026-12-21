@@ -100,7 +100,7 @@ TW-Overlay는 테일즈위버 게임 창을 추적하여 사이드바, 게임 �
 
 정상 초기화 전에 중단된 ZIP 복원을 롤백하고, 대기 중인 `renderer-storage.json`을 `rendererStorageBackup.ts`의 숨김 file 창에서 적용합니다. 이 창을 닫는 시점에는 `window-all-closed`로 종료하지 않으며, 일반 시작 창을 만든 뒤부터 기존 종료 정책을 사용합니다. 로컬 ZIP 복원은 config·DB·Drive 전송을 잠근 상태에서 교체하고 성공 시 재시작까지 잠금을 유지합니다. 실패 후 원본이 복구되면 각 잠금을 독립적으로 해제합니다. 이전 로그를 이어 읽을 수 없으면 현재 경로에서 감시를 다시 시작합니다.
 
-TWeak 전환(3.4.3): `tweakMigrationExport.ts`가 메인 화면 시작 뒤와 정상 종료 때 앱 소유 localStorage 값을 `userData/migration`에 내보냅니다. `tweakDetector.ts`는 실제 TWeak 실행 파일로 설치를 판단하고, `ProfileCloudSync`는 설치된 동안 모든 Google 전송·연결을 막습니다. `tweakTransition.ts`는 30초마다 설치 변화를 확인해 진행 중 전송을 취소하고 안내 창(`tweak-transition.html`)을 엽니다. 이 창은 시작할 때마다 열리며 닫은 뒤 업데이트 공지를 표시합니다. 배포 때 채우는 값은 `shared/tweakTransition.ts`에 있습니다. 검사: `test:tweak-transition`.
+TWeak 전환(3.4.3): `tweakTransition.ts`가 `tw-overlay-data`의 출시 파일을 읽어 TWeak이 나온 뒤에만 안내 창을 엽니다. `tweakInstaller.ts`가 TWeak 릴리즈의 설치 파일을 받아 확인하고 설치하며, 이 앱을 정상 종료한 뒤 TWeak을 켭니다. 기록 가져오기는 TWeak이 합니다. `tweakMigrationExport.ts`는 메인 화면 시작 뒤와 정상 종료 때 앱 소유 localStorage 값을 `userData/migration`에 내보냅니다. `tweakDetector.ts`는 실제 실행 파일이나 Store 패키지로 설치를 확인하고, 설치된 동안 Google 동기화를 멈춥니다.
 
 일반 설정의 외부 저장과 클라우드 수신은 `runtimeSettings.ts`를 공유합니다. 명시적 저장은 patch의 항목을 값이 같아도 재적용하고 수신은 실제 변경만 반영합니다. `renderer/settings/draft.ts`는 같은 프로필의 미저장 입력을 보존합니다. 새 Google 경로는 `profileSyncModel`의 원자 journal/후보/vector, `profileSyncDrive`의 PC별 압축 JSON/변경 feed/조건부 갱신, `profileSyncCoordinator`의 단일 예약, `profileCloudSync`의 프로필 잠금/백업/runtime 조립입니다. 본문 조회의 version과 ETag를 얻은 v2 version이 같은지 검사하고 If-Match로 갱신합니다. 구형 전송은 계속 중지하며 기존 JSON/outbox를 자동 수용하거나 삭제하지 않습니다. 현행 계약은 `development/google-drive-sync-contract.md`, 완료 검사는 `test:profile-sync:acceptance`, 실계정 검사는 사용자 직접 로그인하는 `test:profile-sync:live`입니다.
 

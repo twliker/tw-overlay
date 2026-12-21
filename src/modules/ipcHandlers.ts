@@ -410,13 +410,21 @@ export function register(): void {
   });
 
   ipcMain.handle('tweak-transition-get', () => tweakTransition.getTweakTransitionState());
-  // 외부 화면을 여는 요청은 전환 안내 창에서만 받는다. 주소는 main이 정한다.
+  // 설치·종료·외부 화면 요청은 전환 안내 창에서만 받는다. 받을 파일과 주소는 main이 정한다.
   const fromTweakTransition = (event: Electron.IpcMainInvokeEvent) =>
     wm.getTweakTransitionWindow()?.webContents === event.sender;
-  ipcMain.handle('tweak-transition-download', async event => {
+  ipcMain.handle('tweak-transition-install', async event => {
     if (!fromTweakTransition(event)) return;
-    analytics.trackEvent('tweak_transition_download');
-    await tweakTransition.openTweakDownload();
+    analytics.trackEvent('tweak_transition_install');
+    await tweakTransition.installTweak();
+  });
+  ipcMain.handle('tweak-transition-move', event => {
+    if (!fromTweakTransition(event)) return;
+    analytics.trackEvent('tweak_transition_move');
+    tweakTransition.moveToTweak();
+  });
+  ipcMain.handle('tweak-transition-page', async event => {
+    if (fromTweakTransition(event)) await tweakTransition.openTweakDownloadPage();
   });
   ipcMain.handle('tweak-transition-uninstall', async event => {
     if (fromTweakTransition(event)) await tweakTransition.openAppUninstallSettings();

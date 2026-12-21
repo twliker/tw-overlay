@@ -181,7 +181,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   updateNoticeOpen: () => ipcRenderer.send('update-notice-open'),
   getUpdateNoticeData: (): Promise<UpdateNoticeData | null> => ipcRenderer.invoke('get-update-notice-data'),
   getTweakTransitionState: (): Promise<TweakTransitionState> => ipcRenderer.invoke('tweak-transition-get'),
-  openTweakDownload: (): Promise<void> => ipcRenderer.invoke('tweak-transition-download'),
+  installTweak: (): Promise<void> => ipcRenderer.invoke('tweak-transition-install'),
+  moveToTweak: (): Promise<void> => ipcRenderer.invoke('tweak-transition-move'),
+  openTweakDownloadPage: (): Promise<void> => ipcRenderer.invoke('tweak-transition-page'),
   openAppUninstall: (): Promise<void> => ipcRenderer.invoke('tweak-transition-uninstall'),
   closeTweakTransition: (): Promise<void> => ipcRenderer.invoke('tweak-transition-close'),
   onTweakTransitionChanged: (callback: (state: TweakTransitionState) => void) =>

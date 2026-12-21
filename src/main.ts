@@ -43,7 +43,7 @@ import { createShutdownGate, drainShutdownTask } from './modules/shutdownCoordin
 import {startProfileApplication,checkpointProfileApplication,stopProfileApplication,refreshProfileClock} from './modules/profileApplication';
 import {stopHistoricalChatLogSync} from './modules/chatLogSyncManager';
 import {confirmProfileEditorsShutdown,releaseProfileEditorsAfterCancelledExit} from './modules/profileEditorWindows';
-import {startTweakTransition,stopTweakTransition} from './modules/tweakTransition';
+import {cancelMoveToTweak,launchTweakOnExit,startTweakTransition,stopTweakTransition} from './modules/tweakTransition';
 import {exportRendererStorageForTweak} from './modules/tweakMigrationExport';
 import type {ExitPurpose} from './modules/exitConfirmationText';
 
@@ -361,7 +361,11 @@ app.whenReady().then(async () => {
     });
 
     // 구형 전송은 중지한 채 새 프로필 전용 스케줄러만 시작한다.
-    startTweakTransition(()=>wm.createTweakTransitionWindow());
+    startTweakTransition({
+      open:active=>wm.createTweakTransitionWindow(undefined,active),
+      close:()=>wm.closeTweakTransitionWindow(),
+      isOpen:()=>wm.getTweakTransitionWindow()!==null,
+    });
     cloudSync.startBackgroundSync();
 
     // 스플래시 창 닫기 (웰컴 가이드 / 공지 창 연동)
@@ -475,7 +479,7 @@ app.on('before-quit', (event) => {
     // 확인 전 단계의 예외는 종료를 취소해 다음 종료 요청이 다시 시작되게 하고,
     // 승인 뒤의 예외는 저장 단계를 건너뛰더라도 종료를 마친다.
     log(`[SHUTDOWN] 종료 처리 실패: ${error instanceof Error ? error.stack || error.message : String(error)}`);
-    if (!appState.isQuitting) { shutdownGate.cancelQuit(); return; }
+    if (!appState.isQuitting) { shutdownGate.cancelQuit(); cancelMoveToTweak(); return; }
     shutdownGate.allowFinalQuit();
     app.quit();
   });
@@ -485,6 +489,7 @@ async function finishQuitRequest():Promise<void> {
   // 업데이트 재시작은 updater가 설치 전에 같은 확인을 이미 받았다.
   if (!getIsUpdaterQuitting() && !await confirmUnsavedWorkBeforeExit('quit')) {
     shutdownGate.cancelQuit();
+    cancelMoveToTweak();
     return;
   }
   appState.isQuitting = true;
@@ -531,6 +536,7 @@ async function finishQuitRequest():Promise<void> {
       runShutdownStep('모험일지 DB 체크포인트',()=>diaryDb.checkpointWal());
       runShutdownStep('설정 쓰기 차단',()=>config.beginExternalRestore());
       runShutdownStep('모험일지 DB 닫기',()=>diaryDb.suspendForRestore());
+      runShutdownStep('TWeak 켜기',launchTweakOnExit);
       shutdownGate.allowFinalQuit();
       app.quit();
     }

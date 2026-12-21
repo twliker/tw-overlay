@@ -823,14 +823,15 @@ export function toggleUpdateNoticeWindow(): boolean {
 
 export const getTweakTransitionWindow = () => tweakTransitionWindow;
 
-/** TWeak 전환 안내. 시작할 때마다 열고 게임 위로 고정하지 않는다. onClosed는 앱을 종료하며 닫힐 때는 부르지 않는다. */
-export function createTweakTransitionWindow(onClosed?: () => void): void {
+/** TWeak 전환 안내. 게임 위로 고정하지 않는다. onClosed는 앱을 종료하며 닫힐 때는 부르지 않는다.
+ * active가 false면 게임을 하는 중일 수 있으므로 포커스를 가져오지 않는다. */
+export function createTweakTransitionWindow(onClosed?: () => void, active = true): void {
   if (tweakTransitionWindow && !tweakTransitionWindow.isDestroyed()) {
-    if (userWindowVisibility.canShow(tweakTransitionWindow)) tweakTransitionWindow.focus();
+    if (active && userWindowVisibility.canShow(tweakTransitionWindow)) tweakTransitionWindow.focus();
     return;
   }
   const width = 560;
-  const height = 700;
+  const height = 720;
   const { x, y } = resolveFallbackWindowPosition(width, height);
   const win = new BrowserWindow(getStandardOptions(width, height, {
     x,
@@ -843,10 +844,11 @@ export function createTweakTransitionWindow(onClosed?: () => void): void {
   win.loadFile(path.join(__dirname, '..', 'tweak-transition.html'));
   focusController.attach(win);
   win.once('ready-to-show', () => {
-    showWindowUnlessHidden(win, true);
+    showWindowUnlessHidden(win, active);
   });
   win.on('closed', () => {
     tweakTransitionWindow = null;
+    void import('./tweakTransition').then(transition => transition.cancelTweakDownload());
     if (!appState.isQuitting) onClosed?.();
   });
 }
@@ -855,7 +857,7 @@ export function closeTweakTransitionWindow(): void {
   if (tweakTransitionWindow && !tweakTransitionWindow.isDestroyed()) tweakTransitionWindow.close();
 }
 
-/** 스플래시를 닫고, 정상 진입이면 최초 실행 가이드나 TWeak 전환 안내를 이어서 연다.
+/** 스플래시를 닫고, 정상 진입이면 최초 실행 가이드나 (TWeak이 나온 뒤에는) TWeak 전환 안내를 이어서 연다.
  * 새 버전 공지는 전환 안내와 겹치지 않게 그 창을 닫은 뒤 한 번 연다.
  * 시작 실패로 곧 종료하는 경로는 showFollowUpWindows:false로 후속 창 없이 닫는다.
  * 회귀: check-window-visibility.ts(후속 창 생략), check-refactor-regressions.ts(main 시작 실패 경로). */
@@ -873,13 +875,18 @@ export function closeSplashWindow(options: { showFollowUpWindows?: boolean } = {
     if (!hasSeen) {
       createWelcomeGuideWindow();
     } else {
-      // 기존 사용자는 전환 안내를 닫은 뒤 새 버전 업데이트 공지 확인
-      createTweakTransitionWindow(() => {
+      // 기존 사용자는 TWeak이 나왔으면 전환 안내를 닫은 뒤, 아니면 바로 새 버전 업데이트 공지 확인
+      const showNotice = () => {
         import('./noticeManager').then(nm => {
           if (nm.shouldShowUpdateNotice()) {
             createUpdateNoticeWindow();
           }
         });
+      };
+      void import('./tweakTransition').then(transition => transition.shouldOpenTweakTransition()).then(due => {
+        if (appState.isQuitting) return;
+        if (due) createTweakTransitionWindow(showNotice);
+        else showNotice();
       });
     }
   }

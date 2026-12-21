@@ -30,16 +30,27 @@ export function tweakExecutableCandidates(
   ].filter(candidate => path.isAbsolute(candidate));
 }
 
-function detect(): boolean {
+export type TweakLaunchTarget = { kind: 'exe'; path: string } | { kind: 'package'; uri: string };
+
+/** 켤 TWeak. 설치되어 있지 않으면 null. Store판은 Windows 탐색기로 연다(패키지 안의 실행 파일은 직접 켤 수 없다). */
+export function tweakLaunchTarget(): TweakLaunchTarget | null {
   if (!app.isPackaged) {
     const override = process.env.TW_OVERLAY_TWEAK_EXE;
-    return !!override && fs.existsSync(override);
+    return override && fs.existsSync(override) ? { kind: 'exe', path: override } : null;
   }
-  return tweakExecutableCandidates(process.env.LOCALAPPDATA, readCurrentUserRegistryString(UNINSTALL_KEY, 'InstallLocation'))
-    .some(candidate => fs.existsSync(candidate)) || isPackageFamilyInstalled(TWEAK_PACKAGE_FAMILY);
+  const exe = tweakExecutableCandidates(process.env.LOCALAPPDATA, readCurrentUserRegistryString(UNINSTALL_KEY, 'InstallLocation'))
+    .find(candidate => fs.existsSync(candidate));
+  if (exe) return { kind: 'exe', path: exe };
+  return isPackageFamilyInstalled(TWEAK_PACKAGE_FAMILY)
+    ? { kind: 'package', uri: `shell:AppsFolder\\${TWEAK_PACKAGE_FAMILY}!TWeak` } : null;
+}
+
+/** 방금 설치했을 때 보관한 결과를 버린다. */
+export function forgetTweakDetection(): void {
+  cached = null;
 }
 
 export function isTweakInstalled(now = Date.now()): boolean {
-  if (!cached || now < cached.at || now - cached.at >= CACHE_MS) cached = { at: now, installed: detect() };
+  if (!cached || now < cached.at || now - cached.at >= CACHE_MS) cached = { at: now, installed: tweakLaunchTarget() !== null };
   return cached.installed;
 }

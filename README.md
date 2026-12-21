@@ -12,13 +12,10 @@
 ![App Screenshot](./screenshot/screen1.png)
 
 ## 📦 v3.4.3 (출시 예정)
-TW-Overlay가 새 앱 **TWeak(트윅)** 으로 바뀝니다. 이번 버전은 기록을 TWeak으로 옮기도록 돕는 필수 업데이트이자 TW-Overlay의 마지막 업데이트입니다. 앞으로는 TWeak만 업데이트합니다.
+새 앱 **TWeak(트윅)** 으로 옮길 준비를 하는 필수 업데이트입니다. TWeak이 나올 때까지는 지금처럼 쓰면 됩니다.
 
-1. [TWeak](https://github.com/twliker/tweak/releases/latest)을 설치합니다. TW-Overlay는 아직 지우지 마세요.
-2. TW-Overlay를 종료하고 TWeak에서 데이터를 가져온 뒤 모험 일지·숙제·프로필을 확인합니다.
-3. 모두 확인한 다음 TW-Overlay를 삭제합니다. **데이터 폴더(`twOverlay`)는 지우지 마세요.**
-
-- **Google 동기화:** TWeak이 설치되어 있으면 두 앱이 같은 데이터를 함께 바꾸지 않도록 이 앱의 동기화를 멈춥니다. 이 PC의 저장은 계속됩니다.
+- **TWeak 전환:** TWeak이 나오면 이 앱에서 알려 줍니다. 버튼을 누르면 TWeak을 설치하고, 모험 일지·숙제·프로필·설정을 옮깁니다. Microsoft Store로 설치했다면 TWeak의 Store 페이지를 엽니다.
+- **Google 동기화:** TWeak을 설치하면 두 앱이 같은 데이터를 함께 바꾸지 않도록 이 앱의 동기화를 멈춥니다. 이 PC의 저장은 계속됩니다.
 - **N/A 숙제:** 제외한 숙제를 목록 맨 아래에 모아 보여 줍니다.
 
 자세한 변경 사항은 [v3.4.3 릴리즈 노트](release-note/CHANGELOG-v3.4.3.md)를 확인해 주세요.

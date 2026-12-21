@@ -8,11 +8,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     [hidden] { display: none !important; }
     html, body {
-      width: 560px; height: 700px; background: transparent; overflow: hidden;
+      width: 560px; height: 720px; background: transparent; overflow: hidden;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
     }
     .container {
-      width: 560px; height: 700px; display: flex; flex-direction: column; color: #f1f5f9;
+      width: 560px; height: 720px; display: flex; flex-direction: column; color: #f1f5f9;
       background: rgba(15, 23, 42, 0.97); border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 20px;
       box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.7), 0 0 35px rgba(168, 85, 247, 0.15);
     }
@@ -27,7 +27,7 @@
       display: flex; align-items: center; justify-content: center; background: transparent; color: #94a3b8;
     }
     .close-btn:hover { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
-    main { flex: 1; overflow-y: auto; padding: 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+    main { flex: 1; overflow-y: auto; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; }
     .hero {
       padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(168, 85, 247, 0.25);
       background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.08) 100%);
@@ -36,7 +36,7 @@
     p, li { font-size: 14px; word-break: keep-all; line-height: 1.55; color: #cbd5e1; }
     ol { list-style: none; display: flex; flex-direction: column; gap: 8px; }
     li {
-      display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px;
+      display: flex; gap: 12px; padding: 10px 14px; border-radius: 12px;
       background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .number {
@@ -54,7 +54,9 @@
       height: 64px; padding: 0 24px; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.07); flex-shrink: 0;
     }
-    #feedback { flex: 1; font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+    #status { display: flex; flex-direction: column; gap: 8px; }
+    #feedback { color: #e9d5ff; font-weight: 700; }
+    #feedback.error { color: #fca5a5; }
     .button {
       flex-shrink: 0; padding: 8px 18px; font-size: 13px; font-weight: 700; border-radius: 10px; cursor: pointer;
       color: #cbd5e1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
@@ -62,6 +64,9 @@
     .button:hover { background: rgba(255, 255, 255, 0.12); }
     .button.primary { color: #fff; background: #9333ea; border-color: #9333ea; }
     .button.primary:hover { background: #a855f7; }
+    .button:disabled { opacity: 0.45; cursor: default; }
+    .progress { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .progress span { display: block; height: 100%; width: 0; background: #a855f7; transition: width 0.2s; }
     button:focus-visible { outline: 2px solid #c084fc; outline-offset: 2px; }
   </style>
 </head>
@@ -77,17 +82,21 @@
         <p id="summary"></p>
       </section>
       <ol>
-        <li id="step-install"><span class="number">1</span><span><strong>TWeak 설치</strong><br>지금 쓰는 TW-Overlay는 아직 지우지 마세요.</span></li>
-        <li><span class="number">2</span><span><strong>TWeak에서 데이터 가져오기</strong><br>TW-Overlay를 종료하고 가져온 뒤 모험 일지·숙제·프로필이 맞는지 확인하세요.</span></li>
-        <li><span class="number">3</span><span><strong>TW-Overlay 삭제</strong><br>기록을 모두 확인한 다음 삭제하세요.</span></li>
+        <li id="step-install"><span class="number">1</span><span><strong>TWeak 설치</strong><br><span id="install-text"></span></span></li>
+        <li><span class="number">2</span><span><strong>기록 옮기기</strong><br>TW-Overlay를 끄고 TWeak을 켜면 TWeak이 기록을 가져옵니다.</span></li>
+        <li><span class="number">3</span><span><strong>TW-Overlay 삭제</strong><br>TWeak에서 기록을 확인한 다음 직접 삭제하세요.</span></li>
       </ol>
-      <p class="warning">데이터 폴더(twOverlay)는 지우지 마세요. 가져오기 전에 지우면 기록을 되살릴 수 없습니다.</p>
+      <div id="status" hidden>
+        <p id="feedback" role="status"></p>
+        <div id="progress" class="progress" hidden><span id="progress-bar"></span></div>
+      </div>
+      <p class="warning">기록을 옮기기 전에는 데이터 폴더(twOverlay)를 지우지 마세요.</p>
       <p id="download-end" class="note" hidden></p>
       <p class="note">TWeak은 채팅 로그만 읽는 테일즈위버 비공식 애드온이며 게임 파일과 메모리를 변경하지 않습니다.</p>
     </main>
     <footer>
-      <span id="feedback" role="status"></span>
       <button id="later-btn" class="button">다음에 알림</button>
+      <button id="second-btn" class="button" hidden></button>
       <button id="action-btn" class="button primary"></button>
     </footer>
   </div>
@@ -95,43 +104,72 @@
     (() => {
       const api = window.electronAPI;
       const byId = id => document.getElementById(id);
-      let installed = false;
+      let action = () => {};
+      let second = () => {};
+
+      const PROGRESS = {
+        downloading: state => `TWeak을 받는 중입니다. ${state.percent}%`,
+        installing: () => 'TWeak을 설치하는 중입니다.',
+        launching: () => 'TW-Overlay를 끄고 TWeak을 켭니다.',
+      };
+
+      const say = (text, error = false) => {
+        byId('feedback').textContent = text;
+        byId('feedback').classList.toggle('error', error);
+        byId('status').hidden = !text;
+      };
 
       const render = state => {
-        if (installed !== state.tweakInstalled) byId('feedback').textContent = '';
-        installed = state.tweakInstalled;
+        const installed = state.tweakInstalled;
+        const working = state.step in PROGRESS;
         byId('title').textContent = installed
           ? 'TWeak이 설치되어 있습니다'
-          : 'TW-Overlay가 TWeak(트윅)으로 바뀝니다';
+          : '새 앱 TWeak(트윅)이 나왔습니다';
         byId('summary').textContent = installed
-          ? '두 앱이 같은 Google 데이터를 함께 바꾸지 않도록 이 앱의 Google 동기화를 멈췄습니다. TWeak에서 기록을 확인했다면 이 앱을 삭제해 주세요.'
-          : '이번 버전이 TW-Overlay의 마지막 업데이트이며, 앞으로는 TWeak만 업데이트합니다. 지금까지의 모험 일지·숙제·프로필·설정은 TWeak에서 그대로 가져올 수 있습니다.';
+          ? '두 앱이 같은 Google 데이터를 함께 바꾸지 않도록 이 앱의 Google 동기화를 멈췄습니다. 아직 기록을 옮기지 않았다면 아래 버튼으로 옮겨 주세요.'
+          : 'TW-Overlay는 더 이상 업데이트하지 않고 앞으로는 TWeak만 업데이트합니다. 쓰던 모험 일지·숙제·프로필·설정은 그대로 옮길 수 있습니다.';
+        byId('install-text').textContent = installed ? '설치를 마쳤습니다.'
+          : state.storeInstall ? 'Microsoft Store에서 TWeak을 설치하면 이 창에 옮기기 버튼이 나옵니다.'
+          : '아래 버튼을 누르면 받아서 설치하고 옮기기까지 이어서 합니다.';
         byId('step-install').classList.toggle('done', installed);
-        byId('action-btn').textContent = installed ? '기존 앱 삭제하기' : 'TWeak 받기';
+
+        action = installed ? api.moveToTweak : api.installTweak;
+        byId('action-btn').textContent = installed ? 'TWeak으로 옮기기'
+          : state.storeInstall ? 'Store에서 받기'
+          : state.step === 'error' ? '다시 시도' : 'TWeak 설치하고 옮기기';
+        const failed = state.step === 'error' && !installed;
+        second = installed ? api.openAppUninstall : api.openTweakDownloadPage;
+        byId('second-btn').textContent = installed ? '기존 앱 삭제하기' : '다운로드 페이지';
+        byId('second-btn').hidden = !(installed || failed);
+        for (const id of ['action-btn', 'second-btn']) byId(id).disabled = working;
+        byId('later-btn').textContent = state.step === 'downloading' ? '취소' : '다음에 알림';
+        byId('later-btn').disabled = state.step === 'launching';
+
+        byId('progress').hidden = !working;
+        byId('progress-bar').style.width = `${state.step === 'downloading' ? state.percent : 100}%`;
+        say(working ? PROGRESS[state.step](state) : state.error, state.step === 'error');
+
         const downloadEnd = byId('download-end');
         downloadEnd.hidden = !state.downloadEndDate;
         downloadEnd.textContent = state.downloadEndDate
-          ? `TW-Overlay 설치 파일과 안내 페이지는 ${state.downloadEndDate}까지 받을 수 있습니다. 그 전에 옮겨 주세요.` : '';
+          ? `TW-Overlay 설치 파일은 ${state.downloadEndDate}까지만 받을 수 있습니다.` : '';
       };
 
       const close = () => { void api.closeTweakTransition(); };
       byId('close-btn').addEventListener('click', close);
       byId('later-btn').addEventListener('click', close);
       window.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
-      byId('action-btn').addEventListener('click', async () => {
-        const feedback = byId('feedback');
-        try {
-          await (installed ? api.openAppUninstall() : api.openTweakDownload());
-          feedback.textContent = installed
-            ? 'Windows 설정의 앱 목록에서 twOverlay 또는 TW-Overlay를 찾아 제거하세요.'
-            : '다운로드 페이지를 열었습니다.';
-        } catch {
-          feedback.textContent = '화면을 열지 못했습니다. 다시 시도해 주세요.';
-        }
-      });
+      const run = async handler => {
+        try { await handler(); } catch { say('열지 못했습니다. 다시 시도해 주세요.', true); }
+      };
+      byId('action-btn').addEventListener('click', () => run(action));
+      byId('second-btn').addEventListener('click', () => run(async () => {
+        const uninstalling = second === api.openAppUninstall;
+        await second();
+        if (uninstalling) say('Windows 설정의 앱 목록에서 twOverlay 또는 TW-Overlay를 찾아 제거하세요.');
+      }));
 
       api.onTweakTransitionChanged(render);
-      render({ tweakInstalled: false, downloadEndDate: '' });
       api.getTweakTransitionState().then(render).catch(error => console.warn('전환 상태를 읽지 못했습니다:', error));
       try { window.lucide?.createIcons(); } catch (error) { console.warn(error); }
     })();

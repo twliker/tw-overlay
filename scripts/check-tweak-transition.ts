@@ -1,10 +1,13 @@
-/** TWeak 전환(3.4.3): 화면 저장 값 내보내기, 설치 감지, Google 동기화 중지, 안내 창을 격리 폴더와 가짜 Drive로 검사한다. */
+/** TWeak 전환(3.4.3): 화면 저장 값 내보내기, 설치 감지, 출시 파일, 설치 파일 받기, Google 동기화 중지, 안내 창과 옮기기를
+ * 격리 폴더와 가짜 Drive·가짜 릴리즈로 검사한다. 인터넷과 실제 TWeak은 쓰지 않는다. */
 import assert = require('node:assert/strict');
 import crypto = require('node:crypto');
 import fs = require('node:fs');
 import os = require('node:os');
 import path = require('node:path');
-import { app, BrowserWindow, shell } from 'electron';
+import http = require('node:http');
+import childProcess = require('node:child_process');
+import { app, BrowserWindow, net, shell } from 'electron';
 
 const root = path.resolve(__dirname, '..');
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-tweak-transition-'));
@@ -85,11 +88,76 @@ function checkDetection(): void {
   assert.equal(isTweakInstalled(start + 10_000), false, '지우면 설치로 보지 않는다');
   delete process.env.TW_OVERLAY_TWEAK_EXE;
 
-  const { tweakDownloadUrl, TWEAK_RELEASE_URL, TWEAK_GUIDE_URL } = built('shared/tweakTransition');
-  assert.equal(tweakDownloadUrl(false), TWEAK_RELEASE_URL);
-  assert.equal(tweakDownloadUrl(true), 'ms-windows-store://pdp/?productid=9NMJLL75HPLQ');
-  assert.equal(tweakDownloadUrl(true, ''), TWEAK_GUIDE_URL, 'Store 등록 전에는 안내 사이트를 연다');
-  assert.equal(tweakDownloadUrl(true, '9ABC'), 'ms-windows-store://pdp/?productid=9ABC');
+  const { tweakLaunchTarget, forgetTweakDetection } = built('modules/tweakDetector');
+  assert.equal(tweakLaunchTarget(), null);
+  process.env.TW_OVERLAY_TWEAK_EXE = exe;
+  fs.writeFileSync(exe, '');
+  assert.deepEqual(tweakLaunchTarget(), { kind: 'exe', path: exe });
+  forgetTweakDetection();
+  assert.equal(isTweakInstalled(start + 10_001), true, '방금 설치한 결과를 바로 안다');
+  fs.rmSync(exe);
+  delete process.env.TW_OVERLAY_TWEAK_EXE;
+  forgetTweakDetection();
+}
+
+function checkMarker(): void {
+  const { parseTweakRelease } = built('shared/tweakTransition');
+  const hidden = { available: false, downloadEndDate: '' };
+  const marker = { version: 1, github: true, store: false, downloadEndDate: '2027-04-30' };
+  assert.deepEqual(parseTweakRelease(marker, false), { available: true, downloadEndDate: '2027-04-30' });
+  assert.deepEqual(parseTweakRelease(marker, true), hidden, 'GitHub와 Store를 따로 켠다');
+  assert.deepEqual(parseTweakRelease({ ...marker, downloadEndDate: '<b>' }, false), { available: true, downloadEndDate: '' });
+  for (const bad of [null, 'x', [], {}, { ...marker, version: 2 }, { ...marker, github: 'true' }, { ...marker, github: false }]) {
+    assert.deepEqual(parseTweakRelease(bad, false), hidden);
+  }
+}
+
+async function checkInstaller(): Promise<void> {
+  const installer = built('modules/tweakInstaller');
+  const body = crypto.randomBytes(300_000), sha256 = crypto.createHash('sha256').update(body).digest('hex');
+  const url = 'https://github.com/twliker/tweak/releases/download/v1.0.0/TWeak-Setup-1.0.0.exe';
+  const asset = { name: 'TWeak-Setup-1.0.0.exe', browser_download_url: url, size: body.length, digest: `sha256:${sha256}` };
+  const good = { name: asset.name, url, size: body.length, sha256 };
+  assert.deepEqual(installer.pickTweakSetup({ assets: [{ name: 'notes.txt' }, null, asset] }), good);
+  for (const bad of [
+    { ...asset, name: 'TWeak-Setup-1.0.0.exe.bat' }, { ...asset, name: '..\\TWeak-Setup-1.0.0.exe' }, { ...asset, digest: null },
+    { ...asset, digest: 'sha256:abc' }, { ...asset, size: 0 }, { ...asset, size: 10 ** 10 },
+    { ...asset, browser_download_url: 'https://github.com/other/tweak/releases/download/v1.0.0/TWeak-Setup-1.0.0.exe' },
+  ]) assert.equal(installer.pickTweakSetup({ assets: [bad] }), null, JSON.stringify(bad));
+  assert.equal(installer.pickTweakSetup({ message: 'Not Found' }), null);
+
+  app.setPath('temp', fixture);
+  const leftovers = () => fs.readdirSync(fixture).filter(name => name.startsWith('tw-overlay-tweak-'));
+  let hold = false;
+  const server = http.createServer((request, response) => {
+    if (request.url === '/missing') { response.writeHead(404).end(); return; }
+    response.writeHead(200);
+    if (hold) response.write(body.subarray(0, 1000)); else response.end(body);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  try {
+    const never = new AbortController().signal, seen: number[] = [];
+    const file: string = await installer.downloadTweakSetup({ ...good, url: `${base}/ok` }, (value: number) => seen.push(value), never);
+    assert.ok(fs.readFileSync(file).equals(body));
+    assert.equal(seen.at(-1), 100);
+    installer.discardTweakSetup(file);
+    await assert.rejects(installer.downloadTweakSetup({ ...good, url: `${base}/ok`, sha256: '0'.repeat(64) }, () => {}, never), /릴리즈 정보와/);
+    await assert.rejects(installer.downloadTweakSetup({ ...good, url: `${base}/ok`, size: 1000 }, () => {}, never), /크기/);
+    await assert.rejects(installer.downloadTweakSetup({ ...good, url: `${base}/ok`, size: body.length + 1 }, () => {}, never), /릴리즈 정보와/);
+    await assert.rejects(installer.downloadTweakSetup({ ...good, url: `${base}/missing` }, () => {}, never), /404/);
+    hold = true;
+    const cancel = new AbortController();
+    const running = installer.downloadTweakSetup({ ...good, url: `${base}/ok` }, () => cancel.abort(), cancel.signal);
+    await assert.rejects(running);
+    assert.deepEqual(leftovers(), [], '실패하거나 취소한 파일을 남기지 않는다');
+  } finally { server.closeAllConnections(); server.close(); }
+
+  // 설치 프로그램 대신 Windows에 있는 실행 파일로 종료 코드 처리를 확인한다.
+  const system = path.join(process.env.SystemRoot!, 'System32');
+  await installer.runTweakSetup(path.join(system, 'cmd.exe'));
+  await assert.rejects(installer.runTweakSetup(path.join(system, 'where.exe')), /종료 코드/);
+  await assert.rejects(installer.runTweakSetup(path.join(fixture, 'missing', 'x.exe')));
 }
 
 async function checkSyncAndWindow(): Promise<void> {
@@ -127,8 +195,21 @@ async function checkSyncAndWindow(): Promise<void> {
 
   // 전송하는 중에 TWeak이 설치되면 취소하고 뒤이은 쓰기를 하지 않는다.
   const transition = built('modules/tweakTransition'), wm = built('modules/windowManager');
+  let marker: unknown = null, markerRequests = 0;
+  net.fetch = (async (input: string) => {
+    assert.equal(input, built('shared/tweakTransition').TWEAK_MARKER_URL);
+    markerRequests++;
+    if (marker === 'offline') throw new Error('net::ERR_INTERNET_DISCONNECTED');
+    return marker ? new Response(JSON.stringify(marker)) : new Response('', { status: 404 });
+  }) as unknown as typeof net.fetch;
   let opened = 0;
-  transition.startTweakTransition(() => { opened++; });
+  let openWindow = false;
+  const openedActive: boolean[] = [];
+  transition.startTweakTransition({
+    open: (active: boolean) => { opened++; openedActive.push(active); if (openWindow) wm.createTweakTransitionWindow(undefined, active); },
+    close: () => wm.closeTweakTransitionWindow(), isOpen: () => wm.getTweakTransitionWindow() !== null,
+  });
+  assert.equal(await transition.shouldOpenTweakTransition(), false, '출시 파일이 없으면 안내하지 않는다');
   sync.lastSuccess = 0;
   assert.equal(config.saveConfirmed({ pinnedNoteText: '전송 대기' }), true);
   let release!: () => void;
@@ -138,8 +219,8 @@ async function checkSyncAndWindow(): Promise<void> {
   await until(() => requests > pendingRequests, '전송 시작');
   installed = true;
   const beforeCancel = cancels, duringRequests = requests;
-  transition.checkTweakInstallation(() => { opened++; });
-  transition.checkTweakInstallation(() => { opened++; });
+  transition.checkTweakInstallation();
+  transition.checkTweakInstallation();
   assert.equal(opened, 1, '설치가 확인된 때 한 번만 안내한다');
   assert.equal(cancels, beforeCancel + 1);
   release(); held = undefined;
@@ -174,6 +255,7 @@ async function checkSyncAndWindow(): Promise<void> {
   shell.openExternal = async url => { urls.push(url); };
   wm.createSplashWindow();
   wm.closeSplashWindow();
+  await until(() => !!wm.getTweakTransitionWindow(), '설치되어 있으면 시작할 때 안내');
   const win: BrowserWindow = wm.getTweakTransitionWindow();
   assert.ok(win, '시작할 때 전환 안내를 연다');
   assert.equal(wm.getUpdateNoticeWindow(), null, '업데이트 공지와 겹쳐 열지 않는다');
@@ -181,47 +263,146 @@ async function checkSyncAndWindow(): Promise<void> {
   assert.equal(wm.getTweakTransitionWindow(), win, '이미 열려 있으면 다시 만들지 않는다');
   const js = (code: string) => win.webContents.executeJavaScript(code);
   const text = (id: string) => js(`document.getElementById('${id}')?.textContent || ''`);
-  await until(async () => await text('action-btn') === '기존 앱 삭제하기', '설치 상태 표시');
+  await until(async () => await text('action-btn') === 'TWeak으로 옮기기', '설치 상태 표시');
   assert.match(await text('summary'), /Google 동기화를 멈췄습니다/);
   const capture = async (name: string) => {
     await pause(400);
     const file = path.join(fixture, name); fs.writeFileSync(file, (await win.webContents.capturePage()).toPNG()); return file;
   };
   const installedCapture = await capture('installed.png');
-  await js("document.getElementById('action-btn').click()");
+  await js("document.getElementById('second-btn').click()");
   await until(async () => /twOverlay/.test(await text('feedback')), '제거 안내');
   assert.deepEqual(urls, ['ms-settings:appsfeatures']);
 
+  // TWeak을 지우면 동기화를 다시 시작한다. 아직 출시 전이므로 안내 창은 닫는다.
   installed = false;
   const resumedFrom = requests;
   sync.lastSuccess = 0;
   cloudSync.startBackgroundSync();
-  transition.checkTweakInstallation(() => { opened++; });
+  transition.checkTweakInstallation();
   assert.equal(opened, 1, '지웠을 때는 창을 새로 열지 않는다');
-  await until(async () => await text('action-btn') === 'TWeak 받기', '미설치 상태 표시');
-  assert.equal(await text('feedback'), '', '상태가 바뀌면 이전 안내 문구를 지운다');
   await until(() => requests > resumedFrom, 'TWeak을 지운 뒤 동기화 재개');
   cloudSync.stopBackgroundSync();
-  assert.equal(await js("document.getElementById('download-end').hidden"), true, '정하지 않은 유지 기간은 표시하지 않는다');
-  const fits = () => js("(() => {const m=document.querySelector('main');return m.scrollHeight<=m.clientHeight;})()");
-  assert.equal(await fits(), true, '안내가 잘리지 않는다');
-  win.webContents.send('tweak-transition-changed', { tweakInstalled: true, downloadEndDate: '2027-03-31' });
-  await until(async () => /2027-03-31/.test(await text('download-end')), '유지 기간 표시');
-  assert.equal(await fits(), true, '유지 기간을 넣어도 잘리지 않는다');
-  win.webContents.send('tweak-transition-changed', { tweakInstalled: false, downloadEndDate: '' });
-  assert.match(await text('summary'), /마지막 업데이트/);
-  const downloadCapture = await capture('download.png');
-  await js("document.getElementById('action-btn').click()");
-  await until(() => urls.length === 2, '다운로드 열기');
+  await until(() => wm.getTweakTransitionWindow() === null, '출시 전이면 닫는다');
+  await until(() => !!wm.getUpdateNoticeWindow(), '닫은 뒤 새 버전 공지');
+  const notice: BrowserWindow = wm.getUpdateNoticeWindow();
+  const noticeClosed = new Promise(resolve => notice.once('closed', () => resolve(undefined)));
+  wm.closeUpdateNoticeWindow();
+  await noticeClosed;
+
+  // 출시 전 시작: 안내 없이 새 버전 공지만 연다.
+  wm.createSplashWindow();
+  wm.closeSplashWindow();
+  await until(() => !!wm.getUpdateNoticeWindow(), '출시 전 시작의 공지');
+  assert.equal(wm.getTweakTransitionWindow(), null);
+  wm.closeUpdateNoticeWindow();
+
+  // 켜 둔 동안 출시되면 포커스를 빼앗지 않고 한 번 연다.
+  openWindow = true;
+  marker = { version: 1, github: true, store: false };
+  await transition.refreshTweakRelease(true);
+  await transition.refreshTweakRelease(true);
+  assert.deepEqual([opened, openedActive.at(-1)], [2, false]);
+  const second: BrowserWindow = wm.getTweakTransitionWindow();
+  const run = (code: string) => second.webContents.executeJavaScript(code);
+  const label = (id: string) => run(`document.getElementById('${id}')?.textContent || ''`);
+  await until(async () => await label('action-btn') === 'TWeak 설치하고 옮기기', '출시 안내');
+  assert.equal(await run("document.getElementById('download-end').hidden"), true, '정하지 않은 유지 기간은 표시하지 않는다');
+  assert.equal(await run("document.getElementById('second-btn').hidden"), true);
+  const overflow = () => run("(() => {const m=document.querySelector('main');return Math.max(0,m.scrollHeight-m.clientHeight);})()");
+  const shot = async (name: string) => {
+    await pause(400);
+    const file = path.join(fixture, name); fs.writeFileSync(file, (await second.webContents.capturePage()).toPNG()); return file;
+  };
+  assert.equal(await overflow(), 0, '안내가 잘리지 않는다');
+  marker = { version: 1, github: true, store: false, downloadEndDate: '2027-03-31' };
+  await transition.refreshTweakRelease(true);
+  await until(async () => /2027-03-31/.test(await label('download-end')), '유지 기간 표시');
+  assert.equal(await overflow(), 0, '유지 기간을 넣어도 잘리지 않는다');
+  marker = 'offline';
+  await transition.refreshTweakRelease(true);
+  assert.equal(await transition.shouldOpenTweakTransition(), true, '인터넷이 끊겨도 아는 상태를 둔다');
+  const downloadCapture = await shot('download.png');
+
+  // 다른 창은 설치·옮기기·외부 화면을 요청할 수 없다.
+  const setupModule = built('modules/tweakInstaller');
+  let finds = 0, quits = 0;
+  app.quit = () => { quits++; };
+  const setup = { name: 'TWeak-Setup-1.0.0.exe', url: '', size: 1, sha256: '' };
+  setupModule.findTweakSetup = async () => { finds++; return setup; };
+  await settingsJs('Promise.all([electronAPI.installTweak(),electronAPI.moveToTweak(),electronAPI.openTweakDownloadPage(),electronAPI.openAppUninstall()])');
+  assert.deepEqual([finds, quits, urls.length], [0, 0, 1]);
+
+  // 실패하면 이유와 직접 받는 길을 보여 주고 이 앱은 계속 쓴다.
+  setupModule.downloadTweakSetup = async () => { throw new Error('fixture'); };
+  await run("document.getElementById('action-btn').click()");
+  await until(async () => await label('action-btn') === '다시 시도', '설치 실패 안내');
+  assert.match(await label('feedback'), /설치하지 못했습니다/);
+  assert.equal(await overflow(), 0, '오류가 있어도 잘리지 않는다');
+  const errorCapture = await shot('error.png');
+  await run("document.getElementById('second-btn').click()");
+  await until(() => urls.length === 2, '다운로드 페이지');
   assert.equal(urls[1], 'https://github.com/twliker/tweak/releases/latest');
 
-  // 다른 창은 외부 화면을 열 수 없다.
-  await settingsJs('Promise.all([window.electronAPI.openTweakDownload(),window.electronAPI.openAppUninstall()])');
-  assert.equal(urls.length, 2);
-  await js("document.getElementById('later-btn').click()").catch(() => undefined);
-  await until(() => wm.getTweakTransitionWindow() === null, '다음에 알림으로 닫기');
-  await until(() => !!wm.getUpdateNoticeWindow(), '닫은 뒤 새 버전 공지');
-  wm.closeUpdateNoticeWindow();
+  // 내려받는 중 창을 닫으면 취소하고, 설치하지 않는다.
+  let signal!: AbortSignal, ran = 0;
+  setupModule.downloadTweakSetup = (_: unknown, progress: (value: number) => void, received: AbortSignal) => new Promise((_resolve, reject) => {
+    signal = received; progress(42); received.addEventListener('abort', () => reject(new Error('aborted')));
+  });
+  setupModule.runTweakSetup = async () => { ran++; };
+  await run("document.getElementById('action-btn').click()");
+  await until(async () => /42%/.test(await label('feedback')), '진행률');
+  assert.equal(await label('later-btn'), '취소');
+  const progressCapture = await shot('progress.png');
+  await transition.installTweak();
+  assert.equal(finds, 2, '받는 중에는 다시 시작하지 않는다');
+  await run("document.getElementById('later-btn').click()").catch(() => undefined);
+  await until(() => signal.aborted && transition.getTweakTransitionState().step === 'idle', '취소');
+  assert.deepEqual([ran, quits], [0, 0]);
+
+  // 설치를 마치면 정상 종료를 거쳐 TWeak을 켠다. 종료를 취소하면 켜지 않는다.
+  const folder = fs.mkdtempSync(path.join(fixture, 'setup-')), exe = path.join(fixture, 'TWeak.exe');
+  setupModule.downloadTweakSetup = async () => { const file = path.join(folder, setup.name); fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(file, ''); return file; };
+  setupModule.runTweakSetup = async () => { ran++; fs.writeFileSync(exe, ''); installed = true; };
+  process.env.TW_OVERLAY_TWEAK_EXE = exe;
+  const spawned: unknown[][] = [];
+  const realSpawn = childProcess.spawn;
+  childProcess.spawn = ((...args: unknown[]) => { spawned.push(args); return { on() {}, unref() {} }; }) as unknown as typeof childProcess.spawn;
+  try {
+    wm.createTweakTransitionWindow();
+    await transition.installTweak();
+    assert.deepEqual([ran, quits, fs.existsSync(folder)], [1, 1, false]);
+    assert.equal(transition.getTweakTransitionState().step, 'launching');
+    transition.cancelMoveToTweak();
+    transition.launchTweakOnExit();
+    assert.equal(spawned.length, 0, '종료를 취소했으면 켜지 않는다');
+    transition.moveToTweak();
+    transition.launchTweakOnExit();
+    assert.equal(quits, 2);
+    assert.deepEqual(spawned.map(args => [args[0], args[1]]), [[exe, ['--import']]]);
+    const options = spawned[0][2] as { detached: boolean; env: Record<string, string> };
+    assert.equal(options.detached, true);
+    assert.equal(Object.keys(options.env).some(key => /^ELECTRON_/i.test(key)), false);
+    transition.cancelMoveToTweak();
+
+    // 설치하는 사이 창을 닫았으면 이 앱을 끄지 않는다.
+    wm.closeTweakTransitionWindow();
+    await until(() => wm.getTweakTransitionWindow() === null, '닫기');
+    await pause();
+    openWindow = false;
+    await transition.installTweak();
+    assert.deepEqual([ran, quits], [2, 2]);
+  } finally { childProcess.spawn = realSpawn; delete process.env.TW_OVERLAY_TWEAK_EXE; }
+
+  // 안내를 끄면 열린 창도 닫는다.
+  installed = false;
+  transition.checkTweakInstallation();
+  wm.createTweakTransitionWindow();
+  marker = null;
+  await transition.refreshTweakRelease(true);
+  await until(() => wm.getTweakTransitionWindow() === null, '안내 끄기');
+  assert.equal(await transition.shouldOpenTweakTransition(), false);
+  assert.ok(markerRequests > 0);
 
   // 앱을 종료하며 닫힐 때는 공지를 새로 열지 않는다.
   let closedCallbacks = 0;
@@ -232,11 +413,13 @@ async function checkSyncAndWindow(): Promise<void> {
   assert.equal(closedCallbacks, 0);
   transition.stopTweakTransition();
   settings.destroy();
-  console.log(`PASS TWeak transition: export, detection, sync pause/resume, settings card, notice window; captures ${downloadCapture} ${installedCapture}`);
+  console.log(`PASS TWeak transition: export, detection, release marker, installer, sync pause/resume, settings card, notice window; captures ${[downloadCapture, progressCapture, errorCapture, installedCapture].join(' ')}`);
 }
 
 app.whenReady().then(async () => {
   await checkExport();
   checkDetection();
+  checkMarker();
+  await checkInstaller();
   await checkSyncAndWindow();
 }).then(() => app.exit(0)).catch(error => { console.error(error); app.exit(1); });

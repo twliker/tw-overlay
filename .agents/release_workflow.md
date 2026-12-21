@@ -54,17 +54,30 @@ Semantic Versioning 형식 `X.Y.Z`를 사용합니다.
 
 ### 2.1 v3.4.3 전환 릴리즈에서 추가로 채울 값
 
-TWeak 1.0 릴리즈를 먼저 게시한 뒤 v3.4.3을 게시합니다. 그 전에 게시하면 안내 창의 다운로드 버튼이 빈 페이지를 엽니다.
+v3.4.3은 TWeak보다 **먼저** 배포한다(2026-12-22 사용자 결정). TWeak이 나오기 전에는 전환 안내를 열지 않고 평소처럼 동작한다. 안내를 켜는 것은 앱 배포가 아니라 `tw-overlay-data` 저장소 `main`의 `tweak-release.json`이다.
 
-- [ ] `src/shared/tweakTransition.ts`의 `DOWNLOAD_END_DATE`(출시일 + 3개월. TW-Overlay 저장소를 유지하는 마지막 날이며, 비우면 표시하지 않음)
-- [ ] `src/shared/tweakTransition.ts`의 `TWEAK_STORE_PRODUCT_ID`(TWeak을 Store에 등록한 경우. 비우면 Store 설치본은 안내 사이트를 엶)
-- [ ] TWeak 사이트 `twliker.github.io/tweak/`(전환 안내·다운로드)와 `/privacy/`(TW-Overlay에도 적용되는 개인정보처리방침) 게시. 3.4.3 앱이 이 주소를 연다.
-- [ ] 기존 안내 사이트(`docs/index.html`)에 전환 안내와 다운로드 링크 반영
-- [ ] `notice.json`의 `date`와 README의 `출시 예정`을 실제 출시일로 변경
+```json
+{ "version": 1, "github": true, "store": true, "downloadEndDate": "2027-04-30" }
+```
+
+- `github`는 GitHub 설치본, `store`는 Store 설치본의 안내를 켠다. 각각 받을 수 있게 된 뒤에 `true`로 올린다. 문제가 생기면 `false`로 바꾸거나 파일을 지우면 안내가 멈춘다.
+- `downloadEndDate`는 TW-Overlay 저장소를 공개로 유지하는 마지막 날(TWeak 출시일 + 3개월)이다. 빼면 표시하지 않는다.
+- 앱은 시작할 때와 3시간마다 읽는다. 파일이 없거나 형식이 다르면 출시 전으로 본다.
+
+v3.4.3 배포 전:
+
+- [ ] `notice.json`의 `date`와 README의 `출시 예정`을 실제 배포일로 변경
+- [ ] `tw-overlay-data`에 `tweak-release.json`이 **없는지** 확인
 - [ ] Store 제출에서 필수 업데이트로 지정(GitHub는 릴리즈 노트의 `[Mandatory Update]`로 판정)
-- [ ] 실제 설치본에서 3.4.2 → 3.4.3 자동 업데이트, TWeak 설치 감지와 가져오기 확인. 개발 실행은 `TW_OVERLAY_TWEAK_EXE`로 지정한 파일만 TWeak으로 봅니다.
+- [ ] 실제 설치본에서 3.4.2 → 3.4.3 자동 업데이트 확인. 개발 실행은 `TW_OVERLAY_TWEAK_EXE`로 지정한 파일만 TWeak으로 봅니다.
 
-v3.4.3이 마지막 버전이며 이후 수정판은 내지 않습니다. 출시 3개월 뒤 이 저장소를 **비공개(Private)** 로 바꿉니다. 비공개가 되면 설치 파일·자동 업데이트·GitHub Pages 안내 사이트가 외부에서 열리지 않으므로 먼저 확인합니다.
+TWeak을 낸 뒤:
+
+- [ ] TWeak 릴리즈에 `TWeak-Setup-<버전>.exe`가 있고 정식(prerelease 아님)인지 확인한 뒤 `tweak-release.json`을 올린다
+- [ ] 안내 창의 설치 → 종료 → TWeak 실행 → 가져오기를 GitHub 설치본과 Store 설치본에서 확인
+- [ ] 로컬 브랜치 `tweak-launch-docs`를 `main`에 합쳐 홈페이지·가이드·개인정보 페이지에 TWeak 안내를 넣는다
+
+v3.4.3은 기능을 더하는 마지막 버전이다. 전환을 막는 문제가 있을 때만 수정판을 낸다. TWeak 출시 3개월 뒤 이 저장소를 **비공개(Private)** 로 바꿉니다. 비공개가 되면 설치 파일·자동 업데이트·GitHub Pages 안내 사이트가 외부에서 열리지 않으므로 먼저 확인합니다. 3.4.3의 개인정보처리방침 링크(`twliker.github.io/tw-overlay/privacy/`)는 `twliker.github.io`의 `tw-overlay-redirect` 브랜치를 합치면 TWeak 페이지로 넘어갑니다.
 
 - [ ] TWeak 설정의 개인정보처리방침 링크와 Google OAuth·Store 등록 주소가 `twliker.github.io/tw-overlay/privacy/`를 쓰지 않음
 - [ ] TW-Overlay의 Microsoft Store 등록을 내리거나 안내 주소를 TWeak 사이트로 변경
