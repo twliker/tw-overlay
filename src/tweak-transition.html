@@ -129,13 +129,13 @@
           ? '두 앱이 같은 Google 데이터를 함께 바꾸지 않도록 이 앱의 Google 동기화를 멈췄습니다. 아직 기록을 옮기지 않았다면 아래 버튼으로 옮겨 주세요.'
           : 'TW-Overlay는 더 이상 업데이트하지 않고 앞으로는 TWeak만 업데이트합니다. 쓰던 모험 일지·숙제·프로필·설정은 그대로 옮길 수 있습니다.';
         byId('install-text').textContent = installed ? '설치를 마쳤습니다.'
-          : state.storeInstall ? 'Microsoft Store에서 TWeak을 설치하면 이 창에 옮기기 버튼이 나옵니다.'
+          : state.viaStore ? 'Microsoft Store에서 TWeak을 설치하면 이 창에 옮기기 버튼이 나옵니다.'
           : '아래 버튼을 누르면 받아서 설치하고 옮기기까지 이어서 합니다.';
         byId('step-install').classList.toggle('done', installed);
 
         action = installed ? api.moveToTweak : api.installTweak;
         byId('action-btn').textContent = installed ? 'TWeak으로 옮기기'
-          : state.storeInstall ? 'Store에서 받기'
+          : state.viaStore ? 'Store에서 받기'
           : state.step === 'error' ? '다시 시도' : 'TWeak 설치하고 옮기기';
         const failed = state.step === 'error' && !installed;
         second = installed ? api.openAppUninstall : api.openTweakDownloadPage;

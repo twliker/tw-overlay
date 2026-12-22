@@ -8,10 +8,9 @@
       "badge": "전환",
       "badgeColor": "purple",
       "title": "TWeak이 나오면 이 앱에서 알려 드립니다",
-      "description": "안내 창의 버튼을 누르면 TWeak을 설치하고 모험 일지·숙제·프로필·설정을 옮깁니다. TW-Overlay의 기록은 지우지 않습니다.",
+      "description": "안내 창에서 TWeak의 Microsoft Store 페이지를 엽니다. 설치하고 안내 창으로 돌아와 버튼을 누르면 모험 일지·숙제·프로필·설정을 옮깁니다. TW-Overlay의 기록은 지우지 않습니다.",
       "items": [
-        "데이터 폴더(twOverlay)는 지우지 마세요. 옮기기 전에 지우면 기록을 되살릴 수 없습니다.",
-        "Microsoft Store로 설치했다면 TWeak의 Store 페이지를 열어 줍니다."
+        "데이터 폴더(twOverlay)는 지우지 마세요. 옮기기 전에 지우면 기록을 되살릴 수 없습니다."
       ]
     },
     {

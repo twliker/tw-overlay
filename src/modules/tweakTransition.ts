@@ -6,7 +6,8 @@
  *   처음 출시를 알았을 때 한 번 열며, 게임 입력을 빼앗지 않게 포커스를 주지 않는다.
  * - 실행 중에 TWeak이 설치되면 한 번 더 열고 진행 중이던 Google 전송을 취소한다. TWeak을 지우면 동기화를 다시 시작한다.
  *   새 전송을 막는 기준은 ProfileCloudSync가 isTweakInstalled()로 직접 확인한다.
- * - 설치: GitHub 설치본은 받아서 조용히 설치하고 옮기기까지 잇는다. Store 설치본은 TWeak의 Store 페이지를 연다.
+ * - 설치: 출시 파일이 정한 곳에서 받는다. Store면 TWeak의 Store 페이지를 열고, 설치가 확인되면 옮기기 버튼을 보인다.
+ *   GitHub 설치 파일이면 받아서 조용히 설치하고 옮기기까지 잇는다. Store 설치본은 늘 Store만 쓴다.
  *   내려받는 중에 창을 닫으면 취소한다. 설치 중에 닫으면 설치만 끝내고 이 앱을 끄지 않는다.
  * - 옮기기: 저장하지 않은 입력을 확인하는 정상 종료를 거쳐, 데이터를 모두 저장한 다음 TWeak을 켠다. 종료를 취소하면 켜지 않는다.
  *   기록 가져오기는 TWeak이 한다. 이 앱의 데이터와 설치는 지우지 않는다.
@@ -50,11 +51,12 @@ let errorText = '';
 let download: AbortController | null = null;
 
 const isStoreInstall = () => process.windowsStore === true;
+const viaStore = () => release.viaStore || isStoreInstall();
 const busy = () => step === 'downloading' || step === 'installing' || step === 'launching';
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 export function getTweakTransitionState(): TweakTransitionState {
-  return { ...release, tweakInstalled: isTweakInstalled(), storeInstall: isStoreInstall(), step, percent, error: errorText };
+  return { ...release, viaStore: viaStore(), tweakInstalled: isTweakInstalled(), step, percent, error: errorText };
 }
 
 function broadcast(): void {
@@ -85,7 +87,7 @@ export async function refreshTweakRelease(announce: boolean): Promise<void> {
     log(`[TWEAK] 출시 여부를 확인하지 못했습니다: ${message(error)}`);
     return;
   }
-  if (next.available === release.available && next.downloadEndDate === release.downloadEndDate) return;
+  if (next.available === release.available && next.viaStore === release.viaStore && next.downloadEndDate === release.downloadEndDate) return;
   const opened = next.available && !release.available;
   release = next;
   log(`[TWEAK] 전환 안내: ${next.available ? '켜짐' : '꺼짐'}`);
@@ -136,7 +138,7 @@ export function cancelTweakDownload(): void {
 }
 
 export async function installTweak(): Promise<void> {
-  if (isStoreInstall()) { await shell.openExternal(TWEAK_STORE_URL); return; }
+  if (viaStore()) { await shell.openExternal(TWEAK_STORE_URL); return; }
   if (busy()) return;
   const controller = new AbortController();
   download = controller;
@@ -202,7 +204,7 @@ export function launchTweakOnExit(): void {
 }
 
 export async function openTweakDownloadPage(): Promise<void> {
-  await shell.openExternal(isStoreInstall() ? TWEAK_STORE_URL : TWEAK_RELEASE_URL);
+  await shell.openExternal(viaStore() ? TWEAK_STORE_URL : TWEAK_RELEASE_URL);
 }
 
 export async function openAppUninstallSettings(): Promise<void> {

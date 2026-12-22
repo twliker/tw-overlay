@@ -57,10 +57,11 @@ Semantic Versioning 형식 `X.Y.Z`를 사용합니다.
 v3.4.3은 TWeak보다 **먼저** 배포한다(2026-12-22 사용자 결정). TWeak이 나오기 전에는 전환 안내를 열지 않고 평소처럼 동작한다. 안내를 켜는 것은 앱 배포가 아니라 `tw-overlay-data` 저장소 `main`의 `tweak-release.json`이다.
 
 ```json
-{ "version": 1, "github": true, "store": true, "downloadEndDate": "2027-04-30" }
+{ "version": 1, "github": false, "store": true, "downloadEndDate": "2027-04-30" }
 ```
 
-- `github`는 GitHub 설치본, `store`는 Store 설치본의 안내를 켠다. 각각 받을 수 있게 된 뒤에 `true`로 올린다. 문제가 생기면 `false`로 바꾸거나 파일을 지우면 안내가 멈춘다.
+- TWeak은 Microsoft Store로만 배포한다(2026-12-22 사용자 결정). `store`가 `true`면 GitHub 설치본과 Store 설치본 모두 TWeak의 Store 페이지로 안내한다. Store에서 받을 수 있게 된 뒤에 올린다. 문제가 생기면 파일을 지우면 안내가 멈춘다.
+- `github`는 Store로 내지 못할 때의 예비다. TWeak의 GitHub 릴리즈에 `TWeak-Setup-<버전>.exe`를 정식으로 올리고 `true`로 하면, GitHub 설치본은 그 파일을 받아 직접 설치한다. 앱을 다시 배포하지 않아도 된다.
 - `downloadEndDate`는 TW-Overlay 저장소를 공개로 유지하는 마지막 날(TWeak 출시일 + 3개월)이다. 빼면 표시하지 않는다.
 - 앱은 시작할 때와 3시간마다 읽는다. 파일이 없거나 형식이 다르면 출시 전으로 본다.
 
@@ -72,8 +73,8 @@ v3.4.3 배포 전:
 
 TWeak을 낸 뒤:
 
-- [ ] TWeak 릴리즈에 `TWeak-Setup-<버전>.exe`가 있고 정식(prerelease 아님)인지 확인한 뒤 `tweak-release.json`을 올린다
-- [ ] 안내 창의 설치 → 종료 → TWeak 실행 → 가져오기를 GitHub 설치본과 Store 설치본에서 확인
+- [ ] TWeak의 Store 페이지에서 설치할 수 있는지 확인한 뒤 `tweak-release.json`을 올린다
+- [ ] 안내 창 → Store에서 설치 → **TWeak으로 옮기기** → 가져오기를 GitHub 설치본과 Store 설치본에서 확인
 - [ ] 로컬 브랜치 `tweak-launch-docs`를 `main`에 합쳐 홈페이지·가이드·개인정보 페이지에 TWeak 안내를 넣는다
 
 v3.4.3은 기능을 더하는 마지막 버전이다. 전환을 막는 문제가 있을 때만 수정판을 낸다. TWeak 출시 3개월 뒤 이 저장소를 **비공개(Private)** 로 바꿉니다. 비공개가 되면 설치 파일·자동 업데이트·GitHub Pages 안내 사이트가 외부에서 열리지 않으므로 먼저 확인합니다. 3.4.3의 개인정보처리방침 링크(`twliker.github.io/tw-overlay/privacy/`)는 `twliker.github.io`의 `tw-overlay-redirect` 브랜치를 합치면 TWeak 페이지로 넘어갑니다.

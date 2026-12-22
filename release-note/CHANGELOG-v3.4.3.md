@@ -4,7 +4,7 @@
 
 ## TWeak이 나오면
 
-1. 안내 창에서 **TWeak 설치하고 옮기기**를 누릅니다. TWeak을 받아 설치한 뒤 TW-Overlay를 끄고 TWeak을 켭니다. Microsoft Store로 설치했다면 TWeak의 Store 페이지가 열립니다.
+1. 안내 창에서 **Store에서 받기**를 눌러 Microsoft Store에서 TWeak을 설치합니다. 설치가 끝나면 안내 창의 버튼이 **TWeak으로 옮기기**로 바뀝니다. 누르면 TW-Overlay를 끄고 TWeak을 켭니다.
 2. TWeak이 처음 켜질 때 모험 일지·숙제·프로필·설정을 가져옵니다. TW-Overlay의 기록은 그대로 둡니다.
 3. TWeak에서 기록을 확인한 다음 TW-Overlay를 직접 삭제합니다.
 
@@ -13,7 +13,7 @@
 ## Added
 
 - TWeak이 나오면 전환 안내를 보여 줍니다. 출시 여부는 공개 저장소의 파일을 읽어 확인하며, 개인 정보는 보내지 않습니다.
-- 안내 창에서 TWeak을 바로 설치합니다. TWeak의 GitHub 릴리즈에서 받은 파일이 맞는지 확인한 뒤에만 실행합니다.
+- 안내 창에서 TWeak의 Microsoft Store 페이지를 엽니다. 설치가 확인되면 옮기기까지 이어서 할 수 있습니다.
 - 계산기 등 도구 화면에 저장된 값을 TWeak이 가져올 수 있는 파일로 저장합니다. 앱을 시작할 때와 종료할 때 갱신하며 이 PC에만 보관합니다.
 
 ## Changed

@@ -102,11 +102,17 @@ function checkDetection(): void {
 
 function checkMarker(): void {
   const { parseTweakRelease } = built('shared/tweakTransition');
-  const hidden = { available: false, downloadEndDate: '' };
+  const hidden = { available: false, viaStore: false, downloadEndDate: '' };
   const marker = { version: 1, github: true, store: false, downloadEndDate: '2027-04-30' };
-  assert.deepEqual(parseTweakRelease(marker, false), { available: true, downloadEndDate: '2027-04-30' });
-  assert.deepEqual(parseTweakRelease(marker, true), hidden, 'GitHub와 Store를 따로 켠다');
-  assert.deepEqual(parseTweakRelease({ ...marker, downloadEndDate: '<b>' }, false), { available: true, downloadEndDate: '' });
+  assert.deepEqual(parseTweakRelease(marker, false), { available: true, viaStore: false, downloadEndDate: '2027-04-30' });
+  assert.deepEqual(parseTweakRelease(marker, true), hidden, 'Store 설치본은 Store가 열릴 때까지 기다린다');
+  for (const isStore of [false, true]) {
+    assert.deepEqual(parseTweakRelease({ ...marker, github: false, store: true }, isStore),
+      { available: true, viaStore: true, downloadEndDate: '2027-04-30' }, 'Store만 열려 있으면 GitHub 설치본도 Store로 안내한다');
+  }
+  assert.equal(parseTweakRelease({ ...marker, store: true }, false).viaStore, false, '설치 파일이 있으면 GitHub 설치본은 직접 설치한다');
+  assert.equal(parseTweakRelease({ ...marker, store: true }, true).viaStore, true);
+  assert.deepEqual(parseTweakRelease({ ...marker, downloadEndDate: '<b>' }, false), { available: true, viaStore: false, downloadEndDate: '' });
   for (const bad of [null, 'x', [], {}, { ...marker, version: 2 }, { ...marker, github: 'true' }, { ...marker, github: false }]) {
     assert.deepEqual(parseTweakRelease(bad, false), hidden);
   }
@@ -394,10 +400,33 @@ async function checkSyncAndWindow(): Promise<void> {
     assert.deepEqual([ran, quits], [2, 2]);
   } finally { childProcess.spawn = realSpawn; delete process.env.TW_OVERLAY_TWEAK_EXE; }
 
-  // 안내를 끄면 열린 창도 닫는다.
+  // Store만 열려 있으면 GitHub 설치본도 직접 받지 않고 Store 페이지를 열며, 설치가 확인되면 옮기기 버튼으로 바꾼다.
   installed = false;
   transition.checkTweakInstallation();
   wm.createTweakTransitionWindow();
+  marker = { version: 1, github: false, store: true, downloadEndDate: '2027-03-31' };
+  await transition.refreshTweakRelease(true);
+  const storeWindow: BrowserWindow = wm.getTweakTransitionWindow();
+  const inStore = (code: string) => storeWindow.webContents.executeJavaScript(code);
+  const storeLabel = (id: string) => inStore(`document.getElementById('${id}')?.textContent || ''`);
+  await until(async () => await storeLabel('action-btn') === 'Store에서 받기', 'Store 안내');
+  assert.match(await storeLabel('install-text'), /Microsoft Store에서 TWeak을 설치하면/);
+  assert.equal(await inStore("(() => {const m=document.querySelector('main');return Math.max(0,m.scrollHeight-m.clientHeight);})()"), 0, 'Store 안내가 잘리지 않는다');
+  await pause(400);
+  const storeCapture = path.join(fixture, 'store.png');
+  fs.writeFileSync(storeCapture, (await storeWindow.webContents.capturePage()).toPNG());
+  const findsBefore = finds;
+  await inStore("document.getElementById('action-btn').click()");
+  await until(() => urls.length === 3, 'Store 페이지');
+  assert.equal(urls[2], 'ms-windows-store://pdp/?productid=9NMJLL75HPLQ');
+  assert.deepEqual([finds, transition.getTweakTransitionState().step], [findsBefore, 'idle'], '설치 파일을 찾지 않는다');
+  installed = true;
+  transition.checkTweakInstallation();
+  await until(async () => await storeLabel('action-btn') === 'TWeak으로 옮기기', 'Store 설치 확인');
+
+  // 안내를 끄면 열린 창도 닫는다.
+  installed = false;
+  transition.checkTweakInstallation();
   marker = null;
   await transition.refreshTweakRelease(true);
   await until(() => wm.getTweakTransitionWindow() === null, '안내 끄기');
@@ -413,7 +442,7 @@ async function checkSyncAndWindow(): Promise<void> {
   assert.equal(closedCallbacks, 0);
   transition.stopTweakTransition();
   settings.destroy();
-  console.log(`PASS TWeak transition: export, detection, release marker, installer, sync pause/resume, settings card, notice window; captures ${[downloadCapture, progressCapture, errorCapture, installedCapture].join(' ')}`);
+  console.log(`PASS TWeak transition: export, detection, release marker, installer, sync pause/resume, settings card, notice window; captures ${[storeCapture, downloadCapture, progressCapture, errorCapture, installedCapture].join(' ')}`);
 }
 
 app.whenReady().then(async () => {
